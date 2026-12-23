@@ -6,11 +6,13 @@ import {
   expectAudioContains,
   getState,
   openApp,
+  pressAndDragCurrentStroke,
+  releasePointer,
   seedProgress,
   snap,
+  tapCurrentStroke,
   tapHotspot,
   traceCurrentLetter,
-  tracePartialCurrentStroke,
   traceWord,
   waitScene,
   wakeTitleToMap,
@@ -104,15 +106,39 @@ test.describe("Title, map & Varázsszó", () => {
     const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
     expect(stage.meta).toMatchObject({ x: 640, y: 404, size: 360 });
 
-    // ── Letter 1 (M): partial tracing must NOT play the letter sound yet ──
+    // ── Letter 1 (M): a stationary tap must draw no ink and play no sound ──
     await clearAudioLog(page);
-    await tracePartialCurrentStroke(page, 0.32);
+    await tapCurrentStroke(page, 0.5);
     st = await getState(page);
+    expect(st.scene.strokeCoverage).toBe(0);
     expect(st.scene.completedLetters).toBe(0);
     expect(st.scene.letterIndex).toBe(0);
     expect(st.scene.completed).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
-    await snap(page, "04-varazsszo-tracing-partial");
+    await snap(page, "04a-varazsszo-tap-no-ink");
+
+    // ── Dragging part-way tracks the finger: the small star rides the letter
+    //    under the fingertip, ink follows only the actual path, and still no
+    //    letter sound fires before the whole letter is traced ──
+    await clearAudioLog(page);
+    const dragged = await pressAndDragCurrentStroke(page, 0.32);
+    st = await getState(page);
+    expect(st.scene.strokeCoverage).toBeGreaterThan(0.05);
+    expect(st.scene.strokeCoverage).toBeLessThan(0.5);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.letterIndex).toBe(0);
+    expect(st.scene.letterLocked).toBe(false);
+    expect(st.scene.traceStar).not.toBeNull();
+    expect(st.scene.traceStar.visible).toBe(true);
+    expect(Math.hypot(st.scene.traceStar.x - dragged.x, st.scene.traceStar.y - dragged.y)).toBeLessThan(10);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    await snap(page, "04b-varazsszo-star-follows-finger");
+    await releasePointer(page);
+    st = await getState(page);
+    expect(st.scene.strokeCoverage).toBeGreaterThan(0.05);
+    expect(st.scene.letterIndex).toBe(0);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    await snap(page, "04c-varazsszo-tracing-partial");
 
     // Finishing the letter plays its pure phoneme once, fills its lowercase slot,
     // and brings up the next uppercase letter (A).

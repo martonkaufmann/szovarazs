@@ -24,9 +24,16 @@ const ACTOR_SCALE = 0.74;
 const WORD_Y = 650;
 const SLOT_H = 72;
 const INK = 0x4a3728;
-const GOLD = 0xffd23f;
-/** Fraction of a stroke's sample points the finger must cover to complete it. */
+/** Fraction of a stroke's sample points a contiguous finger trail must cover. */
 const COVERAGE_TO_FINISH = 0.8;
+/** Finger must move at least this many logical px before ink starts (a tap draws nothing). */
+const MIN_MOVE_PX = 12;
+/** Pointer-move events are interpolated in steps of this many logical px. */
+const POINTER_STEP_PX = 4;
+/** Max sample indices a contiguous run may advance per interpolated step. */
+const MAX_STEP_SAMPLES = 4;
+/** Extra radius beyond stroke tolerance where a touch may grab the stroke. */
+const CATCH_EXTRA_PX = 24;
 
 interface WordSlot {
   index: number;
@@ -74,14 +81,19 @@ export class VarazsszoScene extends Phaser.Scene {
   private strokeCoverage = 0;
   private lastCoverageDecile = -1;
   private tracing = false;
-  private lastTrace: { x: number; y: number } | null = null;
+  private lastPointer: { x: number; y: number } | null = null;
+  private runLo = 0;
+  private runHi = 0;
+  private runStarted = false;
+  private runMoved = 0;
+  /** Current position of the small guiding star in stage-local coords. */
+  private starPos: { x: number; y: number } | null = null;
 
   private traceLayer: Phaser.GameObjects.Container | null = null;
   private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
   private highlightLayer: Phaser.GameObjects.Container | null = null;
   private markersLayer: Phaser.GameObjects.Container | null = null;
   private fillG: Phaser.GameObjects.Graphics | null = null;
-  private fingerG: Phaser.GameObjects.Graphics | null = null;
   private highlightImg: Phaser.GameObjects.Image | null = null;
   private highlightTween: Phaser.Tweens.Tween | null = null;
   private startMarker: Phaser.GameObjects.Image | null = null;
@@ -198,7 +210,12 @@ export class VarazsszoScene extends Phaser.Scene {
     this.hintsShown = 0;
     this.filledCount = 0;
     this.tracing = false;
-    this.lastTrace = null;
+    this.lastPointer = null;
+    this.runStarted = false;
+    this.runMoved = 0;
+    this.runLo = 0;
+    this.runHi = 0;
+    this.starPos = null;
     this.pod = null;
     this.traceLayer = null;
     this.glyph = null;
@@ -314,7 +331,12 @@ export class VarazsszoScene extends Phaser.Scene {
     this.letterIndex = idx;
     this.letterLocked = false;
     this.tracing = false;
-    this.lastTrace = null;
+    this.lastPointer = null;
+    this.runStarted = false;
+    this.runMoved = 0;
+    this.runLo = 0;
+    this.runHi = 0;
+    this.starPos = null;
     this.strokeIndex = 0;
     this.strokeCoverage = 0;
     this.lastCoverageDecile = -1;
@@ -337,13 +359,11 @@ export class VarazsszoScene extends Phaser.Scene {
     const completed = this.add.container(0, 0);
     const highlight = this.add.container(0, 0);
     const fillG = this.add.graphics();
-    const fingerG = this.add.graphics();
     const markers = this.add.container(0, 0);
-    traceLayer.add([ghost, completed, highlight, fillG, fingerG, markers]);
+    traceLayer.add([ghost, completed, highlight, fillG, markers]);
     this.completedStrokesLayer = completed;
     this.highlightLayer = highlight;
     this.fillG = fillG;
-    this.fingerG = fingerG;
     this.markersLayer = markers;
     traceLayer.setAlpha(0);
     this.tweens.add({ targets: traceLayer, alpha: 1, duration: 200, ease: "Sine.Out" });
@@ -367,7 +387,7 @@ export class VarazsszoScene extends Phaser.Scene {
       this.startTween.stop();
       this.startTween = null;
     }
-    this.stopDemo();
+    this.stopDemoTween();
     this.highlightLayer?.removeAll(true);
     this.markersLayer?.removeAll(true);
     this.highlightImg = null;
@@ -383,9 +403,13 @@ export class VarazsszoScene extends Phaser.Scene {
     if (token !== this.runToken || !this.glyph) return;
     this.clearHighlightAndMarkers();
     this.fillG?.clear();
-    this.fingerG?.clear();
     this.tracing = false;
-    this.lastTrace = null;
+    this.lastPointer = null;
+    this.runStarted = false;
+    this.runMoved = 0;
+    this.runLo = 0;
+    this.runHi = 0;
+    this.starPos = null;
     this.strokeCoverage = 0;
     this.lastCoverageDecile = -1;
 
@@ -423,9 +447,9 @@ export class VarazsszoScene extends Phaser.Scene {
       ease: "Sine.InOut",
     });
 
-    // Gliding sparkle bead demonstrates stroke direction (silent — the letter
-    // sound is only played once the entire letter is traced).
-    const bead = this.add.image(p0[0], p0[1], "fx:sparkle").setScale(0.52).setAlpha(0.92);
+    // Small guiding star: glides silently along the stroke while idle, then
+    // follows the finger (projected inside the letter) during tracing.
+    const bead = this.add.image(p0[0], p0[1], "fx:sparkle").setScale(0.56).setAlpha(0.94);
     this.markersLayer?.add(bead);
     this.demoBead = bead;
     this.startDemo();
@@ -434,13 +458,14 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private startDemo(): void {
-    this.stopDemo();
+    this.stopDemoTween();
     const pts = this.strokePoints[this.strokeIndex];
     const bead = this.demoBead;
     if (!pts || !bead || pts.length === 0) return;
-    bead.setVisible(true).setPosition(pts[0]![0], pts[0]![1]);
+    bead.setVisible(true).setScale(0.56).setAlpha(0.94).setPosition(pts[0]![0], pts[0]![1]);
+    this.starPos = { x: pts[0]![0], y: pts[0]![1] };
     if (pts.length === 1) {
-      this.demoTween = this.tweens.add({ targets: bead, scaleX: 0.66, scaleY: 0.66, alpha: 0.65, duration: 600, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+      this.demoTween = this.tweens.add({ targets: bead, scaleX: 0.7, scaleY: 0.7, alpha: 0.65, duration: 600, yoyo: true, repeat: -1, ease: "Sine.InOut" });
       return;
     }
     const cum = [0];
@@ -468,138 +493,209 @@ export class VarazsszoScene extends Phaser.Scene {
         const b = this.demoPath[i]!;
         const seg = Math.max(0.001, this.demoCum[i]! - this.demoCum[i - 1]!);
         const k = Phaser.Math.Clamp((target - this.demoCum[i - 1]!) / seg, 0, 1);
-        this.demoBead.setPosition(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+        const bx = a[0] + (b[0] - a[0]) * k;
+        const by = a[1] + (b[1] - a[1]) * k;
+        this.demoBead.setPosition(bx, by);
+        this.starPos = { x: bx, y: by };
       },
     });
   }
 
-  private stopDemo(): void {
+  private stopDemoTween(): void {
     if (this.demoTween) {
       this.demoTween.stop();
       this.demoTween = null;
     }
-    this.demoBead?.setVisible(false);
+  }
+
+  /** Move the small star to a stage-local point; it stays visible above the ink. */
+  private setStar(x: number, y: number, live: boolean): void {
+    this.starPos = { x, y };
+    const bead = this.demoBead;
+    if (!bead) return;
+    bead.setVisible(true);
+    bead.setAlpha(live ? 1 : 0.94);
+    bead.setScale(live ? 0.7 : 0.56);
+    bead.setPosition(x, y);
+  }
+
+  /** Nearest point on the current stroke polyline (returns stage-local projection). */
+  private projectOnStroke(
+    pts: Array<[number, number]>,
+    x: number,
+    y: number,
+  ): { dist: number; x: number; y: number; sampleIndex: number } {
+    if (pts.length === 1) {
+      const p = pts[0]!;
+      return { dist: Math.hypot(x - p[0], y - p[1]), x: p[0], y: p[1], sampleIndex: 0 };
+    }
+    let best = { dist: Number.POSITIVE_INFINITY, x: 0, y: 0, sampleIndex: 0 };
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const vx = b[0] - a[0];
+      const vy = b[1] - a[1];
+      const len2 = vx * vx + vy * vy;
+      const t = len2 > 0 ? Phaser.Math.Clamp(((x - a[0]) * vx + (y - a[1]) * vy) / len2, 0, 1) : 0;
+      const px = a[0] + vx * t;
+      const py = a[1] + vy * t;
+      const dist = Math.hypot(x - px, y - py);
+      if (dist < best.dist) best = { dist, x: px, y: py, sampleIndex: i + t };
+    }
+    return best;
   }
 
   // ── Pointer tracing ──────────────────────────────────────────────────────
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.completed || this.letterLocked || !this.glyph || !this.traceLayer) return;
-    if (this.hintTimer) {
-      this.clearHintTimer();
-      this.hintEpoch += 1;
-    }
+    if (this.completed || this.letterLocked || !this.glyph || !this.traceLayer || this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     if (!pts || pts.length === 0) return;
     const lx = pointer.x - STAGE_LEFT;
     const ly = pointer.y - STAGE_TOP;
-    const tol = this.tolerance();
-    // Require the touch to begin near the current stroke (generous radius).
-    const reach = tol + 34;
-    let near = false;
-    for (const [px, py] of pts) {
-      const dx = px - lx;
-      const dy = py - ly;
-      if (dx * dx + dy * dy <= reach * reach) {
-        near = true;
-        break;
-      }
-    }
-    if (!near) return;
+    const proj = this.projectOnStroke(pts, lx, ly);
+    // Touching must happen on (or just beside) the highlighted stroke.
+    if (proj.dist > this.tolerance() + CATCH_EXTRA_PX) return;
 
+    if (this.hintTimer) {
+      this.clearHintTimer();
+      this.hintEpoch += 1;
+    }
     const token = this.runToken;
-    this.tracing = true;
-    this.lastTrace = { x: lx, y: ly };
-    this.stopDemo();
+    this.stopDemoTween();
+    this.startMarker?.setVisible(false);
     if (this.highlightImg) this.highlightImg.setAlpha(0.76);
     if (this.hintsShown > 0) this.mascot.flyHome(320);
-    this.traceAt(lx, ly, token);
-    this.drawFinger(lx, ly);
+
+    // A single-point stroke (the dots on Ö/Ü) is traced by a tap; every
+    // multi-point stroke only starts filling once the finger actually moves.
+    if (pts.length === 1) {
+      this.setStar(proj.x, proj.y, true);
+      this.completeStroke(token);
+      this.syncSnapshot();
+      return;
+    }
+
+    const anchor = Phaser.Math.Clamp(Math.round(proj.sampleIndex), 0, pts.length - 1);
+    this.tracing = true;
+    this.lastPointer = { x: lx, y: ly };
+    this.runLo = anchor;
+    this.runHi = anchor;
+    this.runStarted = false;
+    this.runMoved = 0;
+    // The star snaps onto the letter under the fingertip immediately (no ink).
+    this.setStar(proj.x, proj.y, true);
+    this.syncSnapshot();
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.tracing || this.letterLocked || this.completed) return;
     if (!pointer.isDown) return;
-    const token = this.runToken;
     const lx = pointer.x - STAGE_LEFT;
     const ly = pointer.y - STAGE_TOP;
-    const last = this.lastTrace ?? { x: lx, y: ly };
+    const last = this.lastPointer ?? { x: lx, y: ly };
     const dx = lx - last.x;
     const dy = ly - last.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 0.4) return;
-    const steps = Math.max(1, Math.ceil(dist / 6));
+    if (dist < 0.35) return;
+    const token = this.runToken;
+    const steps = Math.max(1, Math.ceil(dist / POINTER_STEP_PX));
+    const stepDist = dist / steps;
     for (let i = 1; i <= steps; i += 1) {
-      this.traceAt(last.x + (dx * i) / steps, last.y + (dy * i) / steps, token);
+      const px = last.x + (dx * i) / steps;
+      const py = last.y + (dy * i) / steps;
+      this.runMoved += stepDist;
+      this.traceMoveAt(px, py, token);
       if (!this.tracing || this.letterLocked) break;
     }
-    this.lastTrace = { x: lx, y: ly };
-    if (this.tracing) this.drawFinger(lx, ly);
+    this.lastPointer = { x: lx, y: ly };
+    if (this.tracing) this.syncSnapshot();
   }
 
   private onPointerUp(_pointer: Phaser.Input.Pointer): void {
     if (!this.tracing) return;
     this.tracing = false;
-    this.lastTrace = null;
-    this.fingerG?.clear();
+    this.lastPointer = null;
+    this.runStarted = false;
+    this.runMoved = 0;
     if (this.completed || this.letterLocked) return;
+    this.startMarker?.setVisible(true);
     if (this.highlightImg) this.highlightImg.setAlpha(0.52);
     // Resume the silent demo if the stroke was left unfinished.
     if (this.strokeIndex < this.strokePoints.length) {
       this.startDemo();
       this.scheduleHint(this.runToken);
     }
+    this.syncSnapshot();
   }
 
-  private drawFinger(lx: number, ly: number): void {
-    const g = this.fingerG;
-    if (!g) return;
-    const color = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
-    g.clear();
-    g.fillStyle(color, 0.24);
-    g.fillCircle(lx, ly, 21);
-    g.lineStyle(3, color, 0.55);
-    g.strokeCircle(lx, ly, 21);
-  }
-
-  private traceAt(x: number, y: number, token: number): void {
+  /**
+   * Advance tracing for one interpolated pointer position. Ink is only laid
+   * along a contiguous run of stroke samples adjacent to this touch's anchor,
+   * and only after MIN_MOVE_PX of real movement — so a tap alone draws nothing.
+   */
+  private traceMoveAt(x: number, y: number, token: number): void {
     if (token !== this.runToken || !this.glyph || !this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     const cov = this.covered[this.strokeIndex];
     const g = this.fillG;
     if (!pts || !cov || !g) return;
-    const tol = this.tolerance();
-    const tol2 = tol * tol;
-    const r = this.glyph.strokeWidth * 0.5;
+    const proj = this.projectOnStroke(pts, x, y);
+    // The small star follows the finger projected onto the letter itself.
+    if (proj.dist <= this.tolerance() * 1.8) this.setStar(proj.x, proj.y, true);
+
+    if (this.runMoved < MIN_MOVE_PX || proj.dist > this.tolerance()) return;
+    const n = pts.length;
+    const k = Phaser.Math.Clamp(Math.round(proj.sampleIndex), 0, n - 1);
     const newly: number[] = [];
-    for (let i = 0; i < pts.length; i += 1) {
-      if (cov[i]) continue;
-      const dx = pts[i]![0] - x;
-      const dy = pts[i]![1] - y;
-      if (dx * dx + dy * dy <= tol2) {
-        cov[i] = true;
-        newly.push(i);
+    if (!this.runStarted) {
+      this.runStarted = true;
+      if (!cov[this.runLo]) {
+        cov[this.runLo] = true;
+        newly.push(this.runLo);
       }
     }
-    if (newly.length > 0) {
-      g.fillStyle(INK, 1);
-      for (const i of newly) g.fillCircle(pts[i]![0], pts[i]![1], r);
-      const count = cov.filter(Boolean).length;
-      this.strokeCoverage = count / pts.length;
-      const decile = Math.floor(this.strokeCoverage * 10);
-      if (decile !== this.lastCoverageDecile) {
-        this.lastCoverageDecile = decile;
-        this.syncSnapshot();
+    if (k < this.runLo) {
+      if (this.runLo - k <= MAX_STEP_SAMPLES) {
+        for (let i = this.runLo - 1; i >= k; i -= 1) {
+          if (!cov[i]) {
+            cov[i] = true;
+            newly.push(i);
+          }
+        }
+        this.runLo = k;
       }
-      if (this.strokeCoverage >= COVERAGE_TO_FINISH) this.completeStroke(token);
+    } else if (k > this.runHi) {
+      if (k - this.runHi <= MAX_STEP_SAMPLES) {
+        for (let i = this.runHi + 1; i <= k; i += 1) {
+          if (!cov[i]) {
+            cov[i] = true;
+            newly.push(i);
+          }
+        }
+        this.runHi = k;
+      }
     }
+    if (newly.length === 0) return;
+    const r = this.glyph.strokeWidth * 0.5;
+    g.fillStyle(INK, 1);
+    for (const i of newly) g.fillCircle(pts[i]![0], pts[i]![1], r);
+    const count = cov.filter(Boolean).length;
+    this.strokeCoverage = count / n;
+    const decile = Math.floor(this.strokeCoverage * 10);
+    if (decile !== this.lastCoverageDecile) {
+      this.lastCoverageDecile = decile;
+      this.syncSnapshot();
+    }
+    if (this.strokeCoverage >= COVERAGE_TO_FINISH) this.completeStroke(token);
   }
 
   private completeStroke(token: number): void {
     if (token !== this.runToken || this.letterLocked) return;
     this.tracing = false;
-    this.lastTrace = null;
+    this.lastPointer = null;
+    this.runStarted = false;
+    this.runMoved = 0;
     this.fillG?.clear();
-    this.fingerG?.clear();
     const finishedIdx = this.strokeIndex;
     this.clearHighlightAndMarkers();
 
@@ -627,7 +723,6 @@ export class VarazsszoScene extends Phaser.Scene {
     this.clearHintTimer();
     this.clearHighlightAndMarkers();
     this.fillG?.clear();
-    this.fingerG?.clear();
     const grapheme = this.currentWord.graphemes[this.letterIndex]!;
     const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
 
@@ -660,7 +755,6 @@ export class VarazsszoScene extends Phaser.Scene {
     this.clearHintTimer();
     this.stopTraceTweens();
     this.fillG?.clear();
-    this.fingerG?.clear();
     this.syncSnapshot();
     void this.runWordCompletion(token);
   }
@@ -840,7 +934,7 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private showHint(token: number): void {
-    if (this.completed || this.letterLocked || token !== this.runToken || !this.scene.isActive()) return;
+    if (this.completed || this.letterLocked || this.tracing || token !== this.runToken || !this.scene.isActive()) return;
     if (!this.glyph) return;
     const epoch = ++this.hintEpoch;
     this.wordHadHint = true;
@@ -875,6 +969,13 @@ export class VarazsszoScene extends Phaser.Scene {
       strokeIndex: this.strokeIndex,
       strokeCount: this.strokePoints.length,
       strokeCoverage: Math.round(this.strokeCoverage * 100) / 100,
+      traceStar: this.starPos
+        ? {
+            x: Math.round(this.starPos.x * 10) / 10,
+            y: Math.round(this.starPos.y * 10) / 10,
+            visible: Boolean(this.demoBead?.visible),
+          }
+        : null,
       completed: this.completed,
       hinted: this.wordHadHint,
       hintsShown: this.hintsShown,

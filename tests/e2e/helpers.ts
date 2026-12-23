@@ -114,31 +114,85 @@ export async function traceCurrentLetter(page: Page): Promise<void> {
   );
 }
 
-/**
- * Trace one stroke only partially (default ~30%) without completing it, then
- * lift the finger. Used to prove no letter sound fires before completion.
- */
-export async function tracePartialCurrentStroke(page: Page, fraction = 0.3): Promise<void> {
+/** Screen coordinates (and canvas box) for a stage-local point on the trace card. */
+async function traceStageToScreen(
+  page: Page,
+  stageMeta: { left: number; top: number },
+  x: number,
+  y: number,
+): Promise<[number, number]> {
+  const box = await page.locator("#game-root canvas").boundingBox();
+  if (!box) throw new Error("Canvas bounding box unavailable");
+  return [
+    box.x + ((stageMeta.left + x) / 1280) * box.width,
+    box.y + ((stageMeta.top + y) / 720) * box.height,
+  ];
+}
+
+async function currentTraceInfo(page: Page): Promise<{
+  stageMeta: { left: number; top: number };
+  stroke: readonly (readonly [number, number])[];
+  grapheme: string;
+}> {
   const st = await getState(page);
   const grapheme: string = st.scene.grapheme;
   const glyph = TRACE_GLYPHS[grapheme]!;
   const stroke = glyph.strokes[st.scene.strokeIndex]!;
   const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
-  const meta = stage.meta as { left: number; top: number };
-  const box = (await page.locator("#game-root canvas").boundingBox())!;
-  const toScreen = (x: number, y: number): [number, number] => [
-    box.x + ((meta.left + x) / 1280) * box.width,
-    box.y + ((meta.top + y) / 720) * box.height,
-  ];
-  const end = Math.max(2, Math.floor(stroke.length * fraction));
-  const [sx, sy] = toScreen(stroke[0]![0], stroke[0]![1]);
+  if (!stage) throw new Error("trace-stage hotspot not found");
+  return { stageMeta: stage.meta as { left: number; top: number }, stroke, grapheme };
+}
+
+/** A stationary tap on the current stroke's midpoint (must draw no ink / no sound). */
+export async function tapCurrentStroke(page: Page, fraction = 0.5): Promise<void> {
+  const { stageMeta, stroke } = await currentTraceInfo(page);
+  const idx = Math.min(stroke.length - 1, Math.max(0, Math.floor((stroke.length - 1) * fraction)));
+  const p = stroke[idx]!;
+  const [sx, sy] = await traceStageToScreen(page, stageMeta, p[0], p[1]);
   await page.mouse.move(sx, sy);
   await page.mouse.down();
-  for (let k = 2; k < end; k += 2) {
-    const [px, py] = toScreen(stroke[k]![0], stroke[k]![1]);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+}
+
+/**
+ * Press on the current stroke's start and drag along its samples up to
+ * `fraction`, leaving the pointer down so tests can inspect live tracing
+ * state (star position / coverage). Returns the finger's stage-local point.
+ */
+export async function pressAndDragCurrentStroke(
+  page: Page,
+  fraction = 0.35,
+): Promise<{ x: number; y: number }> {
+  const { stageMeta, stroke } = await currentTraceInfo(page);
+  const end = Math.min(stroke.length - 1, Math.max(2, Math.floor((stroke.length - 1) * fraction)));
+  const [sx, sy] = await traceStageToScreen(page, stageMeta, stroke[0]![0], stroke[0]![1]);
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  for (let k = 2; k <= end; k += 2) {
+    const [px, py] = await traceStageToScreen(page, stageMeta, stroke[k]![0], stroke[k]![1]);
     await page.mouse.move(px, py, { steps: 1 });
   }
+  if (end % 2 === 1) {
+    const last = stroke[end]!;
+    const [px, py] = await traceStageToScreen(page, stageMeta, last[0], last[1]);
+    await page.mouse.move(px, py, { steps: 1 });
+  }
+  return { x: stroke[end]![0], y: stroke[end]![1] };
+}
+
+export async function releasePointer(page: Page): Promise<void> {
   await page.mouse.up();
+  await page.waitForTimeout(100);
+}
+
+/**
+ * Trace one stroke only partially (default ~30%) without completing it, then
+ * lift the finger. Used to prove no letter sound fires before completion.
+ */
+export async function tracePartialCurrentStroke(page: Page, fraction = 0.3): Promise<void> {
+  await pressAndDragCurrentStroke(page, fraction);
+  await releasePointer(page);
   await page.waitForTimeout(90);
 }
 
