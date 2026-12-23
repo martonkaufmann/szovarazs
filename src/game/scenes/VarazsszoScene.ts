@@ -35,6 +35,9 @@ interface PointerState {
 
 const ROW_Y = 548;
 const TILE_H = 128;
+/** Magic reading rail sits safely BELOW the letters so the finger never covers them. */
+const RAIL_Y = 660;
+const RAIL_H = 56;
 const POD_POS = { x: 640, y: 226 };
 
 function tileWidth(grapheme: string): number {
@@ -70,6 +73,13 @@ export class VarazsszoScene extends Phaser.Scene {
   private hintTimer: Phaser.Time.TimerEvent | null = null;
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
   private nextArrow: Phaser.GameObjects.Container | null = null;
+
+  private railLeft = 0;
+  private railRight = 0;
+  private railFxG: Phaser.GameObjects.Graphics | null = null;
+  private railMarker: Phaser.GameObjects.Image | null = null;
+  private railHintBead: Phaser.GameObjects.Image | null = null;
+  private railHintTween: Phaser.Tweens.Tween | null = null;
 
   private tapToken = -1;
   private tapItems: string[] = [];
@@ -150,6 +160,10 @@ export class VarazsszoScene extends Phaser.Scene {
     this.tapDrain = null;
 
     this.clearWordHotspots();
+    if (this.railHintTween) {
+      this.railHintTween.stop();
+      this.railHintTween = null;
+    }
     if (this.nextArrow) {
       this.tweens.killTweensOf(this.nextArrow);
       this.nextArrow.destroy(true);
@@ -159,6 +173,10 @@ export class VarazsszoScene extends Phaser.Scene {
     this.layer = this.add.container(0, 0);
     this.pod = null;
     this.pointerDown = null;
+    this.railFxG = null;
+    this.railMarker = null;
+    this.railHintBead = null;
+    this.railHintTween = null;
     this.panelResetState();
 
     this.index = index;
@@ -213,8 +231,115 @@ export class VarazsszoScene extends Phaser.Scene {
       x += w + gap;
     });
 
+    this.createRail(word);
     this.syncSnapshot();
     this.scheduleHint(token);
+  }
+
+  /**
+   * Magic reading rail: a wide pill-shaped track BELOW the tiles. The child
+   * drags a sparkle-wand along it (or uses the optional tap-step on tiles);
+   * a golden beam connects the finger position on the rail to the current
+   * letter above, so the letters are never covered by the hand.
+   */
+  private createRail(word: WordDef): void {
+    const firstLeft = this.tiles[0]!.x - this.tiles[0]!.w / 2;
+    const lastRight = this.tiles[this.tiles.length - 1]!.x + this.tiles[this.tiles.length - 1]!.w / 2;
+    this.railLeft = firstLeft - 44;
+    this.railRight = lastRight + 44;
+    const left = this.railLeft;
+    const right = this.railRight;
+    const w = right - left;
+    const color = Phaser.Display.Color.HexStringToColor(word.color).color;
+
+    const g = this.add.graphics();
+    // soft shadow + pill
+    g.fillStyle(0x4a3728, 0.13);
+    g.fillRoundedRect(left + 3, RAIL_Y - RAIL_H / 2 + 7, w, RAIL_H, RAIL_H / 2);
+    g.fillStyle(0xfffdf8, 0.97);
+    g.fillRoundedRect(left, RAIL_Y - RAIL_H / 2, w, RAIL_H, RAIL_H / 2);
+    g.lineStyle(5, 0xf0c36a, 1);
+    g.strokeRoundedRect(left, RAIL_Y - RAIL_H / 2, w, RAIL_H, RAIL_H / 2);
+    // soft guide line along the middle
+    g.lineStyle(4, color, 0.3);
+    g.lineBetween(left + 52, RAIL_Y, right - 40, RAIL_Y);
+    // small station dots aligned under each letter
+    for (const tile of this.tiles) {
+      g.fillStyle(0xfffdf8, 1);
+      g.fillCircle(tile.x, RAIL_Y, 9);
+      g.lineStyle(4, color, 0.8);
+      g.strokeCircle(tile.x, RAIL_Y, 9);
+      g.fillStyle(color, 0.55);
+      g.fillCircle(tile.x, RAIL_Y, 3.5);
+    }
+    // direction chevrons between the stations
+    for (let i = 0; i < this.tiles.length - 1; i += 1) {
+      const ax = (this.tiles[i]!.x + this.tiles[i + 1]!.x) / 2 + 2;
+      g.lineStyle(4, 0xb9a58f, 0.75);
+      g.beginPath();
+      g.moveTo(ax - 6, RAIL_Y - 8);
+      g.lineTo(ax + 2, RAIL_Y);
+      g.lineTo(ax - 6, RAIL_Y + 8);
+      g.strokePath();
+    }
+    this.layer.add(g);
+
+    // Pulsing start star at the left end of the rail.
+    const startStar = this.add.image(left + 27, RAIL_Y, "fx:star4").setScale(0.58).setAlpha(0.95);
+    this.layer.add(startStar);
+    this.tweens.add({ targets: startStar, scaleX: 0.72, scaleY: 0.72, alpha: 0.6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+
+    // Gliding sparkle bead demonstrates "drag left → right" without any text.
+    const bead = this.add.image(left + 34, RAIL_Y, "fx:sparkle").setScale(0.55).setAlpha(0.92);
+    this.layer.add(bead);
+    this.railHintBead = bead;
+    this.railHintTween = this.tweens.add({
+      targets: bead,
+      x: right - 38,
+      duration: 1700,
+      delay: 520,
+      repeat: -1,
+      repeatDelay: 950,
+      ease: "Sine.InOut",
+    });
+
+    // Live drag feedback: golden beam from rail up to the current letter + wand marker.
+    this.railFxG = this.add.graphics().setAlpha(0);
+    this.layer.add(this.railFxG);
+    this.railMarker = this.add.image(left + 27, RAIL_Y, "fx:star5").setScale(0.62).setAngle(0).setAlpha(0);
+    this.layer.add(this.railMarker);
+
+    hotspot(this, {
+      id: "rail",
+      x: (left + right) / 2,
+      y: RAIL_Y,
+      r: (right - left) / 2 + 12,
+      meta: { left, right, y: RAIL_Y, height: RAIL_H, startX: left + 28, endX: right - 28, tilesY: ROW_Y, tileBottom: ROW_Y + TILE_H / 2 },
+    });
+  }
+
+  private updateRailFx(pointerX: number): void {
+    if (!this.railFxG || !this.railMarker || this.tiles.length === 0) return;
+    const x = Phaser.Math.Clamp(pointerX, this.railLeft + 24, this.railRight - 24);
+    const tileIdx = this.step === 0 ? 0 : Math.min(this.step - 1, this.tiles.length - 1);
+    const tile = this.tiles[tileIdx]!;
+    const g = this.railFxG;
+    g.clear();
+    g.fillStyle(0xffd23f, 0.55);
+    g.fillTriangle(x - 38, RAIL_Y - 26, x + 38, RAIL_Y - 26, tile.x, ROW_Y + TILE_H / 2 + 10);
+    g.lineStyle(9, 0xffd23f, 0.8);
+    g.lineBetween(x, RAIL_Y - 22, tile.x, ROW_Y + TILE_H / 2 + 8);
+    g.fillStyle(0xffe27a, 0.55);
+    g.fillCircle(tile.x, ROW_Y + TILE_H / 2 + 8, 14);
+    g.setAlpha(1);
+    const k = (x - this.railLeft) / Math.max(1, this.railRight - this.railLeft);
+    this.railMarker.setPosition(x, RAIL_Y).setAlpha(1).setAngle(k * 360);
+  }
+
+  private hideRailFx(): void {
+    this.railFxG?.clear();
+    this.railFxG?.setAlpha(0);
+    this.railMarker?.setAlpha(0);
   }
 
   private panelResetState(): void {
@@ -222,7 +347,7 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private clearWordHotspots(): void {
-    for (const id of ["pod", "next-arrow", "object-hatched"]) gameState.removeHotspot(id);
+    for (const id of ["pod", "next-arrow", "object-hatched", "rail"]) gameState.removeHotspot(id);
     for (let i = 0; i <= 8; i += 1) gameState.removeHotspot(`tile:${i}`);
   }
 
@@ -291,9 +416,11 @@ export class VarazsszoScene extends Phaser.Scene {
         guard += 1;
       } else break;
     }
+    if (!this.completed) this.updateRailFx(pointer.x);
   }
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
+    this.hideRailFx();
     const down = this.pointerDown;
     this.pointerDown = null;
     if (!down || this.completed) return;
@@ -339,9 +466,16 @@ export class VarazsszoScene extends Phaser.Scene {
 
     tile.lit = true;
     this.step = i + 1;
+    // The gliding demonstration bead has done its job once reading starts.
+    if (this.railHintTween) {
+      this.railHintTween.stop();
+      this.railHintTween = null;
+    }
+    this.railHintBead?.setVisible(false);
     this.tweens.add({ targets: tile.glow, alpha: 1, duration: 130 });
     this.tweens.add({ targets: tile.container, scaleX: 1.09, scaleY: 1.09, duration: 110, yoyo: true, ease: "Sine.InOut" });
     sparkleAt(this, tile.x + tile.w / 2 - 18, tile.y - 54);
+    sparkleAt(this, tile.x, RAIL_Y);
 
     if (mode === "sweep") gameState.audio.playPhonemeSweep(tile.grapheme);
     else {
@@ -403,6 +537,7 @@ export class VarazsszoScene extends Phaser.Scene {
     this.completed = true;
     this.clearHintTimer();
     this.pointerDown = null;
+    this.hideRailFx();
     this.syncSnapshot();
 
     void this.runCompletionSequence(mode, token);

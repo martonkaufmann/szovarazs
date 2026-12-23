@@ -56,21 +56,27 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
   await page.mouse.click(h.sx, h.sy);
 }
 
-/** Smooth left-to-right magic sweep across all word tiles. */
+/**
+ * Finger-safe magic sweep: drag along the rail BELOW the letters (never over
+ * the tiles), so the hand never blocks the word. Uses the rail hotspot meta.
+ */
 export async function sweepWord(page: Page, graphemes?: string[]): Promise<void> {
   const st = await getState(page);
   const letters: string[] = graphemes ?? st.scene.graphemes;
-  const tiles = [];
+  const rail = (st.hotspots as any[]).find((h) => h.id === "rail");
+  if (!rail) throw new Error("Rail hotspot not found");
+  const meta = rail.meta as { startX: number; endX: number; y: number };
+  const tiles: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < letters.length; i += 1) tiles.push(await hotspot(page, `tile:${i}`));
-  const first = tiles[0]!;
-  const last = tiles[tiles.length - 1]!;
-  await page.mouse.move(first.sx - 18, first.sy);
+  const start = await screenPoint(page, meta.startX, meta.y);
+  const end = await screenPoint(page, meta.endX, meta.y);
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(first.sx - 6, first.sy, { steps: 2 });
   for (const t of tiles) {
-    await page.mouse.move(t.sx, t.sy, { steps: 4 });
+    const p = await screenPoint(page, t.x, meta.y);
+    await page.mouse.move(p.x, p.y, { steps: 4 });
   }
-  await page.mouse.move(last.sx + 14, last.sy, { steps: 2 });
+  await page.mouse.move(end.x, end.y, { steps: 2 });
   await page.mouse.up();
 }
 

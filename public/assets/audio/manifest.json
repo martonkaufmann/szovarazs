@@ -1588,8 +1588,8 @@
       "file": "hu/ui_intro_varazsszo.mp3",
       "source": "placeholder",
       "category": "ui",
-      "text": "Húzd végig az ujjad a betűkön, és keltsd életre a szót!",
-      "durationSec": 4.61
+      "text": "Húzd végig az ujjad a betűk alatti varázsvonalon, vagy koppints a betűkre sorban!",
+      "durationSec": 6.51
     },
     "ui:intro_melyik": {
       "file": "hu/ui_intro_melyik.mp3",

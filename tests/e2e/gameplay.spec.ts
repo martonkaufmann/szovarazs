@@ -73,7 +73,7 @@ test.describe("Title, map & Varázsszó", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Varázsszó full round: sweep, tap-step, exploration, hint, hatching, round panel, album", async ({ page }) => {
+  test("Varázsszó full round: rail sweep, tap-step, exploration, hint, hatching, round panel, album", async ({ page }) => {
     const errors = trackErrors(page);
     await seedProgress(page, {});
     await openApp(page);
@@ -94,8 +94,13 @@ test.describe("Title, map & Varázsszó", () => {
     });
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("tile:"))).toHaveLength(4);
     expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(true);
+    // Finger-safe magic rail: sits completely BELOW the letter tiles.
+    const railHot = (st.hotspots as any[]).find((h) => h.id === "rail");
+    expect(railHot).toBeTruthy();
+    expect(railHot.meta.y - railHot.meta.height / 2).toBeGreaterThan(railHot.meta.tileBottom);
+    expect(railHot.meta.startX).toBeLessThan(railHot.meta.endX);
 
-    // ── Word 1: mama — exploration tap (no advance) then magic sweep ──
+    // ── Word 1: mama — exploration tap (no advance) then magic rail sweep ──
     await clearAudioLog(page);
     await tapHotspot(page, "tile:2");
     await page.waitForTimeout(150);
