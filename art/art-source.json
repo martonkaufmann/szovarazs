@@ -1,0 +1,1038 @@
+{
+  "objects": {
+    "mama": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.85,
+          0.775
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wave"
+    },
+    "apa": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.15,
+          0.76875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wave"
+    },
+    "baba": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.2875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "cica": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.65,
+          0.81875
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "hal": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.75625,
+          0.5375
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "kefe": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.7875,
+          0.28125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "fog": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "nap": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5125
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "spin"
+    },
+    "lo": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.6625,
+          0.88125
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "lud": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.7,
+          0.2
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "beka": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.825,
+          0.26875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "roka": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.63125,
+          0.825
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "mokus": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.64375,
+          0.81875
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "sas": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.55
+        ]
+      },
+      "extraBack": true,
+      "motion": "float",
+      "extraAnim": "flap"
+    },
+    "teve": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.26875,
+          0.725
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "pava": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.6125
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "spinSoft"
+    },
+    "alma": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.50625,
+          0.28125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "korte": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.50625,
+          0.25625
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "malna": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.26875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "suto": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.7625,
+          0.26875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "viz": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.53125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "cukor": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.53125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "tok": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.3125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "goz": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.21875
+        ]
+      },
+      "extraBack": false,
+      "motion": "float",
+      "extraAnim": "float"
+    },
+    "csiga": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.625
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "szolo": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5125,
+          0.28125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "csokor": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5375
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "szena": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.3375
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "eso": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.7375
+        ]
+      },
+      "extraBack": false,
+      "motion": "float",
+      "extraAnim": "float"
+    },
+    "szel": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.46875
+        ]
+      },
+      "extraBack": false,
+      "motion": "float",
+      "extraAnim": "float"
+    },
+    "ho": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "cserep": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.575
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "labda": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "kutya": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.43125
+        ]
+      },
+      "extraBack": true,
+      "motion": "bob",
+      "extraAnim": "flap"
+    },
+    "gyuru": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.275
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "hinta": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.075
+        ]
+      },
+      "extraBack": false,
+      "motion": "swing",
+      "extraAnim": "float"
+    },
+    "csuszka": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.8375,
+          0.50625
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "babu": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.3625
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "dob": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.76875,
+          0.21875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "duda": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.76875,
+          0.1875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "dzseki": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.44375
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wave"
+    },
+    "sapka": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.29375
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "sal": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.6875,
+          0.89375
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wag"
+    },
+    "kalap": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.6625,
+          0.58125
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "kesztyu": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.46875
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "ruha": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "wiggle"
+    },
+    "cipo": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    },
+    "zokni": {
+      "layers": [
+        "body",
+        "details",
+        "cheeks",
+        "eyes",
+        "mouth",
+        "extra"
+      ],
+      "pivots": {
+        "extra": [
+          0.5,
+          0.5
+        ]
+      },
+      "extraBack": false,
+      "motion": "bob",
+      "extraAnim": "float"
+    }
+  },
+  "mascot": {
+    "layers": [
+      "extra",
+      "body",
+      "cheeks",
+      "eyes",
+      "mouth"
+    ],
+    "pivots": {
+      "extra": [
+        0.5,
+        0.44
+      ]
+    },
+    "extraBack": true,
+    "motion": "float",
+    "extraAnim": "flap"
+  },
+  "pod": {
+    "layers": [
+      "pod"
+    ]
+  },
+  "backgrounds": [
+    "otthon_awake",
+    "otthon_sleeping",
+    "allatok_awake",
+    "allatok_sleeping",
+    "finomsagok_awake",
+    "finomsagok_sleeping",
+    "termeszet_awake",
+    "termeszet_sleeping",
+    "jatekok_awake",
+    "jatekok_sleeping",
+    "ruhak_awake",
+    "ruhak_sleeping",
+    "map",
+    "title"
+  ],
+  "icons": [
+    "varazsszo",
+    "melyik",
+    "kincskereso",
+    "album",
+    "speaker",
+    "back_map",
+    "play_again",
+    "home",
+    "adult",
+    "install",
+    "locked_island",
+    "refresh"
+  ],
+  "islandIcons": [
+    "house",
+    "paw",
+    "apple",
+    "tree",
+    "ball",
+    "shirt"
+  ],
+  "fx": [
+    "star4",
+    "star5",
+    "dot",
+    "sparkle",
+    "z"
+  ],
+  "patches": [
+    "mama",
+    "apa",
+    "baba",
+    "cica",
+    "hal",
+    "kefe",
+    "fog",
+    "nap",
+    "lo",
+    "lud",
+    "beka",
+    "roka",
+    "mokus",
+    "sas",
+    "teve",
+    "pava",
+    "alma",
+    "korte",
+    "malna",
+    "suto",
+    "viz",
+    "cukor",
+    "tok",
+    "goz",
+    "csiga",
+    "szolo",
+    "csokor",
+    "szena",
+    "eso",
+    "szel",
+    "ho",
+    "cserep",
+    "labda",
+    "kutya",
+    "gyuru",
+    "hinta",
+    "csuszka",
+    "babu",
+    "dob",
+    "duda",
+    "dzseki",
+    "sapka",
+    "sal",
+    "kalap",
+    "kesztyu",
+    "ruha",
+    "cipo",
+    "zokni"
+  ],
+  "appIcon": {
+    "normal": "app-icon",
+    "maskable": "app-icon-maskable"
+  }
+}

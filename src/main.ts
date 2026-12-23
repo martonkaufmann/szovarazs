@@ -1,0 +1,134 @@
+import "./styles/fonts.css";
+import "./styles/main.css";
+import Phaser from "phaser";
+import { gameState, type ArtManifest } from "./game/GameContext.ts";
+import type { AudioManifest } from "./audio/AudioEngine.ts";
+import { BootScene } from "./game/scenes/BootScene.ts";
+import { TitleScene } from "./game/scenes/TitleScene.ts";
+import { MapScene } from "./game/scenes/MapScene.ts";
+import { IslandScene } from "./game/scenes/IslandScene.ts";
+import { VarazsszoScene } from "./game/scenes/VarazsszoScene.ts";
+import { MelyikSzoScene } from "./game/scenes/MelyikSzoScene.ts";
+import { KincskeresoScene } from "./game/scenes/KincskeresoScene.ts";
+import { StickerAlbumScene } from "./game/scenes/StickerAlbumScene.ts";
+import { createAdultCorner } from "./ui/adultCorner.ts";
+import { initInstallPrompt } from "./pwa/installPrompt.ts";
+import { initServiceWorker } from "./pwa/registerSW.ts";
+
+function assetUrl(path: string): string {
+  return new URL(`./${path}`, document.baseURI).href;
+}
+
+async function loadJson<T>(path: string): Promise<T> {
+  const res = await fetch(assetUrl(path));
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+async function waitForFonts(): Promise<void> {
+  try {
+    await Promise.all([
+      document.fonts.load('800 48px "Baloo 2"'),
+      document.fonts.load('bold 48px "Baloo 2"'),
+      document.fonts.load('600 24px "Baloo 2"'),
+    ]);
+    await document.fonts.ready;
+  } catch {
+    // Canvas text will fall back to the system font gracefully.
+  }
+}
+
+function showBootError(err: unknown): void {
+  const loader = document.getElementById("boot-loader");
+  if (!loader) return;
+  loader.replaceChildren();
+  const title = document.createElement("div");
+  title.className = "boot-title";
+  title.textContent = "Hoppá!";
+  const msg = document.createElement("p");
+  msg.className = "boot-note";
+  msg.textContent = "Nem sikerült betölteni a játékot. Töltsd újra az oldalt!";
+  const detail = document.createElement("p");
+  detail.className = "boot-note";
+  detail.style.fontSize = "0.78rem";
+  detail.textContent = String((err as Error)?.message ?? err);
+  loader.append(title, msg, detail);
+}
+
+async function boot(): Promise<void> {
+  try {
+    const [art, audioManifest] = await Promise.all([
+      loadJson<ArtManifest>("assets/art-manifest.json"),
+      loadJson<AudioManifest>("assets/audio/manifest.json"),
+    ]);
+    gameState.art = art;
+    gameState.audio.configure(audioManifest);
+    gameState.init();
+    gameState.installTestHook();
+    initInstallPrompt();
+
+    const adult = createAdultCorner();
+    gameState.openAdultGate = () => adult.openGate();
+
+    await waitForFonts();
+
+    const game = new Phaser.Game({
+      type: Phaser.AUTO,
+      width: 1280,
+      height: 720,
+      parent: "game-root",
+      backgroundColor: "#FFF4DE",
+      banner: false,
+      disableContextMenu: true,
+      audio: { noAudio: true },
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+        width: 1280,
+        height: 720,
+        expandParent: false,
+      },
+      render: {
+        antialias: true,
+        roundPixels: false,
+      },
+      input: {
+        activePointers: 2,
+      },
+      scene: [BootScene, TitleScene, MapScene, IslandScene, VarazsszoScene, MelyikSzoScene, KincskeresoScene, StickerAlbumScene],
+    });
+
+    // After an adult structural change (reset / unlock-all toggle) rebuild the
+    // currently visible scene without disturbing Title.
+    gameState.refreshAfterAdult = () => {
+      const active = game.scene.getScenes(true)[0];
+      if (!active) return;
+      const key = active.scene.key;
+      if (key === "Map" || key === "Island" || key === "StickerAlbum") {
+        const data = { ...gameState.sceneContext.data };
+        active.scene.restart(data);
+      }
+    };
+
+    // Pause Phaser input while any adult modal dialog is open so clicks on
+    // dialog buttons can never leak through to scenes underneath.
+    gameState.onModalChange = (open) => {
+      for (const scene of game.scene.getScenes(false)) {
+        const plugin = (scene as unknown as { input?: { enabled: boolean } }).input;
+        if (plugin) plugin.enabled = !open;
+      }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) gameState.audio.pauseForBackground();
+      else gameState.audio.resumeFromBackground();
+    });
+
+    initServiceWorker();
+  } catch (err) {
+    console.error(err);
+    showBootError(err);
+  }
+}
+
+void boot();

@@ -1,0 +1,456 @@
+// Web Audio engine: offline-decoded MP3 buffers, separate voice/SFX/music
+// buses, strict speech ducking for music, finger-speed phoneme crossfades,
+// synthesized marimba syllable notes, and a test-observable playback log.
+
+export interface AudioManifestEntry {
+  file: string;
+  source: "human" | "placeholder";
+  category: string;
+  text?: string;
+  durationSec?: number;
+}
+
+export interface AudioManifest {
+  version: number;
+  clips: Record<string, AudioManifestEntry>;
+}
+
+export interface AudioSettings {
+  voiceVolume: number;
+  sfxVolume: number;
+  musicVolume: number;
+}
+
+type VoiceOpts = { interrupt?: boolean; volumeScale?: number };
+
+const MARIMBA_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+
+export class AudioEngine {
+  private manifest: AudioManifest | null = null;
+  private ctx: AudioContext | null = null;
+  private voiceGain: GainNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private musicGain: GainNode | null = null;
+  private buffers = new Map<string, AudioBuffer>();
+  private pending = new Map<string, Promise<AudioBuffer | null>>();
+  private settings: AudioSettings = { voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0.4 };
+
+  private activeVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private sweepPhoneme: { source: AudioBufferSourceNode; gain: GainNode; grapheme: string } | null = null;
+  private activeFullPhoneme: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private fullPhonemeReq = 0;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private musicId: string | null = null;
+  private musicBuffer: AudioBuffer | null = null;
+  private musicLoading: Promise<void> | null = null;
+  private duckCount = 0;
+  private duckTimer: number | null = null;
+  private ducked = false;
+
+  unlocked = false;
+  /** Observable playback log for tests & debugging (most recent last, capped). */
+  log: string[] = [];
+
+  configure(manifest: AudioManifest): void {
+    this.manifest = manifest;
+  }
+
+  applySettings(settings: AudioSettings): void {
+    this.settings = { ...settings };
+    this.applyVolumes();
+  }
+
+  private pushLog(entry: string): void {
+    this.log.push(entry);
+    if (this.log.length > 300) this.log.splice(0, this.log.length - 300);
+  }
+
+  private audioUrl(file: string): string {
+    return new URL(`./assets/audio/${file}`, document.baseURI).href;
+  }
+
+  /** Must be called from a user gesture. Creates/resumes the AudioContext. */
+  async unlock(): Promise<void> {
+    if (!this.ctx) {
+      const Ctor: typeof AudioContext =
+        window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.ctx = new Ctor();
+      this.voiceGain = this.ctx.createGain();
+      this.sfxGain = this.ctx.createGain();
+      this.musicGain = this.ctx.createGain();
+      this.voiceGain.connect(this.ctx.destination);
+      this.sfxGain.connect(this.ctx.destination);
+      this.musicGain.connect(this.ctx.destination);
+      this.applyVolumes();
+    }
+    if (this.ctx.state === "suspended") await this.ctx.resume();
+    this.unlocked = true;
+  }
+
+  private applyVolumes(): void {
+    if (!this.ctx || !this.voiceGain || !this.sfxGain || !this.musicGain) return;
+    const t = this.ctx.currentTime;
+    this.voiceGain.gain.setTargetAtTime(this.settings.voiceVolume, t, 0.03);
+    this.sfxGain.gain.setTargetAtTime(this.settings.sfxVolume * 0.9, t, 0.03);
+    const musicTarget = this.settings.musicVolume * 0.72 * (this.ducked ? 0.14 : 1);
+    this.musicGain.gain.setTargetAtTime(musicTarget, t, 0.08);
+  }
+
+  private entryFor(key: string): { file: string } | null {
+    if (key.startsWith("sfx:")) return { file: `sfx/${key.slice(4)}.mp3` };
+    if (key.startsWith("music:")) return { file: `music/${key.slice(6)}.mp3` };
+    const entry = this.manifest?.clips[key];
+    return entry ? { file: entry.file } : null;
+  }
+
+  private async loadClip(key: string): Promise<AudioBuffer | null> {
+    if (!this.unlocked || !this.ctx) return null;
+    const cached = this.buffers.get(key);
+    if (cached) return cached;
+    const pending = this.pending.get(key);
+    if (pending) return pending;
+    const info = this.entryFor(key);
+    if (!info) return null;
+    const promise = (async () => {
+      try {
+        const res = await fetch(this.audioUrl(info.file));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const arr = await res.arrayBuffer();
+        const decoded = await this.ctx!.decodeAudioData(arr);
+        this.buffers.set(key, decoded);
+        return decoded;
+      } catch (err) {
+        console.warn(`[audio] failed to load ${key}:`, err);
+        return null;
+      } finally {
+        this.pending.delete(key);
+      }
+    })();
+    this.pending.set(key, promise);
+    return promise;
+  }
+
+  /** Warm the cache for a list of clip keys (ignores errors). */
+  preload(keys: readonly string[]): void {
+    if (!this.unlocked) return;
+    for (const key of keys) void this.loadClip(key);
+  }
+
+  // ── Ducking ──────────────────────────────────────────────────────────────
+  private duck(): void {
+    this.duckCount += 1;
+    if (this.duckTimer !== null) {
+      window.clearTimeout(this.duckTimer);
+      this.duckTimer = null;
+    }
+    if (!this.ducked) {
+      this.ducked = true;
+      this.applyVolumes();
+    }
+  }
+
+  private unduck(): void {
+    this.duckCount = Math.max(0, this.duckCount - 1);
+    if (this.duckCount === 0) {
+      this.duckTimer = window.setTimeout(() => {
+        this.duckTimer = null;
+        if (this.duckCount === 0) {
+          this.ducked = false;
+          this.applyVolumes();
+        }
+      }, 140);
+    }
+  }
+
+  // ── Voice playback ───────────────────────────────────────────────────────
+  stopVoice(fadeMs = 30): void {
+    if (!this.ctx || !this.activeVoice) return;
+    const { source, gain } = this.activeVoice;
+    const t = this.ctx.currentTime;
+    try {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
+      source.stop(t + fadeMs / 1000 + 0.02);
+    } catch {
+      /* already stopped */
+    }
+    this.activeVoice = null;
+  }
+
+  /**
+   * Play a voice clip. Resolves when playback finishes (or immediately when
+   * audio is unavailable). `interrupt` stops the previous clip first.
+   */
+  async playVoice(key: string, opts: VoiceOpts = {}): Promise<void> {
+    if (!this.unlocked || !this.ctx || !this.voiceGain) return;
+    const { interrupt = true, volumeScale = 1 } = opts;
+    if (interrupt) this.stopVoice(25);
+    if (this.ctx.state === "suspended") {
+      try {
+        await this.ctx.resume();
+      } catch {
+        /* ignore */
+      }
+    }
+    const buffer = await this.loadClip(key);
+    if (!buffer || !this.ctx || !this.voiceGain) return;
+    if (interrupt && this.activeVoice) this.stopVoice(20);
+
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0, volumeScale);
+    source.connect(gain).connect(this.voiceGain);
+
+    this.pushLog(`voice:${key}`);
+    this.duck();
+    let resolved = false;
+    const done = () => {
+      if (resolved) return;
+      resolved = true;
+      if (this.activeVoice?.source === source) this.activeVoice = null;
+      this.unduck();
+    };
+    this.activeVoice = { source, gain };
+    source.onended = done;
+    source.start();
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        if (resolved) resolve();
+        else window.setTimeout(check, 40);
+      };
+      // Safety: even if onended gets swallowed after interruption, resolve on a timer.
+      window.setTimeout(() => {
+        done();
+        resolve();
+      }, Math.max(250, buffer.duration * 1000 + 250));
+      check();
+    });
+  }
+
+  // ── Phonemes ─────────────────────────────────────────────────────────────
+  /** Sweep mode: fire-and-forget, crossfades the previous phoneme over ~40ms. */
+  playPhonemeSweep(grapheme: string): void {
+    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    // Any pending/active full phoneme (exploration tap, hint, tap queue) yields to the sweep.
+    this.fullPhonemeReq += 1;
+    const key = `ph:${grapheme}`;
+    void (async () => {
+      const buffer = await this.loadClip(key);
+      if (!buffer || !this.ctx) return;
+      this.fadeOutSweep(40);
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = this.ctx.createGain();
+      const t = this.ctx.currentTime;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.95, t + 0.012);
+      source.connect(gain).connect(this.sfxGain!);
+      this.sweepPhoneme = { source, gain, grapheme };
+      this.pushLog(`ph:${grapheme}`);
+      source.start();
+      source.onended = () => {
+        if (this.sweepPhoneme?.source === source) this.sweepPhoneme = null;
+      };
+    })();
+  }
+
+  private fadeOutSweep(fadeMs: number): void {
+    if (!this.ctx || !this.sweepPhoneme) return;
+    const { source, gain } = this.sweepPhoneme;
+    this.sweepPhoneme = null;
+    try {
+      const t = this.ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + fadeMs / 1000);
+      source.stop(t + fadeMs / 1000 + 0.015);
+    } catch {
+      /* already stopped */
+    }
+  }
+
+  stopPhonemes(fadeMs = 35): void {
+    this.fullPhonemeReq += 1;
+    this.fadeOutSweep(fadeMs);
+    this.fadeActiveFullPhoneme(fadeMs);
+  }
+
+  private fadeActiveFullPhoneme(fadeMs = 25): void {
+    if (!this.ctx || !this.activeFullPhoneme) return;
+    const { source, gain } = this.activeFullPhoneme;
+    this.activeFullPhoneme = null;
+    try {
+      const t = this.ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + fadeMs / 1000);
+      source.stop(t + fadeMs / 1000 + 0.015);
+    } catch {
+      /* already stopped */
+    }
+  }
+
+  /** Tap / hint mode: full clean phoneme with ducking; resolves when done. */
+  async playPhonemeFull(grapheme: string, opts: { interrupt?: boolean } = {}): Promise<void> {
+    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    const { interrupt = true } = opts;
+    const reqId = ++this.fullPhonemeReq;
+    const buffer = await this.loadClip(`ph:${grapheme}`);
+    // A newer tap/sweep/hint superseded this request while the clip was loading.
+    if (!buffer || reqId !== this.fullPhonemeReq || !this.ctx || !this.sfxGain) return;
+    if (interrupt) {
+      this.fadeOutSweep(20);
+      this.fadeActiveFullPhoneme(20);
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.95;
+    source.connect(gain).connect(this.sfxGain);
+    this.pushLog(`ph:${grapheme}`);
+    this.duck();
+    this.activeFullPhoneme = { source, gain };
+    const finished = new Promise<void>((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (this.activeFullPhoneme?.source === source) this.activeFullPhoneme = null;
+        this.unduck();
+        resolve();
+      };
+      source.onended = finish;
+      window.setTimeout(finish, Math.max(200, buffer.duration * 1000 + 200));
+    });
+    source.start();
+    await finished;
+  }
+
+  // ── Synthesized marimba note for syllable merges ─────────────────────────
+  playMarimbaNote(index: number): void {
+    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    const freq = MARIMBA_NOTES[Math.abs(index) % MARIMBA_NOTES.length]!;
+    const t = this.ctx.currentTime;
+    const out = this.ctx.createGain();
+    out.gain.value = 0.6;
+    out.connect(this.sfxGain);
+    const partials: Array<[number, number, number]> = [
+      [1, 0.55, 0.42],
+      [4, 0.16, 0.12],
+      [2, 0.14, 0.2],
+    ];
+    for (const [mult, amp, decay] of partials) {
+      const osc = this.ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * mult;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(amp, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + decay + 0.03);
+    }
+  }
+
+  // ── SFX ──────────────────────────────────────────────────────────────────
+  playSfx(name: string, volumeScale = 1): void {
+    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    this.pushLog(`sfx:${name}`);
+    void (async () => {
+      const buffer = await this.loadClip(`sfx:${name}`);
+      if (!buffer || !this.ctx || !this.sfxGain) return;
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      const g = this.ctx.createGain();
+      g.gain.value = volumeScale;
+      source.connect(g).connect(this.sfxGain);
+      source.start();
+    })();
+  }
+
+  // ── Music ────────────────────────────────────────────────────────────────
+  setMusic(islandId: string | null): void {
+    if (this.musicId === islandId) return;
+    this.musicId = islandId;
+    this.stopMusicSource(450);
+    if (!islandId || !this.unlocked || !this.ctx) return;
+    this.musicLoading = (async () => {
+      const buffer = await this.loadClip(`music:${islandId}`);
+      if (!buffer || !this.ctx || !this.musicGain || this.musicId !== islandId) return;
+      this.musicBuffer = buffer;
+      this.startMusicSource();
+    })();
+  }
+
+  private startMusicSource(): void {
+    if (!this.ctx || !this.musicGain || !this.musicBuffer || !this.musicId) return;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.musicBuffer;
+    source.loop = true;
+    source.connect(this.musicGain);
+    source.start();
+    this.musicSource = source;
+    this.pushLog(`music:${this.musicId}`);
+  }
+
+  private stopMusicSource(fadeMs: number): void {
+    if (!this.ctx || !this.musicGain) return;
+    const src = this.musicSource;
+    this.musicSource = null;
+    if (!src) return;
+    const g = this.ctx.createGain();
+    g.gain.value = 1;
+    try {
+      src.disconnect();
+    } catch {
+      /* ignore */
+    }
+    // Simplest click-free stop: fade the global music bus briefly then restart.
+    const bus = this.musicGain;
+    const t = this.ctx.currentTime;
+    const target = this.settings.musicVolume * 0.72 * (this.ducked ? 0.14 : 1);
+    bus.gain.cancelScheduledValues(t);
+    bus.gain.setValueAtTime(bus.gain.value, t);
+    bus.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
+    const old = src;
+    window.setTimeout(() => {
+      try {
+        old.stop();
+      } catch {
+        /* ignore */
+      }
+      if (!this.ctx || !this.musicGain) return;
+      const now = this.ctx.currentTime;
+      this.musicGain.gain.cancelScheduledValues(now);
+      this.musicGain.gain.setValueAtTime(0.0001, now);
+      this.applyVolumes();
+      if (this.musicId && this.musicBuffer && !this.musicSource) this.startMusicSource();
+    }, fadeMs + 30);
+  }
+
+  /** Re-sync music after unlock/settings/scene changes. */
+  resumeMusicIfNeeded(): void {
+    if (!this.unlocked || !this.ctx || !this.musicId || this.musicSource) return;
+    if (this.musicBuffer) this.startMusicSource();
+    else if (!this.musicLoading) {
+      const id = this.musicId;
+      this.musicLoading = (async () => {
+        const buffer = await this.loadClip(`music:${id}`);
+        if (!buffer || !this.ctx || !this.musicGain || this.musicId !== id) return;
+        this.musicBuffer = buffer;
+        if (!this.musicSource) this.startMusicSource();
+      })();
+    }
+  }
+
+  pauseForBackground(): void {
+    if (this.ctx && this.ctx.state === "running") void this.ctx.suspend();
+  }
+
+  resumeFromBackground(): void {
+    if (this.unlocked && this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+  }
+}

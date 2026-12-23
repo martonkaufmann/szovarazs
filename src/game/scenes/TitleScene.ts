@@ -1,0 +1,136 @@
+import Phaser from "phaser";
+import { gameState } from "../GameContext.ts";
+import { Mascot } from "../actors/Mascot.ts";
+import { burstStars } from "../fx.ts";
+import { TIMING } from "../timing.ts";
+import { addIconButton, hotspot, setPageBackdrop, txt } from "../ui.ts";
+import { UI_CLIPS } from "../../data/clipScript.ts";
+
+/** Title / first-tap screen: waking Szikra unlocks Web Audio & persistent storage. */
+export class TitleScene extends Phaser.Scene {
+  private mascot!: Mascot;
+  private speaker!: Phaser.GameObjects.Image;
+  private speakerRing!: Phaser.GameObjects.Graphics;
+  private waking = false;
+  private rings: Phaser.GameObjects.Arc[] = [];
+
+  constructor() {
+    super({ key: "Title" });
+  }
+
+  create(): void {
+    this.waking = false;
+    gameState.sceneContext = { key: "Title", data: {} };
+    gameState.setSnapshot("Title", { awake: false });
+    setPageBackdrop("#FFE7D4", "#F9B396");
+
+    this.add.image(640, 360, "bg:title").setDisplaySize(1280, 720).setDepth(-10);
+
+    // decorative floating stars / sparkles
+    const deco = [
+      [190, 190, "fx:star4", 0.8],
+      [1080, 230, "fx:star5", 0.75],
+      [310, 460, "fx:sparkle", 0.7],
+      [990, 470, "fx:sparkle", 0.65],
+      [860, 150, "fx:star4", 0.5],
+      [420, 140, "fx:star5", 0.45],
+    ] as const;
+    deco.forEach(([x, y, tex, scale], i) => {
+      const img = this.add.image(x, y, tex).setScale(scale).setAlpha(0.85).setDepth(-2);
+      this.tweens.add({
+        targets: img,
+        y: y - 14 - (i % 3) * 5,
+        angle: (i % 2 === 0 ? 1 : -1) * 18,
+        alpha: 0.55,
+        duration: 1800 + i * 240,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.InOut",
+      });
+    });
+
+    // pulsing concentric rings behind Szikra
+    this.speakerRing = this.add.graphics();
+    for (let i = 0; i < 3; i += 1) {
+      const ring = this.add.circle(640, 318, 140, 0xfff7e4, 0).setStrokeStyle(6, 0xffffff, 0.7).setDepth(-3);
+      this.rings.push(ring);
+      this.tweens.add({
+        targets: ring,
+        scale: { from: 0.72, to: 1.55 },
+        alpha: { from: 0.85, to: 0 },
+        duration: 2400,
+        delay: i * 800,
+        repeat: -1,
+        ease: "Sine.Out",
+      });
+    }
+    this.speakerRing.setVisible(false);
+
+    this.mascot = new Mascot(this, 640, 306, 0.92);
+    this.mascot.setDepth(2);
+
+    // pulsing "tap to wake" speaker badge
+    const badgeBg = this.add.circle(640, 560, 64, 0xfffbf3, 0.95).setStrokeStyle(6, 0xffd23f, 1).setDepth(3);
+    this.speaker = this.add.image(640, 560, "ui:speaker").setDisplaySize(118, 118).setDepth(4);
+    this.tweens.add({ targets: [badgeBg, this.speaker], scale: 1.1, duration: 640, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    void badgeBg;
+
+    // full-screen tap zone (below the adult gear in input order)
+    const zone = this.add.zone(640, 360, 1280, 720).setInteractive({ useHandCursor: true });
+    zone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      void this.wakeUp();
+    });
+
+    hotspot(this, { id: "title-tap", x: 640, y: 360, r: 340 });
+    addIconButton(this, {
+      x: 1232,
+      y: 46,
+      icon: "adult",
+      size: 68,
+      alpha: 0.82,
+      sound: false,
+      hotspot: "adult-gate",
+      onClick: () => gameState.openAdultGate(),
+    });
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      gameState.clearHotspots("Title");
+    });
+
+    const w = window as unknown as { __szovarazsReady?: boolean };
+    w.__szovarazsReady = true;
+    document.body.dataset.ready = "true";
+    const loader = document.getElementById("boot-loader");
+    if (loader) loader.remove();
+  }
+
+  private async wakeUp(): Promise<void> {
+    if (this.waking) return;
+    this.waking = true;
+    gameState.setSnapshot("Title", { awake: true });
+
+    // Inside the user gesture: unlock Web Audio + request persistent storage.
+    await gameState.audio.unlock();
+    try {
+      if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
+    } catch {
+      /* best-effort */
+    }
+    gameState.audio.applySettings(gameState.progress.settings);
+    // Warm UI clips for later scenes.
+    gameState.audio.preload(UI_CLIPS.map((c) => c.key));
+
+    this.tweens.killTweensOf(this.speaker);
+    this.tweens.add({ targets: this.speaker, scale: 0, alpha: 0, duration: 240, ease: "Back.In" });
+    for (const r of this.rings) r.destroy();
+    this.tweens.add({ targets: this.mascot, scaleX: 1.08, scaleY: 0.9, duration: 120, yoyo: true, ease: "Sine.InOut" });
+    burstStars(this, 640, 310, { count: 20, radius: 230, life: 900, scale: 1.0 });
+    gameState.audio.playSfx("ui_sparkle");
+    void gameState.audio.playVoice("ui:wake");
+    this.time.delayedCall(220, () => this.mascot.cheer());
+
+    this.time.delayedCall(TIMING.wakeMs, () => {
+      this.scene.start("Map");
+    });
+  }
+}

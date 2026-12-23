@@ -1,0 +1,178 @@
+# Szóvarázs
+
+> Játékos magyar olvasásgyakorlás 5–7 éveseknek, akik már ismerik a betűket — és most fedezik fel, hogy a hangokból összeálló szó életre kelt egy valódi dolgot.
+
+Live PWA: **https://martonkaufmann.github.io/szovarazs/** — pure offline-capable PWA built with **Phaser 4.3.0 + Vite 8.4.4 + TypeScript 7.1.2**, no native wrapper, no ads, no tracking, no accounts.
+
+---
+
+## 🇭🇺 Szülőknek — gyors útmutató
+
+### Mi ez a játék?
+A **Szóvarázs** egy nyugodt, mesés olvasójáték 5–7 éves gyerekeknek. A gyerek már ismeri a betűket, de még nem érzi át, hogy a betűk összekapcsolása értelmes szót ad. Itt minden szó igazi varázslat: ha a gyerek végighúzza az ujját a betűkön, a betűk összeolvadnak szótagokká, majd egész szóvá — a szó kimondja magát, mire egy varázstok kipukkan, és a szó által jelölt dolog **életre kel** (a kutya ugat és csóválja a farkát, az alma megpirosodik, az eső elered).
+
+### Hogyan telepítsd Androidra?
+1. Nyisd meg a telefonon vagy tableten **Chrome** böngészőben: `https://martonkaufmann.github.io/szovarazs/`
+2. Várd meg, míg betölt (ekkor töltődik le offline a teljes játék, kb. 7 MB).
+3. Nyomd meg a Chrome menüjét (⋮), és válaszd a **„Alkalmazás telepítése”** vagy **„Hozzáadás a főképernyőhöz”** pontot. (A felnőtteknek szóló sarokban is találsz „Telepítés a főképernyőre” gombot, ha a böngésző felkínálja.)
+4. Utána a főképernyőn megjelenő **Szóvarázs** ikonról indul a játék. Innentől **internet nélkül is működik** (repülőgép-módban is).
+
+> Tartsd a telefont/tabletet **fekvő helyzetben**. Ha keskeny álló képernyőn nyitod meg, egy aranyos forgó telefon ikon kéri, hogy fordítsd oldalra.
+
+### Hogyan játsszák a gyerekek?
+A gyerekjáték felülete **teljesen ikonos és hangos** — semmit nem kell elolvasniuk a használathoz. Az első képernyőn Szikra, a kis szentjánosbogár alszik: egy koppintás ébreszti fel, és onnantól minden hang a helyén van.
+
+Hat sziget van a térképen, mindegyiken 8 egyszerű, konkrét magyar szó:
+
+| Sziget | Szavak |
+|---|---|
+| **1. Otthon** | mama, apa, baba, cica, hal, kefe, fog, nap |
+| **2. Állatok** | ló, lúd, béka, róka, mókus, sas, teve, páva |
+| **3. Finomságok** | alma, körte, málna, sütő, víz, cukor, tök, gőz |
+| **4. Természet** | csiga, szőlő, csokor, széna, eső, szél, hó, cserép |
+| **5. Játékok** | labda, kutya, gyűrű, hinta, csúszka, bábu, dob, duda |
+| **6. Ruhák** | dzseki, sapka, sál, kalap, kesztyű, ruha, cipő, zokni |
+
+Három játékidő van minden szigeten:
+
+- **Varázsszó** — húzd végig az ujjad a betűkön balról jobbra (vagy koppints rájuk sorban), a betűk összeolvadnak, a varázstok kipukkan, és a szó életre kel. Ha a gyerek gondolkodik, Szikra 6 másodperc után odaszáll a következő hanghoz, és megsúgja. Semmiért nem jár büntetés, nincs időmérő, nincs életvesztés.
+- **Melyik szó?** — a hangszóró kimond egy szót, a gyerek a két (később három-négy) **írott szó** közül választ. Ha rosszat választ, az a szó rövid időre **képpé változik**, és kimondja a saját nevét (pl. „Körte!”) — így a tévedés is tanít, és lehet újra próbálni.
+- **Kincskereső** — felül egy **írott szókártya** áll, a gyerek megkeresi a hozzá tartozó élőlényt a képen. A kártyán lévő hangszóró gomb megsúghatja a szót (12 mp tétovázás után magától is). Ha másik képre koppint, az megmutatja és kimondja a saját nevét.
+
+Minden szó, amit életre keltettek, ott marad a szigeten, és **bármikor újra megkoppintható** — ilyenkor kimondja a nevét. A **varázsalbum** minden szigethez egy oldalt tartogat: a megtalált szavak élő matricákká válnak. Egy szigeten 8 szóból 5 életre keltése nyitja a következő szigetet.
+
+### Felnőtteknek: beállítások és hangfelvétel
+- A jobb felső sarokban lévő csúszkás ikon mögött (a térképen, a címlapon, a szigeten és az albumon) egy **3 másodperces nyomva tartás** védi a felnőtt sarkot. Itt állítható a beszéd, a hanghatások és a zene hangereje külön-külön, itt lehet minden szigetet feloldani, itt látszik szavanként, melyik szó megy már magabiztosan (🟢), melyik bizonytalan (🟡), és itt lehet a haladást megerősítéssel törölni. Minden adat a készüléken marad, a játék nem használ internetet és nem gyűjt semmit.
+- **Saját hang felvétele (opcionális, de nagyon ajánlott):** a jelenlegi hangok egyelőre robotos, ideiglenes placeholderek (eSpeak). A gépen, a projekt mappájában a `npm run record` paranccsal megnyíló **Hangstúdióban** kb. 45–60 perc alatt felmondható a saját (szülői/óvodapedagógusi) magyar hangra mind a 199 rövid hanganyag: 35 tiszta betűhang (nem betűnevek!), 48 nyújtott szó, 48 természetes szó, 48 rövid mondat és 20 bátorító mondat. A felület magyarul vezet, minden hangnál ott van a pontos kiejtési útmutató, egy koppintással újravehető, és a kész felvételek azonnal a játékba kerülnek. A részletes lépések lentebb az angol részben.
+
+### Jó tudni
+- **Haladás mentése:** a böngésző tárolója őrzi a készüléken (a telepített PWA-nál a Chrome nem törli magától). A Chrome „webhelyadatok törlése” vagy az alkalmazás törlése a haladást is törli.
+- **Több gyerek egy tableten?** Egyelőre egy közös haladás van készülékenként; a felnőtt sarokban bármikor újrakezdhető.
+- **Tablet és telefon:** a játék 16:9-es főterületen fut, a széleket a sziget színei tőlük ki, így 4:3-as tableten és 19.5:9-es telefonon is szépen néz ki. Android 16+-on a nagy kijelzős eszközök nem feltétlenül forgatják el a képernyőt; a játék ettől még működik.
+- **Miről szól a nyelvi felépítés?** A 48 szó gondosan adagolt betűkészlettel halad: először a rövid magánhangzók és egyszerű mássalhangzók (`mama`, `apa`, `hal`), aztán a hosszú magánhangzók (`ló`, `béka`, `páva`), majd az ajakkerekítéses hangok (`körte`, `sütő`, `gőz`), végül a magyar kétjegyű betűk (`csiga`, `szőlő`, `kutya`, `gyűrű`, `dzseki`) — mindig egyben, egy csempén. A `ny`, `ly`, `dz` betűkapcsolatok egy következő bővítésben jönnek.
+
+---
+
+## English — developer & maintainer documentation
+
+### What is this?
+Szóvarázs is a pure client-side **Progressive Web App** that teaches Hungarian children (5–7, already fluent in letter recognition) to blend letters into meaningful spoken words. Decoding is the cause of meaning: a fully closed, opaque magic pod hides the picture until the child blends the word; completing the blend speaks the stretched blend (`word_slow`), then the crisp word (`word_normal`), bursts the pod, hatches an animated object, and plays a short reinforcing Hungarian phrase. Three activities, six themed islands (48 curated words), a living sticker album, adaptive review, a 3-second-hold adult corner, and a complete guided voice-recording studio are included. No backend, no analytics, no accounts, no network at runtime.
+
+### Verified pinned versions (installed 2026-12-23)
+| Package | Version | Role |
+|---|---|---|
+| `phaser` | **4.3.0** | Game engine (only runtime dependency; Phaser 4 APIs only, Canvas fallback safe) |
+| `vite` | **8.4.4** | Build/dev server (Rolldown/Oxc) |
+| `typescript` | **7.1.2** | Native `tsc -b` strict typecheck |
+| `vite-plugin-pwa` | **2.0.0** | Manifest + `injectManifest` Service Worker build |
+| `workbox-build` / `workbox-core` / `workbox-precaching` / `workbox-window` | **7.4.1** | Precaching runtime & peers |
+| `sharp` | **0.35.6** | SVG→PNG rasterization for sprites & PWA icons |
+| `vitest` | **5.1.2** | Unit tests |
+| `@playwright/test` | **1.66.1** | E2E, offline & recorder tests |
+| `@fontsource/baloo-2` | **5.3.1** | Self-hosted Baloo 2 woff2 source |
+| `fontkit` | **3.1.1** | Verifies `ő`/`ű` and all Hungarian glyphs in tests |
+| `@types/node` | **26.6.12** | Node typings for config/scripts/tests |
+
+Local environment used for the build & verification: Bazzite (immutable Fedora Silverblue), Node **v26.13.0**, npm **11.20.0**, `ffmpeg 9.1` (`libmp3lame`/`libopus`), `espeak-ng 1.52.0` (placeholders only), Playwright-cached Chrome 159. No JDK/Android SDK/Capacitor is needed or used.
+
+### Commands
+```bash
+npm install          # install pinned dependencies
+npm run dev          # Vite dev server (http://localhost:5173)
+npm run typecheck    # tsc -b (TS 7 strict)
+npm test             # Vitest unit tests (curriculum, progress, distractors, fonts)
+npm run verify:assets# integrity check of committed sprites/audio/icons/fonts
+npm run build        # typecheck + verify:assets + production PWA build → dist/
+npm run preview      # serve dist/ on http://localhost:4173
+npm run e2e          # build + full Playwright E2E suite (10 tests, ~1.7 min)
+npm run assets       # regenerate fonts, art, PWA icons, SFX, music & placeholder audio
+npm run record       # start the local Hungarian voice-recording studio (localhost:5179)
+npm run audio:report # human vs placeholder voice clip coverage
+```
+> Playwright uses the already-validated cached Chrome (`/var/home/user/.cache/ms-playwright/chromium-1255/...`). Override with `SZ_CHROME=/path/to/chrome` if needed. No system packages or root are required.
+
+### Project structure
+```
+art/svg/                   authored layered SVG sources (objects, mascot, pod, backgrounds, icons, patches, app icon)
+art/art-source.json        layer metadata: order, pivots, motion/extra animation hints
+scripts/
+  art-lib.mjs              SVG primitives, backgrounds, map, icons, mascot, pod
+  author-art.mjs           48 bespoke object recipes → art/svg/objects/<id>/*
+  build-art.mjs            sharp → public/assets/sprites/** + art-manifest.json
+  build-icons.mjs          PWA icons (any + maskable) from app-icon.svg
+  build-font.mjs           copies Baloo 2 woff2 subsets (latin + latin-ext) → src/assets/fonts + fonts.css + license
+  generate-sfx.mjs         procedural UI + 48 word signature sounds → public/assets/audio/sfx/*.mp3
+  generate-music.mjs       6 gentle island loops → public/assets/audio/music/*.mp3
+  generate-placeholders.mjs espeak-ng + ffmpeg placeholders for every non-human clip (never overwrites human takes)
+  audio-report.mjs         coverage report (--check fails on missing files)
+  verify-assets.mjs        fast build-time integrity check (used by CI, needs no ffmpeg/espeak)
+  recorder-server.mjs      local-only voice studio server (API + ffmpeg normalization + manifest provenance)
+  recorder/                Hungarian studio UI (HTML/CSS/JS)
+  art-contact-sheet.mjs    dev helper → artifacts/contact-sheet-*.png
+src/
+  data/                    islands.ts, words.ts (48 words + explicit syllable splits), clipScript.ts (199 clips)
+  logic/                   tokenizer.ts, progress.ts, distractors.ts, rng.ts
+  audio/AudioEngine.ts     Web Audio buses, speech-ducking, sweep crossfade, tap queue, marimba, music loops
+  game/                    GameContext, timing, ui, fx, actors (LayeredActor, ObjectActor, Mascot, MagicPod), scenes/*
+  pwa/                     registerSW.ts (non-interrupting updates), installPrompt.ts
+  ui/adultCorner.ts        native <dialog> hold gate, adult panel, confirm dialog
+  sw.ts                    Workbox injectManifest Service Worker (precache everything offline)
+  main.ts                  boot: manifests, fonts, Phaser config, modal input pause, PWA init
+public/                    committed generated assets: icons, sprites, bg, audio (placeholders), art/audio manifests
+tests/                     Vitest unit tests + tests/e2e Playwright specs + helpers
+.github/workflows/deploy.yml  CI: npm ci → npm test → npm run build → GitHub Pages deploy
+```
+
+### Curriculum & linguistic gates
+- `src/logic/tokenizer.ts` longest-match splits `dzs`, `cs`, `sz`, `ty`, `gy`, `ny`, `ly`, `dz` as single tiles before single letters.
+- `src/data/words.ts` stores each word's **explicit syllable split** (e.g. `kutya → ["ku","tya"]`); flattening tokenized syllables must equal the word's tokens (checked at import and in `tests/curriculum.test.ts`).
+- Automated gates per pack: ≤5 tiles, 1–2 syllables, no intra-syllable consonant clusters, only approved cross-syllable consonant pairs (`lm/rt/ln` in Finomságok; `bd/nt/szk` in Játékok; `pk/szty/kn` in Ruhák), vowels/digraphs introduced strictly in order, and 8 words × 6 islands = 48.
+- Digraph coverage: **`cs, sz, ty, gy, dzs`**; `ny, ly, dz` are intentionally deferred to post-v1 expansion packs (schema supports them).
+- Distractor logic (`src/logic/distractors.ts`): early rounds use strongly different words (different first grapheme, different vowel skeleton, different length); later rounds prefer sound-similar contrasts — strict minimal pairs plus same-vowel-skeleton pairs (`mama/baba`, `hal/nap`), shared onset (`csiga/csokor`, `széna/szél`), and rhymes (`béka/róka`, `víz/gőz`, `kutya/duda`). 2 choices → 3 after 2 clean recognitions → 4 after 5 (bounded by the met pool).
+- `Melyik szó?`/`Kincskereső` draw **only from already-met words on the current island**; recognition unlocks at ≥2 met words, treasure hunt at ≥3 met words. The 5th summoned word on an island unlocks the next island and triggers a one-shot map celebration.
+
+### Audio choreography
+1. **Sweep**: each entered tile plays its pure phoneme via `playPhonemeSweep` with a ~40 ms crossfade following the finger; any pending/active full phoneme or hint is cancelled by a generation counter.
+2. **Tap-step**: tiles enqueue full phonemes sequentially without overlap (exploration taps or hints are interrupted cleanly when superseded).
+3. **Syllable merge**: grapheme groups hug together visually + a synthesized pentatonic marimba note (no spoken syllable clips).
+4. **Completion**: tiles snap together → `word_slow` (stretched connected blend) → `word_normal` as the pod bursts (`sfx:ui_hatch` + word signature SFX) → object hatches → `phrase`. The summon is saved as soon as the object is revealed so leaving mid-round never loses progress.
+- Music ducks automatically to ~14% whenever a voice/phoneme plays and fades back afterwards; separate Voice/SFX/Music gains live in the Adult Corner. Music/SFX are procedural and license-free. Placeholders use `espeak-ng` (`[[…]]` phoneme input) + `ffmpeg` (`loudnorm` for speech; peak-safe filter for phonemes) and are always labelled `source:"placeholder"` in `public/assets/audio/manifest.json`.
+
+### Human voice recording workflow (`npm run record`)
+1. Run `npm run record` on the PC → opens `http://localhost:5179` in your browser (default browser via `xdg-open`; works in Firefox Flatpak or Chrome). Grant microphone permission when asked.
+2. The Hungarian studio lists all **199 clips** grouped by “Játék hangjai” and the 6 islands (new phonemes first, then each word's *lassan* → *szó* → *mondat*; “Csak a hiányzó hangok” on by default).
+3. For each line: read the big text following the hint, press **Space** (or ● Felvétel) to record, Space again to stop (auto-stops at a safe max duration), listen automatically, press **N / Következő** to continue or **Space** to retake. Keyboard: `Space` record/stop, `P` replay, `N` next, `R` record.
+4. On save the local server writes the raw take to `voice-takes/` (gitignored), trims silence + normalizes loudness with `ffmpeg` (`libmp3lame` 96 kbps mono, 44.1 kHz; phonemes use a peak-safe `dynaudnorm`/`alimiter` chain instead of `loudnorm`), writes `public/assets/audio/hu/<file>.mp3`, and updates `public/assets/audio/manifest.json` (`source: "human"`, `durationSec`, `recordedAt`).
+5. Rebuild & deploy: commit the updated MP3s + manifest, push to `main` → GitHub Actions republishes. Installed PWAs download the new version quietly and activate it on next fresh launch (never mid-word) or when a grown-up presses **Frissítés most** in the Adult Corner. An interrupted recorder session keeps all previously saved takes.
+6. `npm run audio:report` shows coverage (`x/199 human`, per category, complete words); `npm run verify:assets` enforces minimum clip sizes. Placeholders remain fully playable until replaced. Recent human MP3s should be committed (do not commit `voice-takes/` raws).
+
+### PWA & offline behaviour
+- `vite.config.ts`: `base: "./"`; manifest: `display: "fullscreen"` (`display_override: ["fullscreen","standalone"]`), `orientation: "landscape"`, relative `start_url`/`scope`/`id`, `lang: "hu"`, separate `any` + `maskable` 192/512 icons.
+- `src/sw.ts`: `precacheAndRoute(self.__WB_MANIFEST, { ignoreURLParametersMatching: [/.*/] })` + `cleanupOutdatedCaches()` + `clients.claim()`; precaches every built JS/CSS/HTML, woff2 font, sprite, background, icon, JSON manifest and MP3 (667 entries, ~7 MB total; Phaser JS bundle ~1.65 MB / 443 KB gzip). SW disabled in `vite dev`; test offline against a production build (`npm run preview`).
+- Manual registration (`./sw.js`, `scope: "./"`, `updateViaCache: "none"` → bypasses GitHub Pages' default 10-minute HTTP caching). New SW versions **wait** until next fresh launch or explicit adult-triggered `SKIP_WAITING` + reload — never mid-game.
+- Storage: `localStorage` (key `szovarazs.progress.v1`, schemaVersion 1) + `navigator.storage.persist()` requested inside the first tap on the Title screen.
+- `beforeinstallprompt` is captured silently; install UI appears **only** inside the Adult Corner.
+- Responsive: `Phaser.Scale.FIT` 1280×720 inside a full-viewport container; the page backdrop blends to the active scene's sky/ground gradient (no black bars). Narrow portrait screens (`aspect-ratio ≤ 3/4`) get an animated non-text “turn your phone” overlay. Hotspots are computed in logical coordinates so tests & touch work at any canvas size.
+- PWA install flow uses the classic `beforeinstallprompt` event (Chrome/Edge/Samsung). The experimental `navigator.install` API is deliberately not used.
+
+### Testing
+- **Unit (Vitest, 30 tests)**: tokenizer edge cases; all 48 words' explicit syllables & grapheme progression gates; cross-syllable cluster allowlists; audio clip inventory; font glyph coverage (`ő/ű` etc.) via fontkit; progress schema/normalization/corrupt-storage recovery/settings clamping/reset; unlock & activity gating; adaptive review weights; Varázsszó round order; distractor stage progression; min-pair/sound-similar contrast inclusion; Kincskereső hunt object builder.
+- **E2E (Playwright, 10 tests, real pointer/touch coordinates on canvas)**: title wake + audio unlock; locked island & sleeping activity nudges; Varázsszó full round (exploration tap, finger sweep exact phoneme sequence, tap-step queue, pod hint, idle auto-hint, pod hatch, phrase, round panel, next round, back mid-round, tappable island objects, album, map); Melyik szó? wrong-bloom self-correction, prompt replay, correct recording, full round; Kincskereső manual hint, wrong-object naming (no penalty), clean-streak answer, automatic spoken hint, completion; 5th-word unlock + map celebration + second island playable + persistence; Adult Corner 3s hold cancellation, sliders, unlock-all, progress grid, cancel/confirm reset, scene refresh; PWA manifest contract, SW control, ≥650 precache entries, offline reload + offline full round; portrait overlay + tablet/phone landscape letterboxing with working hotspots; recorder studio with fake microphone + ffmpeg + manifest/coverage updates, restoring placeholders afterwards.
+- Run `npm run e2e` (builds first). Screenshots & contact sheets are saved under `artifacts/` (gitignored).
+
+### GitHub Pages deployment
+- Public repository: **`martonkaufmann/szovarazs`**; Pages source = **GitHub Actions** (`build_type: workflow`, enabled via `gh api`).
+- `.github/workflows/deploy.yml`: push to `main` or manual `workflow_dispatch` → Node 26 → `npm ci` → `npm test` → `npm run build` → `configure-pages@v6` → `upload-pages-artifact@v5` (`dist`) → `deploy-pages@v5`.
+- URL: **https://martonkaufmann.github.io/szovarazs/** — relative `base`/manifest URLs mean the same `dist/` also works at a custom domain root later. `.nojekyll` is included.
+- After the first deploy, install from Android Chrome, open once online, then airplane-mode is fully supported.
+
+### Adult Corner implementation notes
+Built with native `<dialog>` elements (focus trapping, top layer, inert background, Esc/back gesture). Confirm reset `<form method="dialog">` puts `autofocus` on the safe **Mégse** (cancel) button; `returnValue` is read and reset in the `close` handler. While any adult dialog is open, Phaser scene input plugins are disabled — Phaser's mouse manager otherwise interprets DOM clicks as canvas clicks and could activate the Map underneath. `dialog:modal { overscroll-behavior: contain }` and `::backdrop` containment keep scroll chaining inside the panel.
+
+### Known limits / deferred
+- Voice clips are **placeholder eSpeak audio** until the human recording pass is made (`npm run record`).
+- `ny, ly, dz` digraphs, custom family-name packs, multiple child profiles, cloud sync and native wrappers are intentionally out of scope for v1 (the data schema supports future packs/profiles).
+- Public repo & Pages site are visible to anyone with the URL; the app holds no personal data and makes no runtime network calls after the first load.
+
+### Credits & licenses
+Original code, SVG art, Hungarian script and procedural sounds created for Szóvarázs. Third-party notices: see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) (Phaser MIT, Workbox MIT, Baloo 2 SIL OFL 1.1 — full text in `public/licenses/OFL-Baloo-2.txt`).

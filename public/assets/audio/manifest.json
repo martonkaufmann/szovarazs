@@ -1,0 +1,1721 @@
+{
+  "version": 1,
+  "clips": {
+    "ph:a": {
+      "file": "hu/ph_a.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "a",
+      "durationSec": 0.82,
+      "grapheme": "a"
+    },
+    "ph:á": {
+      "file": "hu/ph_aa.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "á",
+      "durationSec": 1.08,
+      "grapheme": "á"
+    },
+    "ph:b": {
+      "file": "hu/ph_b.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "b",
+      "durationSec": 0.75,
+      "grapheme": "b"
+    },
+    "ph:c": {
+      "file": "hu/ph_c.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "c",
+      "durationSec": 0.88,
+      "grapheme": "c"
+    },
+    "ph:cs": {
+      "file": "hu/ph_cs.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "cs",
+      "durationSec": 0.87,
+      "grapheme": "cs"
+    },
+    "ph:d": {
+      "file": "hu/ph_d.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "d",
+      "durationSec": 0.75,
+      "grapheme": "d"
+    },
+    "ph:dzs": {
+      "file": "hu/ph_dzs.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "dzs",
+      "durationSec": 0.8,
+      "grapheme": "dzs"
+    },
+    "ph:e": {
+      "file": "hu/ph_e.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "e",
+      "durationSec": 0.92,
+      "grapheme": "e"
+    },
+    "ph:é": {
+      "file": "hu/ph_ee.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "é",
+      "durationSec": 1.04,
+      "grapheme": "é"
+    },
+    "ph:f": {
+      "file": "hu/ph_f.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "f",
+      "durationSec": 0.88,
+      "grapheme": "f"
+    },
+    "ph:g": {
+      "file": "hu/ph_g.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "g",
+      "durationSec": 0.76,
+      "grapheme": "g"
+    },
+    "ph:gy": {
+      "file": "hu/ph_gy.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "gy",
+      "durationSec": 0.76,
+      "grapheme": "gy"
+    },
+    "ph:h": {
+      "file": "hu/ph_h.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "h",
+      "durationSec": 0.82,
+      "grapheme": "h"
+    },
+    "ph:i": {
+      "file": "hu/ph_i.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "i",
+      "durationSec": 0.93,
+      "grapheme": "i"
+    },
+    "ph:í": {
+      "file": "hu/ph_ii.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "í",
+      "durationSec": 1.02,
+      "grapheme": "í"
+    },
+    "ph:k": {
+      "file": "hu/ph_k.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "k",
+      "durationSec": 0.82,
+      "grapheme": "k"
+    },
+    "ph:l": {
+      "file": "hu/ph_l.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "l",
+      "durationSec": 0.76,
+      "grapheme": "l"
+    },
+    "ph:m": {
+      "file": "hu/ph_m.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "m",
+      "durationSec": 0.73,
+      "grapheme": "m"
+    },
+    "ph:n": {
+      "file": "hu/ph_n.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "n",
+      "durationSec": 0.73,
+      "grapheme": "n"
+    },
+    "ph:o": {
+      "file": "hu/ph_o.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "o",
+      "durationSec": 0.91,
+      "grapheme": "o"
+    },
+    "ph:ó": {
+      "file": "hu/ph_oo.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ó",
+      "durationSec": 1.06,
+      "grapheme": "ó"
+    },
+    "ph:ö": {
+      "file": "hu/ph_oe.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ö",
+      "durationSec": 0.91,
+      "grapheme": "ö"
+    },
+    "ph:ő": {
+      "file": "hu/ph_oee.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ő",
+      "durationSec": 0.91,
+      "grapheme": "ő"
+    },
+    "ph:p": {
+      "file": "hu/ph_p.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "p",
+      "durationSec": 0.78,
+      "grapheme": "p"
+    },
+    "ph:r": {
+      "file": "hu/ph_r.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "r",
+      "durationSec": 0.76,
+      "grapheme": "r"
+    },
+    "ph:s": {
+      "file": "hu/ph_s.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "s",
+      "durationSec": 0.87,
+      "grapheme": "s"
+    },
+    "ph:sz": {
+      "file": "hu/ph_sz.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "sz",
+      "durationSec": 0.87,
+      "grapheme": "sz"
+    },
+    "ph:t": {
+      "file": "hu/ph_t.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "t",
+      "durationSec": 0.81,
+      "grapheme": "t"
+    },
+    "ph:ty": {
+      "file": "hu/ph_ty.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ty",
+      "durationSec": 0.82,
+      "grapheme": "ty"
+    },
+    "ph:u": {
+      "file": "hu/ph_u.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "u",
+      "durationSec": 0.91,
+      "grapheme": "u"
+    },
+    "ph:ú": {
+      "file": "hu/ph_uu.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ú",
+      "durationSec": 1.04,
+      "grapheme": "ú"
+    },
+    "ph:ü": {
+      "file": "hu/ph_ue.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ü",
+      "durationSec": 0.91,
+      "grapheme": "ü"
+    },
+    "ph:ű": {
+      "file": "hu/ph_uee.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ű",
+      "durationSec": 1.04,
+      "grapheme": "ű"
+    },
+    "ph:v": {
+      "file": "hu/ph_v.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "v",
+      "durationSec": 0.8,
+      "grapheme": "v"
+    },
+    "ph:z": {
+      "file": "hu/ph_z.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "z",
+      "durationSec": 0.82,
+      "grapheme": "z"
+    },
+    "word:mama:slow": {
+      "file": "hu/word_mama_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "mama",
+      "durationSec": 0.64,
+      "islandId": "otthon",
+      "wordId": "mama"
+    },
+    "word:mama:normal": {
+      "file": "hu/word_mama_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "mama",
+      "durationSec": 0.42,
+      "islandId": "otthon",
+      "wordId": "mama"
+    },
+    "word:mama:phrase": {
+      "file": "hu/word_mama_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Mama! Mosolyog a mama!",
+      "durationSec": 1.97,
+      "islandId": "otthon",
+      "wordId": "mama"
+    },
+    "word:apa:slow": {
+      "file": "hu/word_apa_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "apa",
+      "durationSec": 0.57,
+      "islandId": "otthon",
+      "wordId": "apa"
+    },
+    "word:apa:normal": {
+      "file": "hu/word_apa_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "apa",
+      "durationSec": 0.39,
+      "islandId": "otthon",
+      "wordId": "apa"
+    },
+    "word:apa:phrase": {
+      "file": "hu/word_apa_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Apa! Erős az apa!",
+      "durationSec": 1.96,
+      "islandId": "otthon",
+      "wordId": "apa"
+    },
+    "word:baba:slow": {
+      "file": "hu/word_baba_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "baba",
+      "durationSec": 0.68,
+      "islandId": "otthon",
+      "wordId": "baba"
+    },
+    "word:baba:normal": {
+      "file": "hu/word_baba_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "baba",
+      "durationSec": 0.45,
+      "islandId": "otthon",
+      "wordId": "baba"
+    },
+    "word:baba:phrase": {
+      "file": "hu/word_baba_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Baba! Mosolyog a baba!",
+      "durationSec": 2.04,
+      "islandId": "otthon",
+      "wordId": "baba"
+    },
+    "word:cica:slow": {
+      "file": "hu/word_cica_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "cica",
+      "durationSec": 0.76,
+      "islandId": "otthon",
+      "wordId": "cica"
+    },
+    "word:cica:normal": {
+      "file": "hu/word_cica_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "cica",
+      "durationSec": 0.59,
+      "islandId": "otthon",
+      "wordId": "cica"
+    },
+    "word:cica:phrase": {
+      "file": "hu/word_cica_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Cica! Nyávog a cica!",
+      "durationSec": 2.32,
+      "islandId": "otthon",
+      "wordId": "cica"
+    },
+    "word:hal:slow": {
+      "file": "hu/word_hal_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "hal",
+      "durationSec": 0.59,
+      "islandId": "otthon",
+      "wordId": "hal"
+    },
+    "word:hal:normal": {
+      "file": "hu/word_hal_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "hal",
+      "durationSec": 0.4,
+      "islandId": "otthon",
+      "wordId": "hal"
+    },
+    "word:hal:phrase": {
+      "file": "hu/word_hal_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Hal! Úszik a hal!",
+      "durationSec": 1.85,
+      "islandId": "otthon",
+      "wordId": "hal"
+    },
+    "word:kefe:slow": {
+      "file": "hu/word_kefe_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kefe",
+      "durationSec": 0.67,
+      "islandId": "otthon",
+      "wordId": "kefe"
+    },
+    "word:kefe:normal": {
+      "file": "hu/word_kefe_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kefe",
+      "durationSec": 0.46,
+      "islandId": "otthon",
+      "wordId": "kefe"
+    },
+    "word:kefe:phrase": {
+      "file": "hu/word_kefe_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kefe! Súrol a kefe!",
+      "durationSec": 2.07,
+      "islandId": "otthon",
+      "wordId": "kefe"
+    },
+    "word:fog:slow": {
+      "file": "hu/word_fog_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "fog",
+      "durationSec": 0.5,
+      "islandId": "otthon",
+      "wordId": "fog"
+    },
+    "word:fog:normal": {
+      "file": "hu/word_fog_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "fog",
+      "durationSec": 0.38,
+      "islandId": "otthon",
+      "wordId": "fog"
+    },
+    "word:fog:phrase": {
+      "file": "hu/word_fog_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Fog! Fehér a fog!",
+      "durationSec": 1.83,
+      "islandId": "otthon",
+      "wordId": "fog"
+    },
+    "word:nap:slow": {
+      "file": "hu/word_nap_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "nap",
+      "durationSec": 0.48,
+      "islandId": "otthon",
+      "wordId": "nap"
+    },
+    "word:nap:normal": {
+      "file": "hu/word_nap_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "nap",
+      "durationSec": 0.32,
+      "islandId": "otthon",
+      "wordId": "nap"
+    },
+    "word:nap:phrase": {
+      "file": "hu/word_nap_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Nap! Süt a nap!",
+      "durationSec": 1.51,
+      "islandId": "otthon",
+      "wordId": "nap"
+    },
+    "word:lo:slow": {
+      "file": "hu/word_lo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "ló",
+      "durationSec": 0.61,
+      "islandId": "allatok",
+      "wordId": "lo"
+    },
+    "word:lo:normal": {
+      "file": "hu/word_lo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "ló",
+      "durationSec": 0.4,
+      "islandId": "allatok",
+      "wordId": "lo"
+    },
+    "word:lo:phrase": {
+      "file": "hu/word_lo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ló! Vágtat a ló!",
+      "durationSec": 1.95,
+      "islandId": "allatok",
+      "wordId": "lo"
+    },
+    "word:lud:slow": {
+      "file": "hu/word_lud_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "lúd",
+      "durationSec": 0.6,
+      "islandId": "allatok",
+      "wordId": "lud"
+    },
+    "word:lud:normal": {
+      "file": "hu/word_lud_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "lúd",
+      "durationSec": 0.41,
+      "islandId": "allatok",
+      "wordId": "lud"
+    },
+    "word:lud:phrase": {
+      "file": "hu/word_lud_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Lúd! Gágog a lúd!",
+      "durationSec": 1.84,
+      "islandId": "allatok",
+      "wordId": "lud"
+    },
+    "word:beka:slow": {
+      "file": "hu/word_beka_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "béka",
+      "durationSec": 0.77,
+      "islandId": "allatok",
+      "wordId": "beka"
+    },
+    "word:beka:normal": {
+      "file": "hu/word_beka_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "béka",
+      "durationSec": 0.52,
+      "islandId": "allatok",
+      "wordId": "beka"
+    },
+    "word:beka:phrase": {
+      "file": "hu/word_beka_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Béka! Brekeg a béka!",
+      "durationSec": 2.08,
+      "islandId": "allatok",
+      "wordId": "beka"
+    },
+    "word:roka:slow": {
+      "file": "hu/word_roka_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "róka",
+      "durationSec": 0.85,
+      "islandId": "allatok",
+      "wordId": "roka"
+    },
+    "word:roka:normal": {
+      "file": "hu/word_roka_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "róka",
+      "durationSec": 0.57,
+      "islandId": "allatok",
+      "wordId": "roka"
+    },
+    "word:roka:phrase": {
+      "file": "hu/word_roka_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Róka! Szalad a róka!",
+      "durationSec": 2.11,
+      "islandId": "allatok",
+      "wordId": "roka"
+    },
+    "word:mokus:slow": {
+      "file": "hu/word_mokus_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "mókus",
+      "durationSec": 0.97,
+      "islandId": "allatok",
+      "wordId": "mokus"
+    },
+    "word:mokus:normal": {
+      "file": "hu/word_mokus_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "mókus",
+      "durationSec": 0.68,
+      "islandId": "allatok",
+      "wordId": "mokus"
+    },
+    "word:mokus:phrase": {
+      "file": "hu/word_mokus_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Mókus! Ugrál a mókus!",
+      "durationSec": 2.4,
+      "islandId": "allatok",
+      "wordId": "mokus"
+    },
+    "word:sas:slow": {
+      "file": "hu/word_sas_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "sas",
+      "durationSec": 0.65,
+      "islandId": "allatok",
+      "wordId": "sas"
+    },
+    "word:sas:normal": {
+      "file": "hu/word_sas_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "sas",
+      "durationSec": 0.45,
+      "islandId": "allatok",
+      "wordId": "sas"
+    },
+    "word:sas:phrase": {
+      "file": "hu/word_sas_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Sas! Repül a sas!",
+      "durationSec": 1.89,
+      "islandId": "allatok",
+      "wordId": "sas"
+    },
+    "word:teve:slow": {
+      "file": "hu/word_teve_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "teve",
+      "durationSec": 0.69,
+      "islandId": "allatok",
+      "wordId": "teve"
+    },
+    "word:teve:normal": {
+      "file": "hu/word_teve_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "teve",
+      "durationSec": 0.47,
+      "islandId": "allatok",
+      "wordId": "teve"
+    },
+    "word:teve:phrase": {
+      "file": "hu/word_teve_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Teve! Ballag a teve!",
+      "durationSec": 1.98,
+      "islandId": "allatok",
+      "wordId": "teve"
+    },
+    "word:pava:slow": {
+      "file": "hu/word_pava_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "páva",
+      "durationSec": 0.86,
+      "islandId": "allatok",
+      "wordId": "pava"
+    },
+    "word:pava:normal": {
+      "file": "hu/word_pava_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "páva",
+      "durationSec": 0.57,
+      "islandId": "allatok",
+      "wordId": "pava"
+    },
+    "word:pava:phrase": {
+      "file": "hu/word_pava_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Páva! Szép a páva!",
+      "durationSec": 2.02,
+      "islandId": "allatok",
+      "wordId": "pava"
+    },
+    "word:alma:slow": {
+      "file": "hu/word_alma_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "alma",
+      "durationSec": 0.72,
+      "islandId": "finomsagok",
+      "wordId": "alma"
+    },
+    "word:alma:normal": {
+      "file": "hu/word_alma_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "alma",
+      "durationSec": 0.49,
+      "islandId": "finomsagok",
+      "wordId": "alma"
+    },
+    "word:alma:phrase": {
+      "file": "hu/word_alma_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Alma! Piros alma!",
+      "durationSec": 1.91,
+      "islandId": "finomsagok",
+      "wordId": "alma"
+    },
+    "word:korte:slow": {
+      "file": "hu/word_korte_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "körte",
+      "durationSec": 0.72,
+      "islandId": "finomsagok",
+      "wordId": "korte"
+    },
+    "word:korte:normal": {
+      "file": "hu/word_korte_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "körte",
+      "durationSec": 0.51,
+      "islandId": "finomsagok",
+      "wordId": "korte"
+    },
+    "word:korte:phrase": {
+      "file": "hu/word_korte_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Körte! Édes körte!",
+      "durationSec": 1.96,
+      "islandId": "finomsagok",
+      "wordId": "korte"
+    },
+    "word:malna:slow": {
+      "file": "hu/word_malna_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "málna",
+      "durationSec": 1.02,
+      "islandId": "finomsagok",
+      "wordId": "malna"
+    },
+    "word:malna:normal": {
+      "file": "hu/word_malna_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "málna",
+      "durationSec": 0.65,
+      "islandId": "finomsagok",
+      "wordId": "malna"
+    },
+    "word:malna:phrase": {
+      "file": "hu/word_malna_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Málna! Piros málna!",
+      "durationSec": 2.16,
+      "islandId": "finomsagok",
+      "wordId": "malna"
+    },
+    "word:suto:slow": {
+      "file": "hu/word_suto_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "sütő",
+      "durationSec": 0.89,
+      "islandId": "finomsagok",
+      "wordId": "suto"
+    },
+    "word:suto:normal": {
+      "file": "hu/word_suto_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "sütő",
+      "durationSec": 0.59,
+      "islandId": "finomsagok",
+      "wordId": "suto"
+    },
+    "word:suto:phrase": {
+      "file": "hu/word_suto_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Sütő! Meleg a sütő!",
+      "durationSec": 2.09,
+      "islandId": "finomsagok",
+      "wordId": "suto"
+    },
+    "word:viz:slow": {
+      "file": "hu/word_viz_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "víz",
+      "durationSec": 0.7,
+      "islandId": "finomsagok",
+      "wordId": "viz"
+    },
+    "word:viz:normal": {
+      "file": "hu/word_viz_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "víz",
+      "durationSec": 0.48,
+      "islandId": "finomsagok",
+      "wordId": "viz"
+    },
+    "word:viz:phrase": {
+      "file": "hu/word_viz_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Víz! Csobog a víz!",
+      "durationSec": 1.95,
+      "islandId": "finomsagok",
+      "wordId": "viz"
+    },
+    "word:cukor:slow": {
+      "file": "hu/word_cukor_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "cukor",
+      "durationSec": 0.74,
+      "islandId": "finomsagok",
+      "wordId": "cukor"
+    },
+    "word:cukor:normal": {
+      "file": "hu/word_cukor_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "cukor",
+      "durationSec": 0.57,
+      "islandId": "finomsagok",
+      "wordId": "cukor"
+    },
+    "word:cukor:phrase": {
+      "file": "hu/word_cukor_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Cukor! Édes cukor!",
+      "durationSec": 2.05,
+      "islandId": "finomsagok",
+      "wordId": "cukor"
+    },
+    "word:tok:slow": {
+      "file": "hu/word_tok_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "tök",
+      "durationSec": 0.4,
+      "islandId": "finomsagok",
+      "wordId": "tok"
+    },
+    "word:tok:normal": {
+      "file": "hu/word_tok_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "tök",
+      "durationSec": 0.31,
+      "islandId": "finomsagok",
+      "wordId": "tok"
+    },
+    "word:tok:phrase": {
+      "file": "hu/word_tok_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Tök! Nagy tök!",
+      "durationSec": 1.42,
+      "islandId": "finomsagok",
+      "wordId": "tok"
+    },
+    "word:goz:slow": {
+      "file": "hu/word_goz_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "gőz",
+      "durationSec": 0.64,
+      "islandId": "finomsagok",
+      "wordId": "goz"
+    },
+    "word:goz:normal": {
+      "file": "hu/word_goz_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "gőz",
+      "durationSec": 0.43,
+      "islandId": "finomsagok",
+      "wordId": "goz"
+    },
+    "word:goz:phrase": {
+      "file": "hu/word_goz_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Gőz! Száll a gőz!",
+      "durationSec": 1.89,
+      "islandId": "finomsagok",
+      "wordId": "goz"
+    },
+    "word:csiga:slow": {
+      "file": "hu/word_csiga_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "csiga",
+      "durationSec": 0.66,
+      "islandId": "termeszet",
+      "wordId": "csiga"
+    },
+    "word:csiga:normal": {
+      "file": "hu/word_csiga_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "csiga",
+      "durationSec": 0.45,
+      "islandId": "termeszet",
+      "wordId": "csiga"
+    },
+    "word:csiga:phrase": {
+      "file": "hu/word_csiga_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Csiga! Mászik a csiga!",
+      "durationSec": 2.02,
+      "islandId": "termeszet",
+      "wordId": "csiga"
+    },
+    "word:szolo:slow": {
+      "file": "hu/word_szolo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "szőlő",
+      "durationSec": 1,
+      "islandId": "termeszet",
+      "wordId": "szolo"
+    },
+    "word:szolo:normal": {
+      "file": "hu/word_szolo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "szőlő",
+      "durationSec": 0.64,
+      "islandId": "termeszet",
+      "wordId": "szolo"
+    },
+    "word:szolo:phrase": {
+      "file": "hu/word_szolo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Szőlő! Édes szőlő!",
+      "durationSec": 2.15,
+      "islandId": "termeszet",
+      "wordId": "szolo"
+    },
+    "word:csokor:slow": {
+      "file": "hu/word_csokor_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "csokor",
+      "durationSec": 0.7,
+      "islandId": "termeszet",
+      "wordId": "csokor"
+    },
+    "word:csokor:normal": {
+      "file": "hu/word_csokor_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "csokor",
+      "durationSec": 0.53,
+      "islandId": "termeszet",
+      "wordId": "csokor"
+    },
+    "word:csokor:phrase": {
+      "file": "hu/word_csokor_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Csokor! Szép csokor!",
+      "durationSec": 1.87,
+      "islandId": "termeszet",
+      "wordId": "csokor"
+    },
+    "word:szena:slow": {
+      "file": "hu/word_szena_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "széna",
+      "durationSec": 0.86,
+      "islandId": "termeszet",
+      "wordId": "szena"
+    },
+    "word:szena:normal": {
+      "file": "hu/word_szena_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "széna",
+      "durationSec": 0.54,
+      "islandId": "termeszet",
+      "wordId": "szena"
+    },
+    "word:szena:phrase": {
+      "file": "hu/word_szena_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Széna! Száraz széna!",
+      "durationSec": 2.08,
+      "islandId": "termeszet",
+      "wordId": "szena"
+    },
+    "word:eso:slow": {
+      "file": "hu/word_eso_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "eső",
+      "durationSec": 0.8,
+      "islandId": "termeszet",
+      "wordId": "eso"
+    },
+    "word:eso:normal": {
+      "file": "hu/word_eso_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "eső",
+      "durationSec": 0.52,
+      "islandId": "termeszet",
+      "wordId": "eso"
+    },
+    "word:eso:phrase": {
+      "file": "hu/word_eso_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Eső! Esik az eső!",
+      "durationSec": 2.09,
+      "islandId": "termeszet",
+      "wordId": "eso"
+    },
+    "word:szel:slow": {
+      "file": "hu/word_szel_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "szél",
+      "durationSec": 0.73,
+      "islandId": "termeszet",
+      "wordId": "szel"
+    },
+    "word:szel:normal": {
+      "file": "hu/word_szel_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "szél",
+      "durationSec": 0.5,
+      "islandId": "termeszet",
+      "wordId": "szel"
+    },
+    "word:szel:phrase": {
+      "file": "hu/word_szel_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Szél! Fúj a szél!",
+      "durationSec": 1.86,
+      "islandId": "termeszet",
+      "wordId": "szel"
+    },
+    "word:ho:slow": {
+      "file": "hu/word_ho_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "hó",
+      "durationSec": 0.6,
+      "islandId": "termeszet",
+      "wordId": "ho"
+    },
+    "word:ho:normal": {
+      "file": "hu/word_ho_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "hó",
+      "durationSec": 0.39,
+      "islandId": "termeszet",
+      "wordId": "ho"
+    },
+    "word:ho:phrase": {
+      "file": "hu/word_ho_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Hó! Hull a hó!",
+      "durationSec": 1.64,
+      "islandId": "termeszet",
+      "wordId": "ho"
+    },
+    "word:cserep:slow": {
+      "file": "hu/word_cserep_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "cserép",
+      "durationSec": 0.82,
+      "islandId": "termeszet",
+      "wordId": "cserep"
+    },
+    "word:cserep:normal": {
+      "file": "hu/word_cserep_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "cserép",
+      "durationSec": 0.56,
+      "islandId": "termeszet",
+      "wordId": "cserep"
+    },
+    "word:cserep:phrase": {
+      "file": "hu/word_cserep_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Cserép! Virág a cserépben!",
+      "durationSec": 2.49,
+      "islandId": "termeszet",
+      "wordId": "cserep"
+    },
+    "word:labda:slow": {
+      "file": "hu/word_labda_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "labda",
+      "durationSec": 0.75,
+      "islandId": "jatekok",
+      "wordId": "labda"
+    },
+    "word:labda:normal": {
+      "file": "hu/word_labda_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "labda",
+      "durationSec": 0.51,
+      "islandId": "jatekok",
+      "wordId": "labda"
+    },
+    "word:labda:phrase": {
+      "file": "hu/word_labda_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Labda! Pattog a labda!",
+      "durationSec": 2.12,
+      "islandId": "jatekok",
+      "wordId": "labda"
+    },
+    "word:kutya:slow": {
+      "file": "hu/word_kutya_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kutya",
+      "durationSec": 0.64,
+      "islandId": "jatekok",
+      "wordId": "kutya"
+    },
+    "word:kutya:normal": {
+      "file": "hu/word_kutya_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kutya",
+      "durationSec": 0.47,
+      "islandId": "jatekok",
+      "wordId": "kutya"
+    },
+    "word:kutya:phrase": {
+      "file": "hu/word_kutya_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kutya! Ugat a kutya!",
+      "durationSec": 1.88,
+      "islandId": "jatekok",
+      "wordId": "kutya"
+    },
+    "word:gyuru:slow": {
+      "file": "hu/word_gyuru_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "gyűrű",
+      "durationSec": 0.96,
+      "islandId": "jatekok",
+      "wordId": "gyuru"
+    },
+    "word:gyuru:normal": {
+      "file": "hu/word_gyuru_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "gyűrű",
+      "durationSec": 0.62,
+      "islandId": "jatekok",
+      "wordId": "gyuru"
+    },
+    "word:gyuru:phrase": {
+      "file": "hu/word_gyuru_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Gyűrű! Csillog a gyűrű!",
+      "durationSec": 2.32,
+      "islandId": "jatekok",
+      "wordId": "gyuru"
+    },
+    "word:hinta:slow": {
+      "file": "hu/word_hinta_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "hinta",
+      "durationSec": 0.79,
+      "islandId": "jatekok",
+      "wordId": "hinta"
+    },
+    "word:hinta:normal": {
+      "file": "hu/word_hinta_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "hinta",
+      "durationSec": 0.55,
+      "islandId": "jatekok",
+      "wordId": "hinta"
+    },
+    "word:hinta:phrase": {
+      "file": "hu/word_hinta_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Hinta! Leng a hinta!",
+      "durationSec": 1.96,
+      "islandId": "jatekok",
+      "wordId": "hinta"
+    },
+    "word:csuszka:slow": {
+      "file": "hu/word_csuszka_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "csúszka",
+      "durationSec": 0.9,
+      "islandId": "jatekok",
+      "wordId": "csuszka"
+    },
+    "word:csuszka:normal": {
+      "file": "hu/word_csuszka_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "csúszka",
+      "durationSec": 0.63,
+      "islandId": "jatekok",
+      "wordId": "csuszka"
+    },
+    "word:csuszka:phrase": {
+      "file": "hu/word_csuszka_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Csúszka! Csúszik a csúszkán!",
+      "durationSec": 2.55,
+      "islandId": "jatekok",
+      "wordId": "csuszka"
+    },
+    "word:babu:slow": {
+      "file": "hu/word_babu_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "bábu",
+      "durationSec": 0.86,
+      "islandId": "jatekok",
+      "wordId": "babu"
+    },
+    "word:babu:normal": {
+      "file": "hu/word_babu_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "bábu",
+      "durationSec": 0.56,
+      "islandId": "jatekok",
+      "wordId": "babu"
+    },
+    "word:babu:phrase": {
+      "file": "hu/word_babu_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Bábu! Táncol a bábu!",
+      "durationSec": 2.36,
+      "islandId": "jatekok",
+      "wordId": "babu"
+    },
+    "word:dob:slow": {
+      "file": "hu/word_dob_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "dob",
+      "durationSec": 0.39,
+      "islandId": "jatekok",
+      "wordId": "dob"
+    },
+    "word:dob:normal": {
+      "file": "hu/word_dob_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "dob",
+      "durationSec": 0.29,
+      "islandId": "jatekok",
+      "wordId": "dob"
+    },
+    "word:dob:phrase": {
+      "file": "hu/word_dob_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Dob! Szól a dob!",
+      "durationSec": 1.58,
+      "islandId": "jatekok",
+      "wordId": "dob"
+    },
+    "word:duda:slow": {
+      "file": "hu/word_duda_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "duda",
+      "durationSec": 0.6,
+      "islandId": "jatekok",
+      "wordId": "duda"
+    },
+    "word:duda:normal": {
+      "file": "hu/word_duda_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "duda",
+      "durationSec": 0.39,
+      "islandId": "jatekok",
+      "wordId": "duda"
+    },
+    "word:duda:phrase": {
+      "file": "hu/word_duda_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Duda! Fúj a duda!",
+      "durationSec": 1.73,
+      "islandId": "jatekok",
+      "wordId": "duda"
+    },
+    "word:dzseki:slow": {
+      "file": "hu/word_dzseki_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "dzseki",
+      "durationSec": 0.62,
+      "islandId": "ruhak",
+      "wordId": "dzseki"
+    },
+    "word:dzseki:normal": {
+      "file": "hu/word_dzseki_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "dzseki",
+      "durationSec": 0.43,
+      "islandId": "ruhak",
+      "wordId": "dzseki"
+    },
+    "word:dzseki:phrase": {
+      "file": "hu/word_dzseki_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Dzseki! Meleg dzseki!",
+      "durationSec": 1.73,
+      "islandId": "ruhak",
+      "wordId": "dzseki"
+    },
+    "word:sapka:slow": {
+      "file": "hu/word_sapka_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "sapka",
+      "durationSec": 0.87,
+      "islandId": "ruhak",
+      "wordId": "sapka"
+    },
+    "word:sapka:normal": {
+      "file": "hu/word_sapka_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "sapka",
+      "durationSec": 0.6,
+      "islandId": "ruhak",
+      "wordId": "sapka"
+    },
+    "word:sapka:phrase": {
+      "file": "hu/word_sapka_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Sapka! Piros sapka!",
+      "durationSec": 2.12,
+      "islandId": "ruhak",
+      "wordId": "sapka"
+    },
+    "word:sal:slow": {
+      "file": "hu/word_sal_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "sál",
+      "durationSec": 0.83,
+      "islandId": "ruhak",
+      "wordId": "sal"
+    },
+    "word:sal:normal": {
+      "file": "hu/word_sal_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "sál",
+      "durationSec": 0.54,
+      "islandId": "ruhak",
+      "wordId": "sal"
+    },
+    "word:sal:phrase": {
+      "file": "hu/word_sal_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Sál! Puha sál!",
+      "durationSec": 1.86,
+      "islandId": "ruhak",
+      "wordId": "sal"
+    },
+    "word:kalap:slow": {
+      "file": "hu/word_kalap_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kalap",
+      "durationSec": 0.68,
+      "islandId": "ruhak",
+      "wordId": "kalap"
+    },
+    "word:kalap:normal": {
+      "file": "hu/word_kalap_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kalap",
+      "durationSec": 0.47,
+      "islandId": "ruhak",
+      "wordId": "kalap"
+    },
+    "word:kalap:phrase": {
+      "file": "hu/word_kalap_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kalap! Szép kalap!",
+      "durationSec": 1.78,
+      "islandId": "ruhak",
+      "wordId": "kalap"
+    },
+    "word:kesztyu:slow": {
+      "file": "hu/word_kesztyu_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kesztyű",
+      "durationSec": 0.87,
+      "islandId": "ruhak",
+      "wordId": "kesztyu"
+    },
+    "word:kesztyu:normal": {
+      "file": "hu/word_kesztyu_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kesztyű",
+      "durationSec": 0.59,
+      "islandId": "ruhak",
+      "wordId": "kesztyu"
+    },
+    "word:kesztyu:phrase": {
+      "file": "hu/word_kesztyu_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kesztyű! Meleg kesztyű!",
+      "durationSec": 2.02,
+      "islandId": "ruhak",
+      "wordId": "kesztyu"
+    },
+    "word:ruha:slow": {
+      "file": "hu/word_ruha_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "ruha",
+      "durationSec": 0.69,
+      "islandId": "ruhak",
+      "wordId": "ruha"
+    },
+    "word:ruha:normal": {
+      "file": "hu/word_ruha_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "ruha",
+      "durationSec": 0.47,
+      "islandId": "ruhak",
+      "wordId": "ruha"
+    },
+    "word:ruha:phrase": {
+      "file": "hu/word_ruha_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ruha! Szép ruha!",
+      "durationSec": 1.7,
+      "islandId": "ruhak",
+      "wordId": "ruha"
+    },
+    "word:cipo:slow": {
+      "file": "hu/word_cipo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "cipő",
+      "durationSec": 0.83,
+      "islandId": "ruhak",
+      "wordId": "cipo"
+    },
+    "word:cipo:normal": {
+      "file": "hu/word_cipo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "cipő",
+      "durationSec": 0.59,
+      "islandId": "ruhak",
+      "wordId": "cipo"
+    },
+    "word:cipo:phrase": {
+      "file": "hu/word_cipo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Cipő! Új cipő!",
+      "durationSec": 1.92,
+      "islandId": "ruhak",
+      "wordId": "cipo"
+    },
+    "word:zokni:slow": {
+      "file": "hu/word_zokni_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "zokni",
+      "durationSec": 0.79,
+      "islandId": "ruhak",
+      "wordId": "zokni"
+    },
+    "word:zokni:normal": {
+      "file": "hu/word_zokni_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "zokni",
+      "durationSec": 0.54,
+      "islandId": "ruhak",
+      "wordId": "zokni"
+    },
+    "word:zokni:phrase": {
+      "file": "hu/word_zokni_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Zokni! Meleg zokni!",
+      "durationSec": 1.92,
+      "islandId": "ruhak",
+      "wordId": "zokni"
+    },
+    "ui:wake": {
+      "file": "hu/ui_wake.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Szia! Gyere, olvassunk!",
+      "durationSec": 2.43
+    },
+    "ui:intro_varazsszo": {
+      "file": "hu/ui_intro_varazsszo.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Húzd végig az ujjad a betűkön, és keltsd életre a szót!",
+      "durationSec": 4.61
+    },
+    "ui:intro_melyik": {
+      "file": "hu/ui_intro_melyik.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Hallgasd meg a szót, és keresd meg az írott szót!",
+      "durationSec": 3.8
+    },
+    "ui:intro_kincskereso": {
+      "file": "hu/ui_intro_kincskereso.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Olvasd el a szót, és találd meg a képen!",
+      "durationSec": 3.34
+    },
+    "ui:praise_1": {
+      "file": "hu/ui_praise_1.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Ügyes vagy!",
+      "durationSec": 0.78
+    },
+    "ui:praise_2": {
+      "file": "hu/ui_praise_2.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Szuper!",
+      "durationSec": 0.51
+    },
+    "ui:praise_3": {
+      "file": "hu/ui_praise_3.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "De szép olvasás!",
+      "durationSec": 1.36
+    },
+    "ui:praise_4": {
+      "file": "hu/ui_praise_4.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Hű, de ügyes vagy!",
+      "durationSec": 1.51
+    },
+    "ui:praise_5": {
+      "file": "hu/ui_praise_5.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Bravó!",
+      "durationSec": 0.55
+    },
+    "ui:praise_6": {
+      "file": "hu/ui_praise_6.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Ez már igazi varázslat!",
+      "durationSec": 1.82
+    },
+    "ui:encourage_1": {
+      "file": "hu/ui_encourage_1.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Próbáld meg még egyszer, semmi baj!",
+      "durationSec": 2.88
+    },
+    "ui:encourage_2": {
+      "file": "hu/ui_encourage_2.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Nézd csak, segítek!",
+      "durationSec": 1.76
+    },
+    "ui:encourage_3": {
+      "file": "hu/ui_encourage_3.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Hallgasd meg újra, és próbáld meg!",
+      "durationSec": 2.93
+    },
+    "ui:locked_one": {
+      "file": "hu/ui_locked_one.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Kelts életre még egy szót ezen a szigeten!",
+      "durationSec": 3.23
+    },
+    "ui:locked_more": {
+      "file": "hu/ui_locked_more.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Előbb kelts életre még több szót ezen a szigeten!",
+      "durationSec": 3.88
+    },
+    "ui:locked_island": {
+      "file": "hu/ui_locked_island.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Ez a sziget még alszik. Kelts életre több szót az előző szigeten!",
+      "durationSec": 5.44
+    },
+    "ui:round_done": {
+      "file": "hu/ui_round_done.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Hűha, de szép munka! Jöhet a következő kör?",
+      "durationSec": 3.93
+    },
+    "ui:new_island": {
+      "file": "hu/ui_new_island.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Új sziget ébredt fel!",
+      "durationSec": 1.77
+    },
+    "ui:map_greeting": {
+      "file": "hu/ui_map_greeting.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Válassz egy szigetet!",
+      "durationSec": 1.59
+    },
+    "ui:album_greeting": {
+      "file": "hu/ui_album_greeting.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Nézd meg a varázsalbumodat!",
+      "durationSec": 2.02
+    }
+  }
+}

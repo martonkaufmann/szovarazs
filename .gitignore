@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+.DS_Store
+artifacts/
+playwright-report/
+test-results/
+voice-takes/
+.recorder-state.json
+*.log

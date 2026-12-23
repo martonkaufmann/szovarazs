@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Szóvarázs — Hangstúdió</title>
+    <link rel="stylesheet" href="./recorder.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <div class="brandMark" aria-hidden="true">🎙</div>
+        <div>
+          <h1>Szóvarázs <span>Hangstúdió</span></h1>
+          <p class="sub">Készítsd el a játék saját magyar hangját — nyugodtan, mosolyogva, 1–2 ülésben.</p>
+        </div>
+      </div>
+      <div class="coverage" aria-label="Haladás">
+        <div class="coverageText"><strong id="humanCount">0</strong> / <span id="totalCount">199</span> felvétel kész</div>
+        <progress id="coverageBar" max="199" value="0" aria-label="Elkészült felvételek aránya"></progress>
+        <label class="toggle"><input type="checkbox" id="onlyMissing" checked /> Csak a hiányzó hangok látszanak</label>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="Hangok listája">
+        <div class="groupTabs" id="groupTabs" role="tablist" aria-label="Csoportok"></div>
+        <ol class="clipList" id="clipList"></ol>
+      </aside>
+
+      <section class="stage" aria-live="polite">
+        <div class="stageHead">
+          <span class="badge" id="catBadge">Hang</span>
+          <span class="pos" id="progressPos"></span>
+        </div>
+        <p class="context" id="clipContext"></p>
+        <h2 class="clipText" id="clipText">Betöltés…</h2>
+        <p class="clipHint" id="clipHint"></p>
+
+        <div class="meterRow">
+          <div class="meter" aria-hidden="true"><div class="meterFill" id="meterFill"></div></div>
+          <span class="timer" id="timer">0.0 mp</span>
+        </div>
+
+        <p class="status" id="statusMsg" role="status">Hangok betöltése…</p>
+
+        <div class="controls">
+          <button id="recordBtn" class="btn primary" type="button" disabled>● Felvétel <kbd>Szóköz</kbd></button>
+          <button id="playBtn" class="btn" type="button" disabled>▶ Meghallgatás <kbd>P</kbd></button>
+          <button id="nextBtn" class="btn secondary" type="button">Következő → <kbd>N</kbd></button>
+        </div>
+        <audio id="audio" controls hidden></audio>
+
+        <details class="help">
+          <summary>Tippek a szép felvételhez</summary>
+          <ul>
+            <li><strong>Csend:</strong> válassz csendes szobát, kapcsold ki a hátteret (zene, ventilátor).</li>
+            <li><strong>Távolság:</strong> a mikrofon legyen kb. 10–15 cm-re a szádtól, és ne fújj bele közvetlenül.</li>
+            <li><strong>Hangnem:</strong> kedves, mosolygós, mesélő hangon — mintha egy 6 évesnek olvasnál fel.</li>
+            <li><strong>Hangok (betűk):</strong> SOHA ne a betű nevét mondd (pl. „em”, „cé”), hanem a tiszta hangot! A zárthangzókat (m, s, l, sz, f) húzd egy kicsit; a pattanó hangokat (p, t, k, b, d, g) nagyon röviden, plusz magánhangzó nélkül.</li>
+            <li><strong>Nyújtott szó:</strong> lassan, egymáshoz kapcsolva olvasd, mintha énekelnél: „mmmaaa-mmmaa”, ne szakítsd meg a hangok között.</li>
+            <li><strong>Mondat:</strong> mosolyogva, mesélve, a végén felcsendülő hanggal.</li>
+            <li><strong>Ha elrontottad:</strong> csak nyomd meg újra a Szóközt — a régi felvételt felülírja az új.</li>
+          </ul>
+        </details>
+
+        <p class="privacy">
+          Minden felvétel a saját gépeden marad: a kész, normalizált MP3-ak a <code>public/assets/audio/hu/</code> mappába kerülnek, a nyers felvételek a <code>voice-takes/</code> mappába. Semmi nem megy a netre.
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="./recorder.js"></script>
+  </body>
+</html>

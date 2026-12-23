@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFB454" />
+    <meta name="description" content="Szóvarázs — játékos magyar olvasásgyakorlás 5–7 éveseknek. A szavak életre keltenek egy varázsvilágot!" />
+    <title>Szóvarázs</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-root" aria-label="Szóvarázs játék"></div>
+
+      <div id="boot-loader" role="status" aria-live="polite">
+        <img src="./icons/icon-192.png" width="112" height="112" alt="" />
+        <div class="boot-title">Szóvarázs</div>
+        <div class="boot-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="boot-note">Ébredezik a varázsvilág…</p>
+      </div>
+
+      <!-- Friendly non-text "turn your phone sideways" overlay for narrow portrait screens -->
+      <div id="rotate-overlay" aria-hidden="true">
+        <svg viewBox="0 0 260 220" width="260" height="220" role="presentation">
+          <g class="rotate-phone">
+            <rect x="92" y="38" width="76" height="140" rx="16" fill="#FFFBF3" stroke="#4A3728" stroke-width="8" />
+            <rect x="102" y="54" width="56" height="96" rx="8" fill="#FFD23F" />
+            <circle cx="130" cy="164" r="6" fill="#4A3728" />
+            <circle cx="116" cy="84" r="5" fill="#4A3728" />
+            <circle cx="144" cy="84" r="5" fill="#4A3728" />
+            <path d="M 118 108 Q 130 122 142 108" fill="none" stroke="#4A3728" stroke-width="6" stroke-linecap="round" />
+          </g>
+          <path class="rotate-arrow" d="M 178 58 Q 224 96 188 146" fill="none" stroke="#FF7B6B" stroke-width="9" stroke-linecap="round" stroke-dasharray="1 18" />
+          <g class="rotate-sparkle">
+            <path d="M 48 60 l 5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 z" fill="#FFD23F" />
+            <path d="M 214 140 l 4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 z" fill="#5CC8A8" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="noscript">A Szóvarázs futtatásához engedélyezd a JavaScriptet a böngésződben.</div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

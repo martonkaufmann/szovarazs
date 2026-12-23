@@ -1,0 +1,250 @@
+// Shared mutable game state + hotspot registry for E2E tests.
+// Kept framework-free (no Phaser imports) so DOM modules can use it too.
+import { AudioEngine } from "../audio/AudioEngine.ts";
+import type { IslandId } from "../data/islands.ts";
+import { ISLANDS, UNLOCK_WORDS_NEEDED } from "../data/islands.ts";
+import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
+import {
+  completeRound,
+  createFreshProgress,
+  isIslandUnlocked,
+  loadProgress,
+  recordRecognition,
+  recordSummon,
+  resetProgress,
+  saveProgress,
+  updateSettings,
+  wordProgress,
+  wordStatus,
+  type ProgressState,
+  type Settings,
+  type WordStatus,
+} from "../logic/progress.ts";
+import { IS_TEST_MODE } from "./timing.ts";
+
+export interface ArtObjectMeta {
+  layers: string[];
+  pivots: Record<string, [number, number]>;
+  extraBack: boolean;
+  motion: "bob" | "swing" | "float" | string;
+  extraAnim: string;
+}
+
+export interface ArtManifest {
+  objects: Record<string, ArtObjectMeta>;
+  mascot: ArtObjectMeta;
+  pod: { layers: string[] };
+  backgrounds: string[];
+  uiIcons: string[];
+  islandIcons: string[];
+  fx: string[];
+  patches: string[];
+}
+
+export interface Hotspot {
+  id: string;
+  x: number;
+  y: number;
+  r: number;
+  meta?: Record<string, unknown>;
+}
+
+export interface SceneRegistration {
+  key: string;
+  data: Record<string, unknown>;
+}
+
+type StructuralListener = () => void;
+
+class GameState {
+  progress: ProgressState = createFreshProgress();
+  art: ArtManifest | null = null;
+  audio = new AudioEngine();
+  hotspots = new Map<string, Hotspot>();
+  private hotspotScene = "";
+  sceneSnapshot: Record<string, unknown> = { scene: "Boot" };
+  sceneContext: SceneRegistration = { key: "Boot", data: {} };
+  recentlyUnlocked: IslandId | null = null;
+  mapGreeted = false;
+  albumGreeted = false;
+  openAdultGate: () => void = () => {};
+  refreshAfterAdult: () => void = () => {};
+  /** Set by main: called when any adult dialog opens/closes so Phaser input can be paused. */
+  onModalChange: ((open: boolean) => void) | null = null;
+  private structuralListeners: StructuralListener[] = [];
+
+  init(): void {
+    this.progress = loadProgress();
+    this.audio.applySettings(this.settingsOf(this.progress));
+  }
+
+  settingsOf(state: ProgressState): Settings {
+    return state.settings;
+  }
+
+  setProgress(next: ProgressState): void {
+    this.progress = next;
+    saveProgress(next);
+  }
+
+  recordSummon(wordId: string, opts: { hinted?: boolean } = {}): ProgressState {
+    const word = WORD_BY_ID[wordId];
+    if (!word) return this.progress;
+    const before = this.progress;
+    const after = recordSummon(before, wordId, { ...opts, now: Date.now() });
+    this.setProgress(after);
+    const island = ISLANDS.find((i) => i.id === word.islandId);
+    const nextIsland = island ? ISLANDS[island.index + 1] : undefined;
+    if (nextIsland && !isIslandUnlocked(before, nextIsland.id) && isIslandUnlocked(after, nextIsland.id)) {
+      this.recentlyUnlocked = nextIsland.id;
+    }
+    return after;
+  }
+
+  recordRecognition(wordId: string, opts: { correct: boolean; usedHint?: boolean }): ProgressState {
+    const after = recordRecognition(this.progress, wordId, { ...opts, now: Date.now() });
+    this.setProgress(after);
+    return after;
+  }
+
+  completeRound(): void {
+    this.setProgress(completeRound(this.progress));
+  }
+
+  updateSettings(patch: Partial<Settings>): void {
+    const after = updateSettings(this.progress, patch);
+    this.setProgress(after);
+    this.audio.applySettings(this.settingsOf(after));
+  }
+
+  resetProgress(): void {
+    const after = resetProgress(this.progress);
+    this.setProgress(after);
+    this.audio.applySettings(this.settingsOf(after));
+    this.recentlyUnlocked = null;
+  }
+
+  markStructuralChange(): void {
+    for (const fn of this.structuralListeners) fn();
+  }
+
+  onStructuralChange(fn: StructuralListener): () => void {
+    this.structuralListeners.push(fn);
+    return () => {
+      this.structuralListeners = this.structuralListeners.filter((f) => f !== fn);
+    };
+  }
+
+  metWords(islandId: IslandId): WordDef[] {
+    return ISLAND_WORDS[islandId].filter((w) => wordProgress(this.progress, w.id).met);
+  }
+
+  // ── Hotspot registry (test hook) ─────────────────────────────────────────
+  private ensureHotspotScene(sceneKey: string): void {
+    if (this.hotspotScene !== sceneKey) {
+      this.hotspots.clear();
+      this.hotspotScene = sceneKey;
+    }
+  }
+
+  addHotspot(sceneKey: string, item: Hotspot): void {
+    this.ensureHotspotScene(sceneKey);
+    this.hotspots.set(item.id, item);
+  }
+
+  registerHotspots(sceneKey: string, items: Hotspot[]): void {
+    this.ensureHotspotScene(sceneKey);
+    const keep = new Set(items.map((i) => i.id));
+    for (const key of [...this.hotspots.keys()]) {
+      if (!keep.has(key)) this.hotspots.delete(key);
+    }
+    for (const item of items) this.hotspots.set(item.id, item);
+  }
+
+  updateHotspot(id: string, patch: Partial<Hotspot>): void {
+    const existing = this.hotspots.get(id);
+    if (existing) this.hotspots.set(id, { ...existing, ...patch });
+  }
+
+  removeHotspot(id: string): void {
+    this.hotspots.delete(id);
+  }
+
+  clearHotspots(sceneKey: string): void {
+    if (this.hotspotScene === sceneKey) {
+      this.hotspots.clear();
+      this.hotspotScene = "";
+    }
+  }
+
+  setSnapshot(sceneKey: string, data: Record<string, unknown>): void {
+    this.sceneSnapshot = { scene: sceneKey, ...data };
+  }
+
+  patchSnapshot(patch: Record<string, unknown>): void {
+    this.sceneSnapshot = { ...this.sceneSnapshot, ...patch };
+  }
+
+  /** Read-only state dump for Playwright test hook. */
+  dump(): Record<string, unknown> {
+    const islands: Record<string, unknown> = {};
+    for (const island of ISLANDS) {
+      const words: Record<string, { status: WordStatus; met: boolean; summoned: number; hinted: number; recognitionCorrect: number; recognitionWrong: number; recognitionStreak: number }> = {};
+      for (const w of ISLAND_WORDS[island.id]) {
+        const wp = wordProgress(this.progress, w.id);
+        words[w.id] = {
+          status: wordStatus(wp),
+          met: wp.met,
+          summoned: wp.summoned,
+          hinted: wp.hinted,
+          recognitionCorrect: wp.recognitionCorrect,
+          recognitionWrong: wp.recognitionWrong,
+          recognitionStreak: wp.recognitionStreak,
+        };
+      }
+      islands[island.id] = {
+        met: ISLAND_WORDS[island.id].filter((w) => wordProgress(this.progress, w.id).met).length,
+        unlocked: isIslandUnlocked(this.progress, island.id),
+        words,
+      };
+    }
+    return {
+      activeScene: this.sceneContext.key,
+      scene: this.sceneSnapshot,
+      hotspots: [...this.hotspots.values()],
+      progress: {
+        schemaVersion: this.progress.schemaVersion,
+        islands,
+        settings: this.progress.settings,
+        stats: this.progress.stats,
+        unlockWordsNeeded: UNLOCK_WORDS_NEEDED,
+      },
+      audio: { unlocked: this.audio.unlocked, log: this.audio.log },
+      recentlyUnlocked: this.recentlyUnlocked,
+    };
+  }
+
+  installTestHook(): void {
+    window.addEventListener("error", (ev) => {
+      const w = window as unknown as { __szovarazsErrors?: string[] };
+      w.__szovarazsErrors ??= [];
+      w.__szovarazsErrors.push(String(ev.message ?? ev.error ?? "error"));
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      const w = window as unknown as { __szovarazsErrors?: string[] };
+      w.__szovarazsErrors ??= [];
+      w.__szovarazsErrors.push(String(ev.reason ?? "rejection"));
+    });
+    if (!IS_TEST_MODE && !import.meta.env.DEV) return;
+    const hook = {
+      getState: () => this.dump(),
+      getHotspot: (id: string) => this.hotspots.get(id) ?? null,
+      clearAudioLog: () => {
+        this.audio.log.length = 0;
+      },
+    };
+    (window as unknown as { __szovarazs?: typeof hook }).__szovarazs = hook;
+  }
+}
+
+export const gameState = new GameState();

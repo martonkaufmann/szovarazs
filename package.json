@@ -1,0 +1,49 @@
+{
+  "name": "szovarazs",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Szóvarázs — a playful Hungarian reading PWA for children aged 5–7 who already know their letters.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "assets": "npm run assets:font && npm run assets:art && npm run assets:icons && npm run assets:sfx && npm run assets:music && npm run assets:audio",
+    "assets:font": "node scripts/build-font.mjs",
+    "assets:art": "node scripts/author-art.mjs && node scripts/build-art.mjs",
+    "assets:icons": "node scripts/build-icons.mjs",
+    "assets:sfx": "node scripts/generate-sfx.mjs",
+    "assets:music": "node scripts/generate-music.mjs",
+    "assets:audio": "node scripts/generate-placeholders.mjs && node scripts/audio-report.mjs",
+    "audio:report": "node scripts/audio-report.mjs",
+    "art:sheet": "node scripts/art-contact-sheet.mjs",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "record": "node scripts/recorder-server.mjs",
+    "build": "npm run typecheck && npm run verify:assets && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "e2e": "npm run build && playwright test",
+    "e2e:only": "playwright test"
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-2": "5.3.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "fontkit": "3.1.1",
+    "sharp": "0.35.6",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2",
+    "workbox-build": "7.4.1",
+    "workbox-core": "7.4.1",
+    "workbox-precaching": "7.4.1",
+    "workbox-window": "7.4.1"
+  }
+}

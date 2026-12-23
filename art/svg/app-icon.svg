@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><radialGradient id="bg" cx="0.5" cy="0.42" r="0.75"><stop offset="0" stop-color="#FFE8B8" stop-opacity="1"/><stop offset="0.6" stop-color="#FFB48F" stop-opacity="1"/><stop offset="1" stop-color="#FF8C7A" stop-opacity="1"/></radialGradient></defs>
+    <rect width="512" height="512" fill="url(#bg)"/>
+    
+    <circle cx="256" cy="238" r="150" fill="#FFF7E8" opacity="0.55"/>
+    <path d="M 120 94 Q 129.36 110.64 146 120 Q 129.36 129.36 120 146 Q 110.64 129.36 94 120 Q 110.64 110.64 120 94 Z" fill="#FFFFFF" stroke="none" />
+    <path d="M 400 110 Q 407.92 124.08 422 132 Q 407.92 139.92 400 154 Q 392.08 139.92 378 132 Q 392.08 124.08 400 110 Z" fill="#FFE27A" stroke="none" />
+    <path d="M 104 346 Q 110.48 357.52 122 364 Q 110.48 370.48 104 382 Q 97.52 370.48 86 364 Q 97.52 357.52 104 346 Z" fill="#FFE27A" stroke="none" />
+    <path d="M 408 336 Q 416.64 351.36 432 360 Q 416.64 368.64 408 384 Q 399.36 368.64 384 360 Q 399.36 351.36 408 336 Z" fill="#FFFFFF" stroke="none" />
+    <g transform="translate(256 250) scale(0.9) translate(-160 -160)">
+      <path d="M 160 44 Q 232 80 242 172 Q 248 254 160 282 Q 72 254 78 172 Q 88 80 160 44 Z" fill="#9A83EC" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 160 58 Q 214 92 222 166" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+      <path d="M 108 158 Q 128 126 160 122 Q 192 126 212 158" fill="none" stroke="#FFE27A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M 160 130 Q 172.96 153.04 196 166 Q 172.96 178.96 160 202 Q 147.04 178.96 124 166 Q 147.04 153.04 160 130 Z" fill="#FFE27A" stroke="#4A3728" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="204" cy="128" r="10" fill="#FFE27A"/><circle cx="114" cy="212" r="9" fill="#9CE8F2"/>
+    </g></svg>
