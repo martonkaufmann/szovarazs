@@ -1,10 +1,29 @@
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Tailscale (MagicDNS) + local hostnames for local device testing on the LAN/VPN.
+// IP addresses are always accepted by Vite; DNS hostnames must be allowlisted.
+const ALLOWED_HOSTS = [
+  "bazzite.tailcf4b3a.ts.net",
+  ".tailcf4b3a.ts.net",
+  "bazzite",
+  "bazzite.local",
+  "localhost",
+  "127.0.0.1",
+];
+
 // Pure static PWA. Relative base + relative manifest start_url/scope means the
 // same dist/ works at https://<user>.github.io/szovarazs/ or any custom domain.
 export default defineConfig({
   base: "./",
+  server: {
+    host: "0.0.0.0",
+    allowedHosts: ALLOWED_HOSTS,
+  },
+  preview: {
+    host: "0.0.0.0",
+    allowedHosts: ALLOWED_HOSTS,
+  },
   build: {
     target: "es2022",
     sourcemap: false,
