@@ -69,22 +69,48 @@ export class AudioEngine {
     return new URL(`./assets/audio/${file}`, document.baseURI).href;
   }
 
-  /** Must be called from a user gesture. Creates/resumes the AudioContext. */
+  /**
+   * Must be called from a user gesture. Creates/resumes the AudioContext.
+   * NEVER throws or hangs: if audio is blocked on a device the game simply
+   * continues silently and the title screen can always advance.
+   */
   async unlock(): Promise<void> {
-    if (!this.ctx) {
-      const Ctor: typeof AudioContext =
-        window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new Ctor();
-      this.voiceGain = this.ctx.createGain();
-      this.sfxGain = this.ctx.createGain();
-      this.musicGain = this.ctx.createGain();
-      this.voiceGain.connect(this.ctx.destination);
-      this.sfxGain.connect(this.ctx.destination);
-      this.musicGain.connect(this.ctx.destination);
-      this.applyVolumes();
+    try {
+      if (!this.ctx) {
+        const w = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+        const Ctor = w.AudioContext ?? w.webkitAudioContext;
+        if (!Ctor) {
+          console.warn("[audio] Web Audio API not available; continuing silently");
+          return;
+        }
+        this.ctx = new Ctor();
+        this.voiceGain = this.ctx.createGain();
+        this.sfxGain = this.ctx.createGain();
+        this.musicGain = this.ctx.createGain();
+        this.voiceGain.connect(this.ctx.destination);
+        this.sfxGain.connect(this.ctx.destination);
+        this.musicGain.connect(this.ctx.destination);
+        this.applyVolumes();
+      }
+      this.unlocked = true;
+      this.kickResume();
+      if (this.ctx.state !== "running") {
+        const resumed = Promise.resolve(this.ctx.resume()).catch((err) => {
+          console.warn("[audio] resume() failed; will retry on next gesture", err);
+        });
+        await Promise.race([resumed, new Promise<void>((resolve) => window.setTimeout(resolve, 550))]);
+      }
+    } catch (err) {
+      console.warn("[audio] Web Audio unavailable; continuing silently", err);
     }
-    if (this.ctx.state === "suspended") await this.ctx.resume();
-    this.unlocked = true;
+  }
+
+  private kickResume(): void {
+    if (this.ctx && this.ctx.state === "suspended") {
+      void this.ctx.resume().catch(() => {
+        /* retried on the next user gesture */
+      });
+    }
   }
 
   private applyVolumes(): void {
@@ -186,11 +212,14 @@ export class AudioEngine {
     if (!this.unlocked || !this.ctx || !this.voiceGain) return;
     const { interrupt = true, volumeScale = 1 } = opts;
     if (interrupt) this.stopVoice(25);
-    if (this.ctx.state === "suspended") {
+    if (this.ctx.state !== "running") {
       try {
-        await this.ctx.resume();
+        await Promise.race([
+          Promise.resolve(this.ctx.resume()).catch(() => undefined),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
+        ]);
       } catch {
-        /* ignore */
+        /* continue: a suspended context simply plays silently */
       }
     }
     const buffer = await this.loadClip(key);
@@ -233,6 +262,7 @@ export class AudioEngine {
   /** Sweep mode: fire-and-forget, crossfades the previous phoneme over ~40ms. */
   playPhonemeSweep(grapheme: string): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    this.kickResume();
     // Any pending/active full phoneme (exploration tap, hint, tap queue) yields to the sweep.
     this.fullPhonemeReq += 1;
     const key = `ph:${grapheme}`;
@@ -295,6 +325,7 @@ export class AudioEngine {
   /** Tap / hint mode: full clean phoneme with ducking; resolves when done. */
   async playPhonemeFull(grapheme: string, opts: { interrupt?: boolean } = {}): Promise<void> {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    this.kickResume();
     const { interrupt = true } = opts;
     const reqId = ++this.fullPhonemeReq;
     const buffer = await this.loadClip(`ph:${grapheme}`);
@@ -331,6 +362,7 @@ export class AudioEngine {
   // ── Synthesized marimba note for syllable merges ─────────────────────────
   playMarimbaNote(index: number): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    this.kickResume();
     const freq = MARIMBA_NOTES[Math.abs(index) % MARIMBA_NOTES.length]!;
     const t = this.ctx.currentTime;
     const out = this.ctx.createGain();
@@ -358,6 +390,7 @@ export class AudioEngine {
   // ── SFX ──────────────────────────────────────────────────────────────────
   playSfx(name: string, volumeScale = 1): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
+    this.kickResume();
     this.pushLog(`sfx:${name}`);
     void (async () => {
       const buffer = await this.loadClip(`sfx:${name}`);
@@ -373,10 +406,14 @@ export class AudioEngine {
 
   // ── Music ────────────────────────────────────────────────────────────────
   setMusic(islandId: string | null): void {
-    if (this.musicId === islandId) return;
+    if (this.musicId === islandId) {
+      this.resumeMusicIfNeeded();
+      return;
+    }
     this.musicId = islandId;
     this.stopMusicSource(450);
     if (!islandId || !this.unlocked || !this.ctx) return;
+    this.kickResume();
     this.musicLoading = (async () => {
       const buffer = await this.loadClip(`music:${islandId}`);
       if (!buffer || !this.ctx || !this.musicGain || this.musicId !== islandId) return;

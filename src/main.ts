@@ -119,6 +119,20 @@ async function boot(): Promise<void> {
       }
     };
 
+    // Safety net: every pointer/touch gesture retries Web Audio unlock until it
+    // succeeds, so audio recovers even if the first tap was unusual.
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        if (gameState.audio.unlocked) return;
+        void gameState.audio.unlock().then(() => {
+          gameState.audio.applySettings(gameState.progress.settings);
+          gameState.audio.resumeMusicIfNeeded();
+        });
+      },
+      true,
+    );
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) gameState.audio.pauseForBackground();
       else gameState.audio.resumeFromBackground();

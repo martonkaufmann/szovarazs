@@ -118,7 +118,12 @@ export function createAdultCorner(): AdultCornerHandle {
   holdBtn.addEventListener("pointerdown", beginHold);
   holdBtn.addEventListener("pointerup", cancelHold);
   holdBtn.addEventListener("pointercancel", cancelHold);
-  holdBtn.addEventListener("lostpointercapture", cancelHold);
+  // NOTE: lostpointercapture is NOT used to cancel — some Android browsers drop
+  // capture while the finger is still down, which would abort a valid hold.
+  window.addEventListener("pointerup", cancelHold);
+  window.addEventListener("pointercancel", cancelHold);
+  holdBtn.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  holdBtn.addEventListener("selectstart", (ev) => ev.preventDefault());
   holdBtn.addEventListener("keydown", (ev) => {
     if (ev.key === " " || ev.key === "Enter") {
       if (!ev.repeat) beginHold(ev);
@@ -165,11 +170,19 @@ export function createAdultCorner(): AdultCornerHandle {
       </form>
     </div>`;
   document.body.append(confirm);
+  for (const btn of confirm.querySelectorAll<HTMLButtonElement>('button[type="submit"]')) {
+    btn.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      if (confirm.open) confirm.close(btn.value);
+    });
+  }
 
   // ── 3. Adult panel ───────────────────────────────────────────────────────
   const adult = document.createElement("dialog");
   adult.className = "sz-dialog adult-dialog";
   adult.setAttribute("aria-labelledby", "adult-title");
+  // explicit close handler below complements <form method="dialog"> for WebViews
+
   adult.innerHTML = `
     <form method="dialog" class="adult-head">
       <div>
@@ -257,6 +270,11 @@ export function createAdultCorner(): AdultCornerHandle {
   const updateRow = adult.querySelector<HTMLDivElement>("#adult-update-row")!;
   const resetBtn = adult.querySelector<HTMLButtonElement>("#adult-reset-btn")!;
   const liveMsg = adult.querySelector<HTMLParagraphElement>("#adult-live")!;
+  const adultCloseBtn = adult.querySelector<HTMLButtonElement>('.adult-head button[type="submit"]')!;
+  adultCloseBtn.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    if (adult.open) adult.close("close");
+  });
 
   const pct = (v: number): string => `${Math.round(v * 100)}%`;
 

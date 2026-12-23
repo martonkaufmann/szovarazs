@@ -104,31 +104,42 @@ export class TitleScene extends Phaser.Scene {
     if (loader) loader.remove();
   }
 
-  private async wakeUp(): Promise<void> {
+  private wakeUp(): void {
     if (this.waking) return;
     this.waking = true;
     gameState.setSnapshot("Title", { awake: true });
 
-    // Inside the user gesture: unlock Web Audio + request persistent storage.
-    await gameState.audio.unlock();
+    // 1) Start Web Audio unlock synchronously inside the gesture, but NEVER let
+    //    a hanging/rejecting AudioContext block the title transition.
+    try {
+      const unlockPromise = gameState.audio.unlock().catch(() => undefined);
+      void Promise.race([unlockPromise, new Promise<void>((resolve) => window.setTimeout(resolve, 700))]).then(() => {
+        gameState.audio.applySettings(gameState.progress.settings);
+        if (!gameState.audio.unlocked) return;
+        gameState.audio.preload(UI_CLIPS.map((c) => c.key));
+        gameState.audio.playSfx("ui_sparkle");
+        void gameState.audio.playVoice("ui:wake");
+        gameState.audio.resumeMusicIfNeeded();
+      });
+    } catch (err) {
+      console.warn("[title] audio unlock skipped", err);
+    }
     try {
       if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
     } catch {
       /* best-effort */
     }
-    gameState.audio.applySettings(gameState.progress.settings);
-    // Warm UI clips for later scenes.
-    gameState.audio.preload(UI_CLIPS.map((c) => c.key));
 
+    // 2) Visual wake + navigation happen immediately, independent of audio.
     this.tweens.killTweensOf(this.speaker);
     this.tweens.add({ targets: this.speaker, scale: 0, alpha: 0, duration: 240, ease: "Back.In" });
     for (const r of this.rings) r.destroy();
+    this.rings = [];
     this.tweens.add({ targets: this.mascot, scaleX: 1.08, scaleY: 0.9, duration: 120, yoyo: true, ease: "Sine.InOut" });
     burstStars(this, 640, 310, { count: 20, radius: 230, life: 900, scale: 1.0 });
-    gameState.audio.playSfx("ui_sparkle");
-    void gameState.audio.playVoice("ui:wake");
-    this.time.delayedCall(220, () => this.mascot.cheer());
-
+    this.time.delayedCall(220, () => {
+      if (this.scene.isActive()) this.mascot.cheer();
+    });
     this.time.delayedCall(TIMING.wakeMs, () => {
       this.scene.start("Map");
     });
