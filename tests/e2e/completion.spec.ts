@@ -7,7 +7,7 @@ import {
   openApp,
   seedProgress,
   snap,
-  sweepWord,
+  traceWord,
   tapHotspot,
   waitScene,
   wakeTitleToMap,
@@ -15,6 +15,7 @@ import {
 
 test.describe("Fully awakened island", () => {
   test("After the 8th word, play (▶) from the round panel goes to the island hub instead of looping — for Varázsszó and Melyik szó?", async ({ page }) => {
+    test.setTimeout(180_000);
     const errors: string[] = [];
     page.on("pageerror", (err) => errors.push(err.message));
 
@@ -52,7 +53,7 @@ test.describe("Fully awakened island", () => {
         { timeout: 30_000 },
       );
       st = await getState(page);
-      await sweepWord(page, st.scene.graphemes);
+      await traceWord(page, st.scene.graphemes);
       await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
     }
 

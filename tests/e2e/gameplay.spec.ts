@@ -8,9 +8,10 @@ import {
   openApp,
   seedProgress,
   snap,
-  sweepWord,
   tapHotspot,
-  tapTilesInOrder,
+  traceCurrentLetter,
+  tracePartialCurrentStroke,
+  traceWord,
   waitScene,
   wakeTitleToMap,
 } from "./helpers.ts";
@@ -73,7 +74,8 @@ test.describe("Title, map & Varázsszó", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Varázsszó full round: rail sweep, tap-step, exploration, hint, hatching, round panel, album", async ({ page }) => {
+  test("Varázsszó full round: tracing letters, sound only after completion, silent hint, hatching, round panel, album", async ({ page }) => {
+    test.setTimeout(160_000);
     const errors = trackErrors(page);
     await seedProgress(page, {});
     await openApp(page);
@@ -88,89 +90,110 @@ test.describe("Title, map & Varázsszó", () => {
       text: "mama",
       graphemes: ["m", "a", "m", "a"],
       syllables: ["ma", "ma"],
-      step: 0,
+      completedLetters: 0,
+      letterIndex: 0,
+      grapheme: "m",
+      display: "M",
+      letterLocked: false,
       completed: false,
       roundIds: ["mama", "apa", "baba"],
     });
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("tile:"))).toHaveLength(4);
+    expect(st.hotspots.some((h: any) => h.id === "trace-stage")).toBe(true);
     expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(true);
-    // Finger-safe magic rail: sits completely BELOW the letter tiles.
-    const railHot = (st.hotspots as any[]).find((h) => h.id === "rail");
-    expect(railHot).toBeTruthy();
-    expect(railHot.meta.y - railHot.meta.height / 2).toBeGreaterThan(railHot.meta.tileBottom);
-    expect(railHot.meta.startX).toBeLessThan(railHot.meta.endX);
+    expect(st.hotspots.some((h: any) => h.id.startsWith("tile:"))).toBe(false);
+    const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
+    expect(stage.meta).toMatchObject({ x: 640, y: 404, size: 360 });
 
-    // ── Word 1: mama — exploration tap (no advance) then magic rail sweep ──
+    // ── Letter 1 (M): partial tracing must NOT play the letter sound yet ──
     await clearAudioLog(page);
-    await tapHotspot(page, "tile:2");
-    await page.waitForTimeout(150);
+    await tracePartialCurrentStroke(page, 0.32);
     st = await getState(page);
-    expect(st.scene.step).toBe(0);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.letterIndex).toBe(0);
     expect(st.scene.completed).toBe(false);
-    expect(st.audio.log).toContain("ph:m");
-    await page.waitForTimeout(320);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    await snap(page, "04-varazsszo-tracing-partial");
+
+    // Finishing the letter plays its pure phoneme once, fills its lowercase slot,
+    // and brings up the next uppercase letter (A).
     await clearAudioLog(page);
-    await sweepWord(page);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
+    await traceCurrentLetter(page);
     st = await getState(page);
-    expect(st.scene.step).toBe(4);
+    expect(st.scene.completedLetters).toBe(1);
+    expect(st.scene.letterIndex).toBe(1);
+    expect(st.scene.grapheme).toBe("a");
+    expect(st.scene.display).toBe("A");
+    expect(st.scene.letterLocked).toBe(false);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:m"]);
+    // The word blend / pod hatch must not have started yet.
+    expect((st.audio.log as string[]).some((l) => l.startsWith("voice:word:"))).toBe(false);
+    await snap(page, "05-varazsszo-first-letter-done");
+
+    // ── Trace the remaining letters A, M, A ──
+    for (let i = 1; i < 4; i += 1) await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene.completed).toBe(true);
+    expect(st.scene.completedLetters).toBe(4);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:m", "ph:a", "ph:m", "ph:a"]);
-    // pod hatches the object; slow blend → normal word → phrase; signature sound
+
+    // Pod hatches: stretched blend → normal word → phrase + signature sound.
     await expect.poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched")).toBe(true);
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");
     await expectAudioContains(page, "sfx:twinkle");
     await expectAudioContains(page, "sfx:ui_hatch");
-    await snap(page, "05-varazsszo-mama-hatched");
-    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.mama.met).toBe(true);
+    await snap(page, "06-varazsszo-mama-hatched");
+    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.mama.met, { timeout: 15_000 }).toBe(true);
 
     // Independent play auto-advances to word 2 (apa) after the phrase + next delay.
     await page.waitForFunction(
       () => {
         const s = (window as any).__szovarazs.getState().scene;
-        return s.index === 1 && s.wordId === "apa" && s.completed === false;
+        return s.index === 1 && s.wordId === "apa" && s.completed === false && s.letterIndex === 0 && !s.letterLocked;
       },
       null,
-      { timeout: 20_000 },
+      { timeout: 25_000 },
     );
-    await page.waitForTimeout(250);
 
-    // ── Word 2: apa — tap-step queue (a → p → a) ──
+    // ── Word 2: apa — trace A, P, A; phonemes fire in order only on completion ──
     await clearAudioLog(page);
-    await tapTilesInOrder(page);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
+    await traceWord(page);
+    st = await getState(page);
+    expect(st.scene.completed).toBe(true);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:p", "ph:a"]);
     await expectAudioContains(page, "voice:word:apa:slow");
     await expectAudioContains(page, "voice:word:apa:normal");
-    st = await getState(page);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:p", "ph:a"]);
 
     await page.waitForFunction(
       () => {
         const s = (window as any).__szovarazs.getState().scene;
-        return s.index === 2 && s.wordId === "baba" && s.completed === false;
+        return s.index === 2 && s.wordId === "baba" && s.completed === false && s.letterIndex === 0 && !s.letterLocked;
       },
       null,
-      { timeout: 20_000 },
+      { timeout: 25_000 },
     );
 
-    // ── Word 3: baba — ask for a hint via the pod, then sweep; hint is recorded ──
+    // ── Word 3: baba — pod hint shows silent stroke demo (NO early sound), then trace ──
     await clearAudioLog(page);
     await tapHotspot(page, "pod");
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 4000 });
-    await expectAudioContains(page, "ph:b");
+    await page.waitForTimeout(350);
     st = await getState(page);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
-    expect(st.scene.step).toBe(0);
-    await snap(page, "06-varazsszo-hint");
-    await sweepWord(page);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
-    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.baba.met, { timeout: 15_000 }).toBe(true);
+    expect(st.scene.letterIndex).toBe(0);
+    expect(st.scene.completedLetters).toBe(0);
+    // Crucial: the hint never plays the letter sound before it is traced.
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    await snap(page, "07-varazsszo-silent-hint");
+    await traceWord(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.baba.met, { timeout: 20_000 }).toBe(true);
     st = await getState(page);
     expect(st.progress.islands.otthon.words.baba.hinted).toBeGreaterThanOrEqual(1);
 
     // ── Round complete → Island celebration panel ──
-    await waitScene(page, "Island", 20_000);
+    await waitScene(page, "Island", 25_000);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
     st = await getState(page);
     expect(st.scene.roundDone).toBe("varazsszo");
@@ -179,9 +202,9 @@ test.describe("Title, map & Varázsszó", () => {
     expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["round-continue", "round-map"]));
     await expectAudioContains(page, "voice:ui:round_done");
     await page.waitForTimeout(450);
-    await snap(page, "07-island-round-panel");
+    await snap(page, "08-island-round-panel");
 
-    // Continue → new Varázsszó round introduces the next unseen words in order.
+    // Continue → next Varázsszó round introduces the next unseen words in order.
     await tapHotspot(page, "round-continue");
     await waitScene(page, "Varazsszo");
     await page.waitForFunction(() => {
@@ -203,7 +226,7 @@ test.describe("Title, map & Varázsszó", () => {
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "sfx:twinkle");
     await page.waitForTimeout(450);
-    await snap(page, "08-island-awake3");
+    await snap(page, "09-island-awake3");
 
     // Living sticker album from the island: 3 filled stickers, 5 waiting.
     await tapHotspot(page, "album");
@@ -218,7 +241,7 @@ test.describe("Title, map & Varázsszó", () => {
     await clearAudioLog(page);
     await tapHotspot(page, "sticker:mama");
     await expectAudioContains(page, "voice:word:mama:normal");
-    await snap(page, "09-sticker-album");
+    await snap(page, "10-sticker-album");
     await tapHotspot(page, "album-back");
     await waitScene(page, "Island");
 
@@ -234,7 +257,7 @@ test.describe("Title, map & Varázsszó", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Varázsszó idle hint appears automatically after hesitation without advancing the word", async ({ page }) => {
+  test("Varázsszó idle hint demonstrates the stroke silently after hesitation (no early sound, no progress)", async ({ page }) => {
     const errors = trackErrors(page);
     await seedProgress(page, {});
     await openApp(page, "?test=1&wakeMs=250&varazsHintMs=500&nextDelayMs=350&bloomMs=450");
@@ -242,16 +265,17 @@ test.describe("Title, map & Varázsszó", () => {
     await enterIsland(page, "otthon");
     await enterActivity(page, "varazsszo", "Varazsszo");
     await clearAudioLog(page);
-    // Do nothing: after ~500ms Szikra flies to the first tile and plays its sound.
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 4000 });
-    await expectAudioContains(page, "ph:m");
+    // Do nothing: Szikra eventually lands near the stage and the silent demo intensifies.
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 5000 });
+    await page.waitForTimeout(450);
     const st = await getState(page);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
-    expect(st.scene.step).toBe(0);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.letterIndex).toBe(0);
     expect(st.scene.completed).toBe(false);
-    await snap(page, "06b-varazsszo-idle-hint");
-    // The hint is not counted as a completed word.
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     expect(st.progress.islands.otthon.words.mama.met).toBe(false);
+    await snap(page, "07b-varazsszo-idle-hint");
     expect(errors).toEqual([]);
   });
 });

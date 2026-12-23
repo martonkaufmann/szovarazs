@@ -5,8 +5,10 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
-import { WORDS } from "../src/data/words.ts";
+import { ALL_GRAPHEMES, WORDS } from "../src/data/words.ts";
 import { ISLANDS } from "../src/data/islands.ts";
+import { TRACE_GLYPHS } from "../src/data/traceGlyphs.ts";
+import { phonemeSlug } from "../src/logic/tokenizer.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pub = join(root, "public");
@@ -54,6 +56,22 @@ for (const weight of [600, 700, 800]) {
   for (const subset of ["latin", "latin-ext"]) mustExist(`../src/assets/fonts/baloo2-${weight}-${subset}.woff2`, 1000);
 }
 mustExist("../src/assets/fonts/OFL-Baloo-2.txt", 100);
+
+// Uppercase tracing glyphs (ghost + every stroke layer)
+if (Object.keys(TRACE_GLYPHS).length !== ALL_GRAPHEMES.length) {
+  errors.push(`traceGlyphs.ts has ${Object.keys(TRACE_GLYPHS).length} glyphs, expected ${ALL_GRAPHEMES.length}`);
+}
+for (const grapheme of ALL_GRAPHEMES) {
+  const glyph = TRACE_GLYPHS[grapheme];
+  const slug = phonemeSlug(grapheme);
+  if (!glyph || glyph.strokes.length === 0) {
+    errors.push(`missing tracing glyph for "${grapheme}" — run npm run assets:trace`);
+    continue;
+  }
+  mustExist(`assets/trace/${slug}_ghost.png`, 300);
+  glyph.strokes.forEach((_, i) => mustExist(`assets/trace/${slug}_s${i}.png`, 150));
+}
+mustExist("../src/data/traceGlyphs.ts", 1000);
 
 // Audio (manifest + every clip file + SFX + music)
 let audio = null;

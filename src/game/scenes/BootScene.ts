@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { txt } from "../ui.ts";
+import { TRACE_GLYPHS } from "../../data/traceGlyphs.ts";
+import { phonemeSlug } from "../../logic/tokenizer.ts";
 
 const A = (p: string): string => `./assets/${p}`;
 
@@ -37,6 +39,12 @@ export class BootScene extends Phaser.Scene {
     for (const icon of art.uiIcons) this.load.image(`ui:${icon}`, A(`sprites/ui/${icon}.png`));
     for (const icon of art.islandIcons) this.load.image(`island:${icon}`, A(`sprites/islands/${icon}.png`));
     for (const fx of art.fx) this.load.image(`fx:${fx}`, A(`sprites/fx/${fx}.png`));
+    // Uppercase tracing glyphs for Varázsszó (ghost guide + one ink PNG per stroke).
+    for (const [grapheme, glyph] of Object.entries(TRACE_GLYPHS)) {
+      const slug = phonemeSlug(grapheme);
+      this.load.image(`trace:${grapheme}:ghost`, A(`trace/${slug}_ghost.png`));
+      glyph.strokes.forEach((_, i) => this.load.image(`trace:${grapheme}:s${i}`, A(`trace/${slug}_s${i}.png`)));
+    }
   }
 
   private drawBar(value: number): void {

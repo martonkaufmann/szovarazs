@@ -84,8 +84,8 @@ export const UI_CLIPS: readonly UiClipDef[] = [
   ui("wake", "Szia! Gyere, olvassunk!", "Vidáman, kedvesen, mint egy barátságos kis barát: „Szia! Gyere, olvassunk!”"),
   ui(
     "intro_varazsszo",
-    "Húzd végig az ujjad a betűk alatti varázsvonalon, vagy koppints a betűkre sorban!",
-    "Bátorító, játékos hangon, mosolyogva. A varázsvonal a betűk alatt fut, így az ujjad nem takarja a betűket.",
+    "Rajzold át az ujjaddal a nagy betűket! Ha kész vagy egy betűvel, meghallod a hangját.",
+    "Bátorító, játékos hangon. A gyerek az ujjával a nagybetűt rajzolja át; a betű hangja csak a teljes átrajzolás után szólal meg.",
   ),
   ui(
     "intro_melyik",

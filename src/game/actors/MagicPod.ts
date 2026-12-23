@@ -44,6 +44,8 @@ export class MagicPod extends Phaser.GameObjects.Container {
   burst(): Promise<void> {
     const { scene } = this;
     const img = this.wobbleTween;
+    const baseScaleX = this.scaleX;
+    const baseScaleY = this.scaleY;
     scene.tweens.killTweensOf(img);
     return new Promise((resolve) => {
       scene.tweens.add({
@@ -59,8 +61,8 @@ export class MagicPod extends Phaser.GameObjects.Container {
           burstStars(scene, this.baseX, this.baseY, { count: 10, radius: 120, life: 520, scale: 0.7, textures: ["fx:sparkle", "fx:dot"] });
           scene.tweens.add({
             targets: this,
-            scaleX: 1.38,
-            scaleY: 1.38,
+            scaleX: baseScaleX * 1.32,
+            scaleY: baseScaleY * 1.32,
             alpha: 0,
             duration: 260,
             ease: "Cubic.Out",

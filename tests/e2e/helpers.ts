@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TRACE_GLYPHS } from "../../src/data/traceGlyphs.ts";
 
 export const CHROME =
   process.env.SZ_CHROME ??
@@ -57,27 +58,108 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
 }
 
 /**
- * Finger-safe magic sweep: drag along the rail BELOW the letters (never over
- * the tiles), so the hand never blocks the word. Uses the rail hotspot meta.
+ * Trace the CURRENT uppercase letter on the tracing stage using real pointer
+ * input: one mouse-down + path along every stroke + mouse-up per stroke.
+ * Waits until the next letter is unlocked or the word completes.
  */
-export async function sweepWord(page: Page, graphemes?: string[]): Promise<void> {
+export async function traceCurrentLetter(page: Page): Promise<void> {
   const st = await getState(page);
-  const letters: string[] = graphemes ?? st.scene.graphemes;
-  const rail = (st.hotspots as any[]).find((h) => h.id === "rail");
-  if (!rail) throw new Error("Rail hotspot not found");
-  const meta = rail.meta as { startX: number; endX: number; y: number };
-  const tiles: Array<{ x: number; y: number }> = [];
-  for (let i = 0; i < letters.length; i += 1) tiles.push(await hotspot(page, `tile:${i}`));
-  const start = await screenPoint(page, meta.startX, meta.y);
-  const end = await screenPoint(page, meta.endX, meta.y);
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
-  for (const t of tiles) {
-    const p = await screenPoint(page, t.x, meta.y);
-    await page.mouse.move(p.x, p.y, { steps: 4 });
+  const scene = st.scene;
+  const wordIndex: number = scene.index;
+  const letterIdx: number = scene.letterIndex;
+  const grapheme: string = scene.grapheme;
+  const glyph = TRACE_GLYPHS[grapheme];
+  if (!glyph) throw new Error(`No tracing data for grapheme "${grapheme}" (scene grapheme)`);
+  const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
+  if (!stage) throw new Error("trace-stage hotspot not found");
+  const meta = stage.meta as { left: number; top: number };
+  const box = await page.locator("#game-root canvas").boundingBox();
+  if (!box) throw new Error("Canvas bounding box unavailable");
+  const toScreen = (x: number, y: number): [number, number] => [
+    box.x + ((meta.left + x) / 1280) * box.width,
+    box.y + ((meta.top + y) / 720) * box.height,
+  ];
+
+  for (const pts of glyph.strokes) {
+    const [sx, sy] = toScreen(pts[0]![0], pts[0]![1]);
+    await page.mouse.move(sx, sy);
+    await page.mouse.down();
+    // Every 2nd dense sample (≤20px apart, far inside the ∈[25..38]px tolerance).
+    for (let k = 2; k < pts.length; k += 2) {
+      const [px, py] = toScreen(pts[k]![0], pts[k]![1]);
+      await page.mouse.move(px, py, { steps: 1 });
+    }
+    const last = pts[pts.length - 1]!;
+    if (pts.length > 1) {
+      const [lx, ly] = toScreen(last[0], last[1]);
+      await page.mouse.move(lx, ly, { steps: 1 });
+    }
+    await page.mouse.up();
+    await page.waitForTimeout(30);
   }
-  await page.mouse.move(end.x, end.y, { steps: 2 });
+
+  // Wait for the letter's phoneme to finish and the next letter (or word end) to become ready.
+  await page.waitForFunction(
+    ({ wi, li }) => {
+      const state = (window as any).__szovarazs?.getState();
+      if (!state) return false;
+      if (state.activeScene !== "Varazsszo") return true;
+      const s = state.scene;
+      if (s.index !== wi) return true;
+      if (s.completed) return true;
+      return !s.letterLocked && s.letterIndex > li;
+    },
+    { wi: wordIndex, li: letterIdx },
+    { timeout: 12_000 },
+  );
+}
+
+/**
+ * Trace one stroke only partially (default ~30%) without completing it, then
+ * lift the finger. Used to prove no letter sound fires before completion.
+ */
+export async function tracePartialCurrentStroke(page: Page, fraction = 0.3): Promise<void> {
+  const st = await getState(page);
+  const grapheme: string = st.scene.grapheme;
+  const glyph = TRACE_GLYPHS[grapheme]!;
+  const stroke = glyph.strokes[st.scene.strokeIndex]!;
+  const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
+  const meta = stage.meta as { left: number; top: number };
+  const box = (await page.locator("#game-root canvas").boundingBox())!;
+  const toScreen = (x: number, y: number): [number, number] => [
+    box.x + ((meta.left + x) / 1280) * box.width,
+    box.y + ((meta.top + y) / 720) * box.height,
+  ];
+  const end = Math.max(2, Math.floor(stroke.length * fraction));
+  const [sx, sy] = toScreen(stroke[0]![0], stroke[0]![1]);
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  for (let k = 2; k < end; k += 2) {
+    const [px, py] = toScreen(stroke[k]![0], stroke[k]![1]);
+    await page.mouse.move(px, py, { steps: 1 });
+  }
   await page.mouse.up();
+  await page.waitForTimeout(90);
+}
+
+/** Trace every letter of the current word on the tracing stage. */
+export async function traceWord(page: Page, graphemes?: string[]): Promise<void> {
+  const st0 = await getState(page);
+  const wordIndex: number = st0.scene.index;
+  const letters: string[] = graphemes ?? st0.scene.graphemes;
+  for (let i = 0; i < letters.length; i += 1) {
+    await page.waitForFunction(
+      ({ wi, li }) => {
+        const state = (window as any).__szovarazs?.getState();
+        if (!state || state.activeScene !== "Varazsszo") return false;
+        const s = state.scene;
+        return s.index === wi && !s.completed && !s.letterLocked && s.letterIndex === li;
+      },
+      { wi: wordIndex, li: i },
+      { timeout: 15_000 },
+    );
+    await traceCurrentLetter(page);
+  }
 }
 
 /** Tap tiles one by one left-to-right (with a tiny pause between taps). */

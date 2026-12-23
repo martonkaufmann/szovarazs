@@ -8,7 +8,7 @@ import {
   getState,
   openApp,
   snap,
-  sweepWord,
+  traceWord,
   tapHotspot,
   waitScene,
   waitTitleReady,
@@ -73,12 +73,12 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await waitTitleReady(page);
     expect((await getState(page)).activeScene).toBe("Title");
 
-    // Full gameplay offline: wake → map → island → Varázsszó sweep → hatch → recorded progress.
+    // Full gameplay offline: wake → map → island → Varázsszó tracing → hatch → recorded progress.
     await wakeTitleToMap(page);
     await enterIsland(page, "otthon");
     await enterActivity(page, "varazsszo", "Varazsszo");
     await clearAudioLog(page);
-    await sweepWord(page);
+    await traceWord(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 6000 });
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");

@@ -9,7 +9,7 @@ import {
   openApp,
   seedProgress,
   snap,
-  sweepWord,
+  traceWord,
   tapHotspot,
   waitScene,
   wakeTitleToMap,
@@ -54,7 +54,7 @@ test.describe("World progression, album & adult corner", () => {
     expect(st.scene.wordId).toBe("hal");
 
     await clearAudioLog(page);
-    await sweepWord(page);
+    await traceWord(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
     // As soon as the 5th word is recorded, the next island unlocks.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().progress.islands.otthon.words.hal.met === true, null, { timeout: 12_000 });
