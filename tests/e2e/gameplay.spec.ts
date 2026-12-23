@@ -103,10 +103,12 @@ test.describe("Title, map & Varázsszó", () => {
       roundIds: ["mama", "apa", "baba"],
     });
     expect(st.hotspots.some((h: any) => h.id === "trace-stage")).toBe(true);
-    expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(true);
+    // The old purple magic-pod placeholder is gone.
+    expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(false);
     expect(st.hotspots.some((h: any) => h.id.startsWith("tile:"))).toBe(false);
     const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
-    expect(stage.meta).toMatchObject({ x: 640, y: 404, size: 360 });
+    expect(stage.meta).toMatchObject({ x: 640, y: 404, size: 430, dataSize: 360 });
+    expect(stage.meta.scale).toBeCloseTo(430 / 360, 4);
 
     // ── Letter 1 (M): a stationary tap must draw no ink and play no sound ──
     await clearAudioLog(page);
@@ -133,9 +135,7 @@ test.describe("Title, map & Varázsszó", () => {
 
     // ── Dragging part-way from the start star tracks the finger: the small
     //    star rides the letter under the fingertip, ink follows only the
-    //    actual forward path, and still no letter sound fires early ──
-    //    under the fingertip, ink follows only the actual path, and still no
-    //    letter sound fires before the whole letter is traced ──
+    //    forward path, and still no letter sound fires early ──
     await clearAudioLog(page);
     const dragged = await pressAndDragCurrentStroke(page, 0.2);
     st = await getState(page);
@@ -167,9 +167,11 @@ test.describe("Title, map & Varázsszó", () => {
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
     // Finishing the letter plays its pure phoneme once, fills its lowercase slot,
-    // and brings up the next uppercase letter (A).
+    // and brings up the next uppercase letter (A). The test intentionally stops
+    // 3 samples (~30px) short of the final point: the end-zone rule must still
+    // complete the stroke and play the phoneme (a real finger rarely hits the last pixel).
     await clearAudioLog(page);
-    await traceCurrentLetter(page);
+    await traceCurrentLetter(page, { stopShortSamples: 3 });
     st = await getState(page);
     expect(st.scene.completedLetters).toBe(1);
     expect(st.scene.letterIndex).toBe(1);
@@ -177,7 +179,7 @@ test.describe("Title, map & Varázsszó", () => {
     expect(st.scene.display).toBe("A");
     expect(st.scene.letterLocked).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:m"]);
-    // The word blend / pod hatch must not have started yet.
+    // The word blend / object reveal must not have started yet.
     expect((st.audio.log as string[]).some((l) => l.startsWith("voice:word:"))).toBe(false);
     await snap(page, "05-varazsszo-first-letter-done");
 
@@ -188,8 +190,12 @@ test.describe("Title, map & Varázsszó", () => {
     expect(st.scene.completedLetters).toBe(4);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:m", "ph:a", "ph:m", "ph:a"]);
 
-    // Pod hatches: stretched blend → normal word → phrase + signature sound.
+    // Word complete: stretched blend → object appears ABOVE the last letter
+    // → normal word → phrase + signature sound.
     await expect.poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched")).toBe(true);
+    const hatchedHotspot = (await getState(page)).hotspots.find((h: any) => h.id === "object-hatched");
+    expect(hatchedHotspot.y).toBeLessThan(200); // top-centre, above the tracing row
+    expect(hatchedHotspot.x).toBe(640);
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");
@@ -226,15 +232,19 @@ test.describe("Title, map & Varázsszó", () => {
       { timeout: 25_000 },
     );
 
-    // ── Word 3: baba — pod hint shows silent stroke demo (NO early sound), then trace ──
+    // ── Word 3: baba — without the pod button, the idle hint appears after
+    //    hesitation and shows the silent stroke demo (NO early sound) while
+    //    Szikra stays exactly where it is, then the child traces ──
     await clearAudioLog(page);
-    await tapHotspot(page, "pod");
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 4000 });
+    st = await getState(page);
+    const mascotBeforeHint = st.scene.mascot;
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 9000 });
     await page.waitForTimeout(350);
     st = await getState(page);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
     expect(st.scene.letterIndex).toBe(0);
     expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.mascot).toEqual(mascotBeforeHint);
     // Crucial: the hint never plays the letter sound before it is traced.
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "07-varazsszo-silent-hint");
@@ -309,7 +319,7 @@ test.describe("Title, map & Varázsszó", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Varázsszó idle hint demonstrates the stroke silently after hesitation (no early sound, no progress)", async ({ page }) => {
+  test("Varázsszó idle hint demonstrates the stroke silently after hesitation (no early sound, no progress, stationary Szikra)", async ({ page }) => {
     const errors = trackErrors(page);
     await seedProgress(page, {});
     await openApp(page, "?test=1&wakeMs=250&varazsHintMs=500&nextDelayMs=350&bloomMs=450");
@@ -317,7 +327,10 @@ test.describe("Title, map & Varázsszó", () => {
     await enterIsland(page, "otthon");
     await enterActivity(page, "varazsszo", "Varazsszo");
     await clearAudioLog(page);
-    // Do nothing: Szikra eventually lands near the stage and the silent demo intensifies.
+    const before = await getState(page);
+    const mascotBefore = before.scene.mascot;
+    // Do nothing: after hesitation the silent stroke demo intensifies — the
+    // firefly mascot stays put and still no letter sound plays early.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 5000 });
     await page.waitForTimeout(450);
     const st = await getState(page);
@@ -325,6 +338,7 @@ test.describe("Title, map & Varázsszó", () => {
     expect(st.scene.completedLetters).toBe(0);
     expect(st.scene.letterIndex).toBe(0);
     expect(st.scene.completed).toBe(false);
+    expect(st.scene.mascot).toEqual(mascotBefore);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     expect(st.progress.islands.otthon.words.mama.met).toBe(false);
     await snap(page, "07b-varazsszo-idle-hint");

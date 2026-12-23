@@ -22,7 +22,7 @@
       "source": "placeholder",
       "category": "phoneme",
       "text": "b",
-      "durationSec": 0.75,
+      "durationSec": 0.2,
       "grapheme": "b"
     },
     "ph:c": {
@@ -46,7 +46,7 @@
       "source": "placeholder",
       "category": "phoneme",
       "text": "d",
-      "durationSec": 0.75,
+      "durationSec": 0.2,
       "grapheme": "d"
     },
     "ph:dzs": {
@@ -54,7 +54,7 @@
       "source": "placeholder",
       "category": "phoneme",
       "text": "dzs",
-      "durationSec": 0.8,
+      "durationSec": 0.28,
       "grapheme": "dzs"
     },
     "ph:e": {
@@ -86,7 +86,7 @@
       "source": "placeholder",
       "category": "phoneme",
       "text": "g",
-      "durationSec": 0.76,
+      "durationSec": 0.22,
       "grapheme": "g"
     },
     "ph:gy": {
@@ -94,7 +94,7 @@
       "source": "placeholder",
       "category": "phoneme",
       "text": "gy",
-      "durationSec": 0.76,
+      "durationSec": 0.23,
       "grapheme": "gy"
     },
     "ph:h": {

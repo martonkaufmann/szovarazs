@@ -10,27 +10,31 @@ export class Mascot extends LayeredActor {
   private bob: Phaser.Tweens.Tween | null = null;
   private wingTween: Phaser.Tweens.Tween | null = null;
   private blinkTimer: Phaser.Time.TimerEvent | null = null;
+  private stationary: boolean;
   recentFlight: Phaser.Tweens.Tween | null = null;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, scale = 0.44) {
+  constructor(scene: Phaser.Scene, x: number, y: number, scale = 0.44, opts: { stationary?: boolean } = {}) {
     const meta = gameState.art?.mascot;
     if (!meta) throw new Error("Missing mascot metadata");
     super(scene, x, y, "mascot", meta, scale);
     this.baseX = x;
     this.baseY = y;
+    this.stationary = opts.stationary ?? false;
     this.startIdle();
   }
 
   startIdle(): void {
     const extra = this.layers.extra;
-    this.bob = this.scene.tweens.add({
-      targets: this,
-      y: this.baseY - 8,
-      duration: 1350,
-      yoyo: true,
-      repeat: -1,
-      ease: "Sine.InOut",
-    });
+    if (!this.stationary) {
+      this.bob = this.scene.tweens.add({
+        targets: this,
+        y: this.baseY - 8,
+        duration: 1350,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.InOut",
+      });
+    }
     if (extra) {
       this.wingTween = this.scene.tweens.add({
         targets: extra,
@@ -62,6 +66,7 @@ export class Mascot extends LayeredActor {
 
   /** Fly smoothly to a point (stops at a hover offset). */
   flyTo(x: number, y: number, duration = 420): Promise<void> {
+    if (this.stationary) return Promise.resolve();
     this.recentFlight?.remove();
     return new Promise((resolve) => {
       this.recentFlight = this.scene.tweens.add({
@@ -80,6 +85,7 @@ export class Mascot extends LayeredActor {
 
   /** Go back to the resting hover spot. */
   flyHome(duration = 380): void {
+    if (this.stationary) return;
     void this.flyTo(this.baseX, this.baseY, duration);
   }
 

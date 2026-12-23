@@ -326,6 +326,16 @@ export class AudioEngine {
   async playPhonemeFull(grapheme: string, opts: { interrupt?: boolean } = {}): Promise<void> {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
     this.kickResume();
+    if (this.ctx.state !== "running") {
+      try {
+        await Promise.race([
+          Promise.resolve(this.ctx.resume()).catch(() => undefined),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
+        ]);
+      } catch {
+        /* suspended contexts simply play silently; keep the game moving */
+      }
+    }
     const { interrupt = true } = opts;
     const reqId = ++this.fullPhonemeReq;
     const buffer = await this.loadClip(`ph:${grapheme}`);

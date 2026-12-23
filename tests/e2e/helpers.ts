@@ -63,7 +63,7 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
  * (or resumes at the current frontier) and follows the stroke forward only.
  * Waits until the next letter is unlocked or the word completes.
  */
-export async function traceCurrentLetter(page: Page): Promise<void> {
+export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: number } = {}): Promise<void> {
   const st = await getState(page);
   const scene = st.scene;
   const wordIndex: number = scene.index;
@@ -73,12 +73,13 @@ export async function traceCurrentLetter(page: Page): Promise<void> {
   if (!glyph) throw new Error(`No tracing data for grapheme "${grapheme}" (scene grapheme)`);
   const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
   if (!stage) throw new Error("trace-stage hotspot not found");
-  const meta = stage.meta as { left: number; top: number };
+  const meta = stage.meta as { left: number; top: number; scale?: number };
+  const scale = meta.scale ?? 1;
   const box = await page.locator("#game-root canvas").boundingBox();
   if (!box) throw new Error("Canvas bounding box unavailable");
   const toScreen = (x: number, y: number): [number, number] => [
-    box.x + ((meta.left + x) / 1280) * box.width,
-    box.y + ((meta.top + y) / 720) * box.height,
+    box.x + ((meta.left + x * scale) / 1280) * box.width,
+    box.y + ((meta.top + y * scale) / 720) * box.height,
   ];
 
   let resumeProgress = Number(scene.strokeProgress ?? 0);
@@ -94,17 +95,23 @@ export async function traceCurrentLetter(page: Page): Promise<void> {
       continue;
     }
     const startIdx = Math.min(pts.length - 1, Math.max(0, Math.floor(resumeProgress + 1e-6)));
+    const stopShort = Math.max(0, opts.stopShortSamples ?? 0);
+    // Tests can intentionally stop a few samples before the end to verify the
+    // forgiving end-zone completion rule (real fingers rarely hit the last pixel).
+    const finalIdx = Math.max(startIdx, pts.length - 1 - stopShort);
     const [sx, sy] = toScreen(pts[startIdx]![0], pts[startIdx]![1]);
     await page.mouse.move(sx, sy);
     await page.mouse.down();
     // Every 2nd dense sample (~20px apart, far inside the corridor tolerance).
-    for (let k = startIdx + 2; k < pts.length; k += 2) {
+    for (let k = startIdx + 2; k <= finalIdx; k += 2) {
       const [px, py] = toScreen(pts[k]![0], pts[k]![1]);
       await page.mouse.move(px, py, { steps: 1 });
     }
-    const last = pts[pts.length - 1]!;
-    const [lx, ly] = toScreen(last[0], last[1]);
-    await page.mouse.move(lx, ly, { steps: 1 });
+    if (finalIdx > startIdx) {
+      const last = pts[finalIdx]!;
+      const [lx, ly] = toScreen(last[0], last[1]);
+      await page.mouse.move(lx, ly, { steps: 1 });
+    }
     await page.mouse.up();
     await page.waitForTimeout(30);
     resumeProgress = 0;
@@ -127,22 +134,29 @@ export async function traceCurrentLetter(page: Page): Promise<void> {
 }
 
 /** Screen coordinates (and canvas box) for a stage-local point on the trace card. */
+interface StageMeta {
+  left: number;
+  top: number;
+  scale?: number;
+}
+
 async function traceStageToScreen(
   page: Page,
-  stageMeta: { left: number; top: number },
+  stageMeta: StageMeta,
   x: number,
   y: number,
 ): Promise<[number, number]> {
   const box = await page.locator("#game-root canvas").boundingBox();
   if (!box) throw new Error("Canvas bounding box unavailable");
+  const scale = stageMeta.scale ?? 1;
   return [
-    box.x + ((stageMeta.left + x) / 1280) * box.width,
-    box.y + ((stageMeta.top + y) / 720) * box.height,
+    box.x + ((stageMeta.left + x * scale) / 1280) * box.width,
+    box.y + ((stageMeta.top + y * scale) / 720) * box.height,
   ];
 }
 
 async function currentTraceInfo(page: Page): Promise<{
-  stageMeta: { left: number; top: number };
+  stageMeta: StageMeta;
   stroke: readonly (readonly [number, number])[];
   grapheme: string;
 }> {
@@ -152,7 +166,7 @@ async function currentTraceInfo(page: Page): Promise<{
   const stroke = glyph.strokes[st.scene.strokeIndex]!;
   const stage = (st.hotspots as any[]).find((h) => h.id === "trace-stage");
   if (!stage) throw new Error("trace-stage hotspot not found");
-  return { stageMeta: stage.meta as { left: number; top: number }, stroke, grapheme };
+  return { stageMeta: stage.meta as StageMeta, stroke, grapheme };
 }
 
 /** A stationary tap on the current stroke's midpoint (must draw no ink / no sound). */

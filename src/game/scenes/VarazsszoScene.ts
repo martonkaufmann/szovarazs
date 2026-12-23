@@ -7,25 +7,32 @@ import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
 import { buildVarazsszoRound, wordProgress } from "../../logic/progress.ts";
 import { createRng } from "../../logic/rng.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
-import { MagicPod } from "../actors/MagicPod.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
 import { TIMING } from "../timing.ts";
 import { addIconButton, hotspot, showWordBadge, txt } from "../ui.ts";
 import { buildActivityBackdrop, drawRoundDots } from "./ActivityShared.ts";
 
-/** Logical tracing stage (top-left origin = STAGE.x-180 / STAGE.y-180). */
+/**
+ * Glyph coordinates live in a 360×360 data stage, displayed larger on screen.
+ * Pointer input is converted back into the 360-space so tracing math stays stable.
+ */
+const TRACE_DISPLAY = 430;
+const TRACE_SCALE = TRACE_DISPLAY / TRACE_STAGE;
 const STAGE = { x: 640, y: 404 };
-const STAGE_LEFT = STAGE.x - TRACE_STAGE / 2;
-const STAGE_TOP = STAGE.y - TRACE_STAGE / 2;
-const POD_HOME = { x: 640, y: 148, scale: 0.38 };
-const POD_CENTER = { x: 640, y: 392 };
-const ACTOR_SCALE = 0.74;
-const WORD_Y = 650;
-const SLOT_H = 72;
+/** Screen-space top-left of the larger tracing stage. */
+const STAGE_LEFT = STAGE.x - TRACE_DISPLAY / 2;
+const STAGE_TOP = STAGE.y - TRACE_DISPLAY / 2;
+/** The living word object appears above the final traced letter on completion. */
+const OBJECT_TOP = { x: 640, y: 108, scale: 0.44 };
+const WORD_BADGE_POS = { x: 935, y: 108 };
+const DOTS_POS = { x: 1112, y: 62 };
+const WORD_Y = 660;
+const SLOT_H = 58;
+const SLOT_RADIUS = 18;
 const INK = 0x4a3728;
-/** Fraction of a stroke that must be traced forward from the start star. */
-const COVERAGE_TO_FINISH = 0.96;
+/** End-zone completion grace: min(tolerance, this fraction of the stroke length). */
+const STROKE_END_GRACE_FRACTION = 0.25;
 /** Pointer-move events are interpolated in steps of this many logical px. */
 const POINTER_STEP_PX = 4;
 /** Max sample indices progress may advance per interpolated pointer step. */
@@ -55,7 +62,7 @@ interface WordSlot {
  * strokes turn to ink, and ONLY once the whole letter is traced is its pure
  * phoneme played. The lowercase letter then pops into the word strip below.
  * After all letters are traced, the word joins into syllables, speaks its
- * stretched + normal blend, and hatches the living object.
+ * stretched + normal blend, and the living object appears above the last letter.
  */
 export class VarazsszoScene extends Phaser.Scene {
   private islandId: IslandId = "otthon";
@@ -111,7 +118,6 @@ export class VarazsszoScene extends Phaser.Scene {
   private layer!: Phaser.GameObjects.Container;
   private mascot!: Mascot;
   private dotsG!: Phaser.GameObjects.Graphics;
-  private pod: MagicPod | null = null;
 
   private hintTimer: Phaser.Time.TimerEvent | null = null;
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
@@ -149,7 +155,7 @@ export class VarazsszoScene extends Phaser.Scene {
       ...this.round.flatMap((w) => [wordSlowKey(w.id), wordNormalKey(w.id), wordPhraseKey(w.id)]),
     ]);
 
-    this.mascot = new Mascot(this, 162, 128, 0.38);
+    this.mascot = new Mascot(this, 162, 128, 0.38, { stationary: true });
     this.mascot.setDepth(50);
 
     this.layer = this.add.container(0, 0);
@@ -214,7 +220,6 @@ export class VarazsszoScene extends Phaser.Scene {
     this.lastPointer = null;
     this.strokeProgress = 0;
     this.starPos = null;
-    this.pod = null;
     this.traceLayer = null;
     this.glyph = null;
     this.strokeIndex = 0;
@@ -227,33 +232,23 @@ export class VarazsszoScene extends Phaser.Scene {
     const island = ISLAND_BY_ID[this.islandId];
     const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
     const islandColor = Phaser.Display.Color.HexStringToColor(island.color).color;
-    drawRoundDots(this.dotsG, 640, 54, this.round.length, index, islandColor);
+    drawRoundDots(this.dotsG, DOTS_POS.x, DOTS_POS.y, this.round.length, index, islandColor);
 
-    // Stage card
+    // Stage card — big, open top area for the word object reveal above it.
     const card = this.add.graphics();
     card.fillStyle(0x4a3728, 0.12);
-    card.fillRoundedRect(STAGE_LEFT - 4 + 4, STAGE_TOP - 4 + 9, TRACE_STAGE + 8, TRACE_STAGE + 8, 48);
+    card.fillRoundedRect(STAGE_LEFT - 4 + 4, STAGE_TOP - 4 + 9, TRACE_DISPLAY + 8, TRACE_DISPLAY + 8, 48);
     card.fillStyle(0xfffdf8, 0.97);
-    card.fillRoundedRect(STAGE_LEFT - 4, STAGE_TOP - 4, TRACE_STAGE + 8, TRACE_STAGE + 8, 46);
+    card.fillRoundedRect(STAGE_LEFT - 4, STAGE_TOP - 4, TRACE_DISPLAY + 8, TRACE_DISPLAY + 8, 46);
     card.lineStyle(6, 0xf0d9bf, 1);
-    card.strokeRoundedRect(STAGE_LEFT - 4, STAGE_TOP - 4, TRACE_STAGE + 8, TRACE_STAGE + 8, 46);
+    card.strokeRoundedRect(STAGE_LEFT - 4, STAGE_TOP - 4, TRACE_DISPLAY + 8, TRACE_DISPLAY + 8, 46);
     card.lineStyle(4, 0xeadbc7, 0.65);
-    card.lineBetween(STAGE_LEFT + 36, STAGE.y + 6, STAGE_LEFT + TRACE_STAGE - 36, STAGE.y + 6);
+    card.lineBetween(STAGE_LEFT + 42, STAGE.y + 6, STAGE_LEFT + TRACE_DISPLAY - 42, STAGE.y + 6);
     this.layer.add(card);
 
-    // Closed magic pod waiting at the top.
-    this.pod = new MagicPod(this, POD_HOME.x, POD_HOME.y, POD_HOME.scale);
-    this.layer.add(this.pod);
-    const podZone = this.add.zone(POD_HOME.x, POD_HOME.y, 140, 140).setInteractive({ useHandCursor: true });
-    podZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      if (!this.completed && !this.letterLocked) this.showHint(token);
-    });
-    this.layer.add(podZone);
-    hotspot(this, { id: "pod", x: POD_HOME.x, y: POD_HOME.y, r: 60, meta: { wordId: word.id } });
-
     // Word strip: empty slots for every letter; traced lowercase letters pop in.
-    const widths = word.graphemes.map((g) => (g.length >= 3 ? 106 : g.length === 2 ? 86 : 58));
-    const gap = 14;
+    const widths = word.graphemes.map((g) => (g.length >= 3 ? 98 : g.length === 2 ? 82 : 56));
+    const gap = 12;
     const totalW = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
     let x = 640 - totalW / 2;
     word.graphemes.forEach((grapheme, i) => {
@@ -261,7 +256,7 @@ export class VarazsszoScene extends Phaser.Scene {
       const cx = x + w / 2;
       const container = this.add.container(cx, WORD_Y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -3, grapheme, grapheme.length >= 3 ? 34 : grapheme.length === 2 ? 42 : 48, "#3D2C20");
+      const label = txt(this, 0, -2, grapheme, grapheme.length >= 3 ? 30 : grapheme.length === 2 ? 38 : 44, "#3D2C20");
       label.setAlpha(0);
       container.add([bg, label]);
       this.layer.add(container);
@@ -275,8 +270,17 @@ export class VarazsszoScene extends Phaser.Scene {
       id: "trace-stage",
       x: STAGE.x,
       y: STAGE.y,
-      r: 200,
-      meta: { x: STAGE.x, y: STAGE.y, size: TRACE_STAGE, left: STAGE_LEFT, top: STAGE_TOP, wordId: word.id },
+      r: 240,
+      meta: {
+        x: STAGE.x,
+        y: STAGE.y,
+        size: TRACE_DISPLAY,
+        dataSize: TRACE_STAGE,
+        scale: TRACE_SCALE,
+        left: STAGE_LEFT,
+        top: STAGE_TOP,
+        wordId: word.id,
+      },
     });
 
     void wordColor;
@@ -293,16 +297,16 @@ export class VarazsszoScene extends Phaser.Scene {
     const h = SLOT_H;
     if (slot.filled) {
       g.fillStyle(0x4a3728, 0.12);
-      g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 22);
+      g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, SLOT_RADIUS);
       g.fillStyle(0xfffdf8, 1);
-      g.fillRoundedRect(-w / 2, -h / 2, w, h, 22);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
       g.lineStyle(5, color, 1);
-      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 22);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
     } else {
       g.fillStyle(0xffffff, 0.42);
-      g.fillRoundedRect(-w / 2, -h / 2, w, h, 22);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
       g.lineStyle(4, 0xdfceb9, 0.95);
-      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 22);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
       g.fillStyle(0xdfceb9, 0.9);
       g.fillCircle(0, 0, 5);
     }
@@ -321,7 +325,7 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private clearWordHotspots(): void {
-    for (const id of ["pod", "next-arrow", "object-hatched", "trace-stage"]) gameState.removeHotspot(id);
+    for (const id of ["next-arrow", "object-hatched", "trace-stage"]) gameState.removeHotspot(id);
   }
 
   // ── Letter & stroke setup ────────────────────────────────────────────────
@@ -348,7 +352,7 @@ export class VarazsszoScene extends Phaser.Scene {
 
     this.stopTraceTweens();
     if (this.traceLayer) this.traceLayer.destroy(true);
-    const traceLayer = this.add.container(STAGE_LEFT, STAGE_TOP);
+    const traceLayer = this.add.container(STAGE_LEFT, STAGE_TOP).setScale(TRACE_SCALE);
     this.traceLayer = traceLayer;
     this.layer.add(traceLayer);
 
@@ -553,6 +557,21 @@ export class VarazsszoScene extends Phaser.Scene {
     return this.strokeCum[i]! + (this.strokeCum[i + 1]! - this.strokeCum[i]!) * (s - i);
   }
 
+  /** Total arc length (logical px) of the current stroke. */
+  private strokeTotalArc(): number {
+    return this.strokeCum.length > 0 ? this.strokeCum[this.strokeCum.length - 1]! : 0;
+  }
+
+  /** Remaining forward arc from the frontier to the end of the stroke. */
+  private strokeRemainingArc(): number {
+    return Math.max(0, this.strokeTotalArc() - this.arcAtSample(this.strokeProgress));
+  }
+
+  /** Forgiving end zone: a finger-width from the end, capped for short strokes. */
+  private strokeFinishGrace(): number {
+    return Math.min(this.tolerance(), this.strokeTotalArc() * STROKE_END_GRACE_FRACTION);
+  }
+
   /** Radius around the required start point within which a stroke may begin. */
   private startRadius(): number {
     const sw = this.glyph?.strokeWidth ?? 30;
@@ -598,8 +617,8 @@ export class VarazsszoScene extends Phaser.Scene {
     if (this.completed || this.letterLocked || !this.glyph || !this.traceLayer || this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     if (!pts || pts.length === 0) return;
-    const lx = pointer.x - STAGE_LEFT;
-    const ly = pointer.y - STAGE_TOP;
+    const lx = (pointer.x - STAGE_LEFT) / TRACE_SCALE;
+    const ly = (pointer.y - STAGE_TOP) / TRACE_SCALE;
     const frontier = this.frontierPoint(pts, this.strokeProgress);
     // Strict rule: every stroke must begin on the pulsing star (the stroke's
     // start, or the resumable frontier after lifting the finger).
@@ -613,7 +632,6 @@ export class VarazsszoScene extends Phaser.Scene {
     this.stopDemoTween();
     this.startMarker?.setVisible(false);
     if (this.highlightImg) this.highlightImg.setAlpha(0.76);
-    if (this.hintsShown > 0) this.mascot.flyHome(320);
 
     // Single-point strokes (the dots on Ö/Ü) are traced by touching the dot.
     if (pts.length === 1) {
@@ -633,8 +651,8 @@ export class VarazsszoScene extends Phaser.Scene {
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.tracing || this.letterLocked || this.completed) return;
     if (!pointer.isDown) return;
-    const lx = pointer.x - STAGE_LEFT;
-    const ly = pointer.y - STAGE_TOP;
+    const lx = (pointer.x - STAGE_LEFT) / TRACE_SCALE;
+    const ly = (pointer.y - STAGE_TOP) / TRACE_SCALE;
     const last = this.lastPointer ?? { x: lx, y: ly };
     const dx = lx - last.x;
     const dy = ly - last.y;
@@ -700,7 +718,7 @@ export class VarazsszoScene extends Phaser.Scene {
     // A 4px finger step may legitimately traverse a little more path on a
     // tight corner chord, but never a distant segment (which would let a
     // backwards/cross-corner drag leap ahead).
-    if (advArc > stepLen * 3 + 1.5) return;
+    if (advArc > stepLen * 6 + 1.5) return;
     // Movement direction must agree with the forward path direction.
     const fp = this.frontierPoint(pts, fromProgress);
     const chordX = proj.x - fp.x;
@@ -708,7 +726,7 @@ export class VarazsszoScene extends Phaser.Scene {
     const chordLen = Math.hypot(chordX, chordY);
     if (chordLen > 0.5) {
       const dot = ((x - prevX) * chordX + (y - prevY) * chordY) / (stepLen * chordLen);
-      if (dot < 0.55) return;
+      if (dot < 0.7) return;
     }
 
     this.strokeProgress = cand;
@@ -734,7 +752,7 @@ export class VarazsszoScene extends Phaser.Scene {
       this.lastCoverageDecile = decile;
       this.syncSnapshot();
     }
-    if (this.strokeCoverage >= COVERAGE_TO_FINISH) this.completeStroke(token);
+    if (this.strokeRemainingArc() <= this.strokeFinishGrace()) this.completeStroke(token);
   }
 
   private completeStroke(token: number): void {
@@ -751,7 +769,7 @@ export class VarazsszoScene extends Phaser.Scene {
     this.completedStrokesLayer?.add(ink);
     gameState.audio.playSfx("ui_button", 0.55);
     const pts = this.strokePoints[finishedIdx];
-    if (pts && pts.length > 0) sparkleAt(this, STAGE_LEFT + pts[0]![0], STAGE_TOP + pts[0]![1], 0xffe27a);
+    if (pts && pts.length > 0) sparkleAt(this, STAGE_LEFT + pts[0]![0] * TRACE_SCALE, STAGE_TOP + pts[0]![1] * TRACE_SCALE, 0xffe27a);
 
     this.strokeIndex = finishedIdx + 1;
     this.strokeCoverage = 1;
@@ -793,7 +811,7 @@ export class VarazsszoScene extends Phaser.Scene {
     })();
   }
 
-  // ── Whole word complete → syllables sing, pod flies, word hatches object ─
+  // ── Whole word complete → syllables sing, object appears above last letter ─
   private completeWord(token: number): void {
     if (this.completed || token !== this.runToken) return;
     this.completed = true;
@@ -851,56 +869,38 @@ export class VarazsszoScene extends Phaser.Scene {
     await this.wait(sylGroups.length * 170 + 360);
     if (!isCurrent()) return;
 
-    // 2) Stage dissolves; pod glides to the centre while the stretched blend plays.
+    // 2) Stretched blend plays while the last traced letter stays visible.
     const slowPromise = gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (this.traceLayer) {
-      this.tweens.add({ targets: this.traceLayer, alpha: 0, scaleX: 0.94, scaleY: 0.94, duration: 260, ease: "Cubic.In" });
-    }
-    if (this.pod) {
-      gameState.audio.playSfx("ui_pop", 0.7);
-      this.tweens.add({
-        targets: this.pod,
-        x: POD_CENTER.x,
-        y: POD_CENTER.y,
-        scaleX: 2.12,
-        scaleY: 2.12,
-        duration: 520,
-        ease: "Back.Out",
-      });
-    }
     await slowPromise;
     if (!isCurrent()) return;
 
-    // 3) Crisp word → pod bursts → object hatches.
-    this.pod?.excite();
-    gameState.audio.playSfx("ui_pop");
+    // 3) Crisp word → the living object pops in ABOVE the last letter.
+    gameState.audio.playSfx("ui_pop", 0.7);
     const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
     await this.wait(70);
     if (!isCurrent()) return;
 
-    const burstPromise = this.pod ? this.pod.burst() : Promise.resolve();
-    this.pod = null;
     gameState.audio.playSfx("ui_hatch");
-    burstStars(this, POD_CENTER.x, POD_CENTER.y, { count: 20, radius: 200, life: 760, scale: 0.95 });
+    burstStars(this, OBJECT_TOP.x, OBJECT_TOP.y, { count: 20, radius: 160, life: 760, scale: 0.9 });
 
-    const actor = new ObjectActor(this, POD_CENTER.x, POD_CENTER.y - 4, word, ACTOR_SCALE);
+    const actor = new ObjectActor(this, OBJECT_TOP.x, OBJECT_TOP.y, word, OBJECT_TOP.scale);
     this.layer.add(actor);
     actor.setDepth(26);
     await actor.hatchPop(0);
     if (!isCurrent()) return;
     actor.cheer();
-    showWordBadge(this, 640, 158, word.text, { color: 0xfffdf8, durationMs: 1900 });
-    actor.setInteractive(new Phaser.Geom.Circle(0, 0, 112), Phaser.Geom.Circle.Contains);
+    showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1900 });
+    actor.setInteractive(new Phaser.Geom.Circle(0, 0, 96), Phaser.Geom.Circle.Contains);
     actor.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (!actor.active) return;
       actor.react();
       gameState.audio.playSfx(word.sfx);
       void gameState.audio.playVoice(wordNormalKey(word.id));
-      showWordBadge(this, 640, 158, word.text, { color: 0xfffdf8, durationMs: 1200 });
+      showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200 });
     });
-    hotspot(this, { id: "object-hatched", x: POD_CENTER.x, y: POD_CENTER.y, meta: { wordId: word.id }, r: 116 });
+    hotspot(this, { id: "object-hatched", x: OBJECT_TOP.x, y: OBJECT_TOP.y, meta: { wordId: word.id }, r: 78 });
 
-    await Promise.all([normalPromise, burstPromise]);
+    await normalPromise;
     if (!isCurrent()) return;
 
     // 4) Save the summon immediately so leaving mid-round keeps progress.
@@ -983,20 +983,15 @@ export class VarazsszoScene extends Phaser.Scene {
   private showHint(token: number): void {
     if (this.completed || this.letterLocked || this.tracing || token !== this.runToken || !this.scene.isActive()) return;
     if (!this.glyph) return;
-    const epoch = ++this.hintEpoch;
+    this.hintEpoch += 1;
     this.wordHadHint = true;
     this.hintsShown += 1;
     this.syncSnapshot();
-    // Intensify the silent stroke demo & bring Szikra close; no letter audio.
+    // Silent only: intensify the stroke highlight and restart the demo from
+    // the frontier. Szikra stays put and no letter audio plays early.
     this.startDemo();
     if (this.highlightImg) this.highlightImg.setAlpha(0.78);
-    void this.mascot.flyTo(STAGE.x + 226, STAGE.y - 118, 320).then(() => {
-      if (token !== this.runToken || epoch !== this.hintEpoch || this.completed || this.letterLocked || !this.scene.isActive()) return;
-      this.time.delayedCall(2300, () => {
-        if (token === this.runToken && epoch === this.hintEpoch && !this.completed && !this.tracing) this.mascot.flyHome(420);
-      });
-      this.scheduleHint(token);
-    });
+    this.scheduleHint(token);
   }
 
   private syncSnapshot(): void {
@@ -1027,6 +1022,7 @@ export class VarazsszoScene extends Phaser.Scene {
       completed: this.completed,
       hinted: this.wordHadHint,
       hintsShown: this.hintsShown,
+      mascot: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
       freshWords: [...this.freshWords],
     });
   }

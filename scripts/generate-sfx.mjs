@@ -272,8 +272,8 @@ const manifest = {};
 let count = 0;
 for (const [name, build] of Object.entries(UI)) {
   const durMap = { ui_sparkle: 0.7, ui_pop: 0.18, ui_hatch: 0.95, ui_bloom: 0.55, ui_oops: 0.42, ui_button: 0.14, ui_correct: 0.8, ui_zzz: 1.1, ui_island: 1.7, ui_round: 1.25, ui_page: 0.3, ui_stamp: 0.35 };
-  const b = makeBuf(durMap[name] ?? 0.6);
-  build(b);
+  // UI builders allocate and return their own buffer (word builders mutate the passed one).
+  const b = build(makeBuf(durMap[name] ?? 0.6)) ?? makeBuf(durMap[name] ?? 0.6);
   writeMp3(name, b);
   manifest[name] = { dur: +(b.length / SR).toFixed(2) };
   count += 1;
