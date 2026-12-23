@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   clearAudioLog,
+  dragBackwardsFromFrontier,
+  dragCurrentStrokeSegment,
   enterActivity,
   enterIsland,
   expectAudioContains,
@@ -117,11 +119,25 @@ test.describe("Title, map & Varázsszó", () => {
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "04a-varazsszo-tap-no-ink");
 
-    // ── Dragging part-way tracks the finger: the small star rides the letter
+    // ── Strict start rule: dragging from the middle of the stroke (not the
+    //    start star) must do nothing — no ink, no progress, no sound ──
+    await clearAudioLog(page);
+    await dragCurrentStrokeSegment(page, 0.45, 0.9);
+    st = await getState(page);
+    expect(st.scene.strokeCoverage).toBe(0);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.letterIndex).toBe(0);
+    expect(st.scene.letterLocked).toBe(false);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    await snap(page, "04a2-varazsszo-wrong-start-ignored");
+
+    // ── Dragging part-way from the start star tracks the finger: the small
+    //    star rides the letter under the fingertip, ink follows only the
+    //    actual forward path, and still no letter sound fires early ──
     //    under the fingertip, ink follows only the actual path, and still no
     //    letter sound fires before the whole letter is traced ──
     await clearAudioLog(page);
-    const dragged = await pressAndDragCurrentStroke(page, 0.32);
+    const dragged = await pressAndDragCurrentStroke(page, 0.2);
     st = await getState(page);
     expect(st.scene.strokeCoverage).toBeGreaterThan(0.05);
     expect(st.scene.strokeCoverage).toBeLessThan(0.5);
@@ -139,6 +155,16 @@ test.describe("Title, map & Varázsszó", () => {
     expect(st.scene.letterIndex).toBe(0);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "04c-varazsszo-tracing-partial");
+
+    // ── Strict direction rule: dragging backwards from the frontier must not
+    //    add ink or change progress ──
+    const partialCoverage = st.scene.strokeCoverage as number;
+    await dragBackwardsFromFrontier(page);
+    st = await getState(page);
+    expect(st.scene.strokeCoverage).toBeCloseTo(partialCoverage, 2);
+    expect(st.scene.letterIndex).toBe(0);
+    expect(st.scene.completed).toBe(false);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
     // Finishing the letter plays its pure phoneme once, fills its lowercase slot,
     // and brings up the next uppercase letter (A).

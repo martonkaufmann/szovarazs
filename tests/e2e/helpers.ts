@@ -59,7 +59,8 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
 
 /**
  * Trace the CURRENT uppercase letter on the tracing stage using real pointer
- * input: one mouse-down + path along every stroke + mouse-up per stroke.
+ * input under the strict rules: each stroke begins at its required start star
+ * (or resumes at the current frontier) and follows the stroke forward only.
  * Waits until the next letter is unlocked or the word completes.
  */
 export async function traceCurrentLetter(page: Page): Promise<void> {
@@ -80,22 +81,33 @@ export async function traceCurrentLetter(page: Page): Promise<void> {
     box.y + ((meta.top + y) / 720) * box.height,
   ];
 
+  let resumeProgress = Number(scene.strokeProgress ?? 0);
   for (const pts of glyph.strokes) {
-    const [sx, sy] = toScreen(pts[0]![0], pts[0]![1]);
+    if (pts.length === 1) {
+      // Single-point accent dots are completed by touching the dot itself.
+      const [dx, dy] = toScreen(pts[0]![0], pts[0]![1]);
+      await page.mouse.move(dx, dy);
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.waitForTimeout(30);
+      resumeProgress = 0;
+      continue;
+    }
+    const startIdx = Math.min(pts.length - 1, Math.max(0, Math.floor(resumeProgress + 1e-6)));
+    const [sx, sy] = toScreen(pts[startIdx]![0], pts[startIdx]![1]);
     await page.mouse.move(sx, sy);
     await page.mouse.down();
-    // Every 2nd dense sample (≤20px apart, far inside the ∈[25..38]px tolerance).
-    for (let k = 2; k < pts.length; k += 2) {
+    // Every 2nd dense sample (~20px apart, far inside the corridor tolerance).
+    for (let k = startIdx + 2; k < pts.length; k += 2) {
       const [px, py] = toScreen(pts[k]![0], pts[k]![1]);
       await page.mouse.move(px, py, { steps: 1 });
     }
     const last = pts[pts.length - 1]!;
-    if (pts.length > 1) {
-      const [lx, ly] = toScreen(last[0], last[1]);
-      await page.mouse.move(lx, ly, { steps: 1 });
-    }
+    const [lx, ly] = toScreen(last[0], last[1]);
+    await page.mouse.move(lx, ly, { steps: 1 });
     await page.mouse.up();
     await page.waitForTimeout(30);
+    resumeProgress = 0;
   }
 
   // Wait for the letter's phoneme to finish and the next letter (or word end) to become ready.
@@ -182,6 +194,50 @@ export async function pressAndDragCurrentStroke(
 }
 
 export async function releasePointer(page: Page): Promise<void> {
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+}
+
+/** Press at `fromFraction` of the current stroke and drag forward to `toFraction`, then release. */
+export async function dragCurrentStrokeSegment(
+  page: Page,
+  fromFraction = 0.45,
+  toFraction = 0.9,
+): Promise<void> {
+  const { stageMeta, stroke } = await currentTraceInfo(page);
+  const from = Math.min(stroke.length - 1, Math.max(0, Math.floor((stroke.length - 1) * fromFraction)));
+  const to = Math.min(stroke.length - 1, Math.max(from, Math.floor((stroke.length - 1) * toFraction)));
+  const [sx, sy] = await traceStageToScreen(page, stageMeta, stroke[from]![0], stroke[from]![1]);
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  for (let k = from + 2; k <= to; k += 2) {
+    const [px, py] = await traceStageToScreen(page, stageMeta, stroke[k]![0], stroke[k]![1]);
+    await page.mouse.move(px, py, { steps: 1 });
+  }
+  const last = stroke[to]!;
+  const [ex, ey] = await traceStageToScreen(page, stageMeta, last[0], last[1]);
+  await page.mouse.move(ex, ey, { steps: 1 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+}
+
+/** Press at the current frontier and drag backwards along the stroke (must not advance). */
+export async function dragBackwardsFromFrontier(page: Page): Promise<void> {
+  const st = await getState(page);
+  const { stageMeta, stroke } = await currentTraceInfo(page);
+  const progress = Number(st.scene.strokeProgress ?? 0);
+  const from = Math.min(stroke.length - 1, Math.max(0, Math.floor(progress + 1e-6)));
+  if (from <= 0) return;
+  const [sx, sy] = await traceStageToScreen(page, stageMeta, stroke[from]![0], stroke[from]![1]);
+  await page.mouse.move(sx, sy);
+  await page.mouse.down();
+  for (let k = from - 2; k >= 0; k -= 2) {
+    const [px, py] = await traceStageToScreen(page, stageMeta, stroke[k]![0], stroke[k]![1]);
+    await page.mouse.move(px, py, { steps: 1 });
+  }
+  const first = stroke[0]!;
+  const [ex, ey] = await traceStageToScreen(page, stageMeta, first[0], first[1]);
+  await page.mouse.move(ex, ey, { steps: 1 });
   await page.mouse.up();
   await page.waitForTimeout(100);
 }

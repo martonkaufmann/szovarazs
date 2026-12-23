@@ -24,16 +24,14 @@ const ACTOR_SCALE = 0.74;
 const WORD_Y = 650;
 const SLOT_H = 72;
 const INK = 0x4a3728;
-/** Fraction of a stroke's sample points a contiguous finger trail must cover. */
-const COVERAGE_TO_FINISH = 0.8;
-/** Finger must move at least this many logical px before ink starts (a tap draws nothing). */
-const MIN_MOVE_PX = 12;
+/** Fraction of a stroke that must be traced forward from the start star. */
+const COVERAGE_TO_FINISH = 0.96;
 /** Pointer-move events are interpolated in steps of this many logical px. */
 const POINTER_STEP_PX = 4;
-/** Max sample indices a contiguous run may advance per interpolated step. */
-const MAX_STEP_SAMPLES = 4;
-/** Extra radius beyond stroke tolerance where a touch may grab the stroke. */
-const CATCH_EXTRA_PX = 24;
+/** Max sample indices progress may advance per interpolated pointer step. */
+const MAX_ADVANCE_SAMPLES = 3;
+/** How many stroke segments ahead of the frontier to search when projecting. */
+const FORWARD_WINDOW_SEGMENTS = 8;
 
 interface WordSlot {
   index: number;
@@ -50,11 +48,14 @@ interface WordSlot {
  * Varázsszó — finger tracing edition.
  *
  * Each letter of the target word appears BIG in uppercase on a tracing stage.
- * The child traces the current stroke with a finger (forgiving coverage,
- * any direction); finished strokes turn to ink, and ONLY once the whole
- * letter is traced is its pure phoneme played. The lowercase letter then pops
- * into the word strip below. After all letters are traced, the word joins into
- * syllables, speaks its stretched + normal blend, and hatches the living object.
+ * Each stroke has a strict rule: the touch must begin at the pulsing star (the
+ * stroke start, or the resumable frontier after a lift), then follow the
+ * highlighted stroke forward in the shown direction. Touching elsewhere,
+ * dragging backwards, or wandering off the stroke does nothing. Finished
+ * strokes turn to ink, and ONLY once the whole letter is traced is its pure
+ * phoneme played. The lowercase letter then pops into the word strip below.
+ * After all letters are traced, the word joins into syllables, speaks its
+ * stretched + normal blend, and hatches the living object.
  */
 export class VarazsszoScene extends Phaser.Scene {
   private islandId: IslandId = "otthon";
@@ -76,16 +77,16 @@ export class VarazsszoScene extends Phaser.Scene {
   private glyphKey = "";
   private glyph: (typeof TRACE_GLYPHS)[string] | null = null;
   private strokePoints: Array<Array<[number, number]>> = [];
+  /** Cumulative arc length (logical px) for the current stroke's samples. */
+  private strokeCum: number[] = [];
   private strokeIndex = 0;
   private covered: boolean[][] = [];
   private strokeCoverage = 0;
+  /** Forward progress along the current stroke in sample-index units (0..n-1). */
+  private strokeProgress = 0;
   private lastCoverageDecile = -1;
   private tracing = false;
   private lastPointer: { x: number; y: number } | null = null;
-  private runLo = 0;
-  private runHi = 0;
-  private runStarted = false;
-  private runMoved = 0;
   /** Current position of the small guiding star in stage-local coords. */
   private starPos: { x: number; y: number } | null = null;
 
@@ -211,16 +212,14 @@ export class VarazsszoScene extends Phaser.Scene {
     this.filledCount = 0;
     this.tracing = false;
     this.lastPointer = null;
-    this.runStarted = false;
-    this.runMoved = 0;
-    this.runLo = 0;
-    this.runHi = 0;
+    this.strokeProgress = 0;
     this.starPos = null;
     this.pod = null;
     this.traceLayer = null;
     this.glyph = null;
     this.strokeIndex = 0;
     this.strokePoints = [];
+    this.strokeCum = [];
     this.covered = [];
     this.strokeCoverage = 0;
     this.slots = [];
@@ -332,10 +331,7 @@ export class VarazsszoScene extends Phaser.Scene {
     this.letterLocked = false;
     this.tracing = false;
     this.lastPointer = null;
-    this.runStarted = false;
-    this.runMoved = 0;
-    this.runLo = 0;
-    this.runHi = 0;
+    this.strokeProgress = 0;
     this.starPos = null;
     this.strokeIndex = 0;
     this.strokeCoverage = 0;
@@ -347,6 +343,7 @@ export class VarazsszoScene extends Phaser.Scene {
     this.glyphKey = grapheme;
     this.glyph = glyph;
     this.strokePoints = glyph.strokes as Array<Array<[number, number]>>;
+    this.strokeCum = [];
     this.covered = this.strokePoints.map((s) => s.map(() => false));
 
     this.stopTraceTweens();
@@ -405,10 +402,7 @@ export class VarazsszoScene extends Phaser.Scene {
     this.fillG?.clear();
     this.tracing = false;
     this.lastPointer = null;
-    this.runStarted = false;
-    this.runMoved = 0;
-    this.runLo = 0;
-    this.runHi = 0;
+    this.strokeProgress = 0;
     this.starPos = null;
     this.strokeCoverage = 0;
     this.lastCoverageDecile = -1;
@@ -416,6 +410,10 @@ export class VarazsszoScene extends Phaser.Scene {
     const grapheme = this.glyphKey;
     const points = this.strokePoints[this.strokeIndex];
     if (!points || points.length === 0) return;
+    this.strokeCum = [0];
+    for (let i = 1; i < points.length; i += 1) {
+      this.strokeCum.push(this.strokeCum[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]));
+    }
 
     // Softly pulsing "trace me now" stroke overlay.
     const hl = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${grapheme}:s${this.strokeIndex}`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
@@ -462,17 +460,28 @@ export class VarazsszoScene extends Phaser.Scene {
     const pts = this.strokePoints[this.strokeIndex];
     const bead = this.demoBead;
     if (!pts || !bead || pts.length === 0) return;
-    bead.setVisible(true).setScale(0.56).setAlpha(0.94).setPosition(pts[0]![0], pts[0]![1]);
-    this.starPos = { x: pts[0]![0], y: pts[0]![1] };
+    const startPt = this.frontierPoint(pts, this.strokeProgress);
+    // Start marker sits at the required touch point (stroke start, or the
+    // resumable frontier after a lift) and the star demos forward from there.
+    this.startMarker?.setPosition(startPt.x, startPt.y).setVisible(true);
+    bead.setVisible(true).setScale(0.56).setAlpha(0.94).setPosition(startPt.x, startPt.y);
+    this.starPos = { x: startPt.x, y: startPt.y };
     if (pts.length === 1) {
       this.demoTween = this.tweens.add({ targets: bead, scaleX: 0.7, scaleY: 0.7, alpha: 0.65, duration: 600, yoyo: true, repeat: -1, ease: "Sine.InOut" });
       return;
     }
-    const cum = [0];
-    for (let i = 1; i < pts.length; i += 1) {
-      cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+    const startIdx = Math.min(pts.length - 1, Math.max(0, Math.floor(this.strokeProgress)));
+    const path: Array<[number, number]> = [[startPt.x, startPt.y]];
+    for (let i = startIdx + 1; i < pts.length; i += 1) path.push(pts[i]!);
+    if (path.length < 2) {
+      this.demoTween = this.tweens.add({ targets: bead, scaleX: 0.7, scaleY: 0.7, alpha: 0.65, duration: 600, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+      return;
     }
-    this.demoPath = pts;
+    const cum = [0];
+    for (let i = 1; i < path.length; i += 1) {
+      cum.push(cum[i - 1]! + Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]));
+    }
+    this.demoPath = path;
     this.demoCum = cum;
     const total = cum[cum.length - 1]!;
     this.demoProxy = { t: 0 };
@@ -519,18 +528,57 @@ export class VarazsszoScene extends Phaser.Scene {
     bead.setPosition(x, y);
   }
 
-  /** Nearest point on the current stroke polyline (returns stage-local projection). */
-  private projectOnStroke(
+  /** Point on the stroke at a fractional sample index (stage-local). */
+  private frontierPoint(
+    pts: Array<[number, number]>,
+    progress: number,
+  ): { x: number; y: number } {
+    const n = pts.length;
+    if (n === 1) return { x: pts[0]![0], y: pts[0]![1] };
+    const s = Phaser.Math.Clamp(progress, 0, n - 1);
+    const i = Math.min(n - 2, Math.floor(s));
+    const t = s - i;
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t };
+  }
+
+  /** Arc length (logical px) along the current stroke at a fractional sample index. */
+  private arcAtSample(progress: number): number {
+    const pts = this.strokePoints[this.strokeIndex];
+    const n = pts?.length ?? 0;
+    if (n <= 1 || this.strokeCum.length !== n) return 0;
+    const s = Phaser.Math.Clamp(progress, 0, n - 1);
+    const i = Math.min(n - 2, Math.floor(s));
+    return this.strokeCum[i]! + (this.strokeCum[i + 1]! - this.strokeCum[i]!) * (s - i);
+  }
+
+  /** Radius around the required start point within which a stroke may begin. */
+  private startRadius(): number {
+    const sw = this.glyph?.strokeWidth ?? 30;
+    return Math.max(30, sw * 0.85);
+  }
+
+  /**
+   * Project a point onto the *forward* part of the stroke only, starting at
+   * the current progress and looking a few samples ahead. This makes the
+   * tracing rule directional: points behind the frontier are never offered.
+   */
+  private projectForward(
     pts: Array<[number, number]>,
     x: number,
     y: number,
+    fromProgress: number,
   ): { dist: number; x: number; y: number; sampleIndex: number } {
     if (pts.length === 1) {
       const p = pts[0]!;
       return { dist: Math.hypot(x - p[0], y - p[1]), x: p[0], y: p[1], sampleIndex: 0 };
     }
-    let best = { dist: Number.POSITIVE_INFINITY, x: 0, y: 0, sampleIndex: 0 };
-    for (let i = 0; i < pts.length - 1; i += 1) {
+    const n = pts.length;
+    const fromSeg = Math.min(n - 2, Math.max(0, Math.floor(fromProgress)));
+    const toSeg = Math.min(n - 2, fromSeg + FORWARD_WINDOW_SEGMENTS);
+    let best = { dist: Number.POSITIVE_INFINITY, x: 0, y: 0, sampleIndex: fromProgress };
+    for (let i = fromSeg; i <= toSeg; i += 1) {
       const a = pts[i]!;
       const b = pts[i + 1]!;
       const vx = b[0] - a[0];
@@ -545,16 +593,17 @@ export class VarazsszoScene extends Phaser.Scene {
     return best;
   }
 
-  // ── Pointer tracing ──────────────────────────────────────────────────────
+  // ── Pointer tracing (strict: start at star, follow forward) ──────────────
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     if (this.completed || this.letterLocked || !this.glyph || !this.traceLayer || this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     if (!pts || pts.length === 0) return;
     const lx = pointer.x - STAGE_LEFT;
     const ly = pointer.y - STAGE_TOP;
-    const proj = this.projectOnStroke(pts, lx, ly);
-    // Touching must happen on (or just beside) the highlighted stroke.
-    if (proj.dist > this.tolerance() + CATCH_EXTRA_PX) return;
+    const frontier = this.frontierPoint(pts, this.strokeProgress);
+    // Strict rule: every stroke must begin on the pulsing star (the stroke's
+    // start, or the resumable frontier after lifting the finger).
+    if (Math.hypot(lx - frontier.x, ly - frontier.y) > this.startRadius()) return;
 
     if (this.hintTimer) {
       this.clearHintTimer();
@@ -566,24 +615,18 @@ export class VarazsszoScene extends Phaser.Scene {
     if (this.highlightImg) this.highlightImg.setAlpha(0.76);
     if (this.hintsShown > 0) this.mascot.flyHome(320);
 
-    // A single-point stroke (the dots on Ö/Ü) is traced by a tap; every
-    // multi-point stroke only starts filling once the finger actually moves.
+    // Single-point strokes (the dots on Ö/Ü) are traced by touching the dot.
     if (pts.length === 1) {
-      this.setStar(proj.x, proj.y, true);
+      this.setStar(frontier.x, frontier.y, true);
       this.completeStroke(token);
       this.syncSnapshot();
       return;
     }
 
-    const anchor = Phaser.Math.Clamp(Math.round(proj.sampleIndex), 0, pts.length - 1);
     this.tracing = true;
     this.lastPointer = { x: lx, y: ly };
-    this.runLo = anchor;
-    this.runHi = anchor;
-    this.runStarted = false;
-    this.runMoved = 0;
-    // The star snaps onto the letter under the fingertip immediately (no ink).
-    this.setStar(proj.x, proj.y, true);
+    // The guiding star sits on the required start point; no ink yet.
+    this.setStar(frontier.x, frontier.y, true);
     this.syncSnapshot();
   }
 
@@ -599,12 +642,14 @@ export class VarazsszoScene extends Phaser.Scene {
     if (dist < 0.35) return;
     const token = this.runToken;
     const steps = Math.max(1, Math.ceil(dist / POINTER_STEP_PX));
-    const stepDist = dist / steps;
+    let prevX = last.x;
+    let prevY = last.y;
     for (let i = 1; i <= steps; i += 1) {
       const px = last.x + (dx * i) / steps;
       const py = last.y + (dy * i) / steps;
-      this.runMoved += stepDist;
-      this.traceMoveAt(px, py, token);
+      this.traceMoveAt(prevX, prevY, px, py, token);
+      prevX = px;
+      prevY = py;
       if (!this.tracing || this.letterLocked) break;
     }
     this.lastPointer = { x: lx, y: ly };
@@ -615,12 +660,10 @@ export class VarazsszoScene extends Phaser.Scene {
     if (!this.tracing) return;
     this.tracing = false;
     this.lastPointer = null;
-    this.runStarted = false;
-    this.runMoved = 0;
     if (this.completed || this.letterLocked) return;
-    this.startMarker?.setVisible(true);
     if (this.highlightImg) this.highlightImg.setAlpha(0.52);
-    // Resume the silent demo if the stroke was left unfinished.
+    // Resume the silent demo from the frontier; the next touch must begin on
+    // that star to continue the stroke in the same forward direction.
     if (this.strokeIndex < this.strokePoints.length) {
       this.startDemo();
       this.scheduleHint(this.runToken);
@@ -629,58 +672,63 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   /**
-   * Advance tracing for one interpolated pointer position. Ink is only laid
-   * along a contiguous run of stroke samples adjacent to this touch's anchor,
-   * and only after MIN_MOVE_PX of real movement — so a tap alone draws nothing.
+   * Advance strict forward tracing for one interpolated pointer segment.
+   * Ink only grows as a forward prefix from the start star: the finger must
+   * stay inside the stroke corridor and move forward along the stroke at a
+   * plausible pace (so dragging backwards, cutting across a corner to a far
+   * point, or starting elsewhere can never jump progress ahead). The small
+   * star follows the finger's valid forward projection; otherwise it waits at
+   * the last frontier point.
    */
-  private traceMoveAt(x: number, y: number, token: number): void {
+  private traceMoveAt(prevX: number, prevY: number, x: number, y: number, token: number): void {
     if (token !== this.runToken || !this.glyph || !this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     const cov = this.covered[this.strokeIndex];
     const g = this.fillG;
     if (!pts || !cov || !g) return;
-    const proj = this.projectOnStroke(pts, x, y);
-    // The small star follows the finger projected onto the letter itself.
-    if (proj.dist <= this.tolerance() * 1.8) this.setStar(proj.x, proj.y, true);
-
-    if (this.runMoved < MIN_MOVE_PX || proj.dist > this.tolerance()) return;
     const n = pts.length;
-    const k = Phaser.Math.Clamp(Math.round(proj.sampleIndex), 0, n - 1);
+    if (n <= 1) return;
+    const stepLen = Math.hypot(x - prevX, y - prevY);
+    if (stepLen < 0.05) return;
+
+    const fromProgress = this.strokeProgress;
+    const proj = this.projectForward(pts, x, y, fromProgress);
+    if (proj.dist > this.tolerance()) return; // off the highlighted stroke
+    const cand = proj.sampleIndex;
+    const advArc = this.arcAtSample(cand) - this.arcAtSample(fromProgress);
+    if (advArc <= 0.05) return; // stationary or backwards: the star waits
+    // A 4px finger step may legitimately traverse a little more path on a
+    // tight corner chord, but never a distant segment (which would let a
+    // backwards/cross-corner drag leap ahead).
+    if (advArc > stepLen * 3 + 1.5) return;
+    // Movement direction must agree with the forward path direction.
+    const fp = this.frontierPoint(pts, fromProgress);
+    const chordX = proj.x - fp.x;
+    const chordY = proj.y - fp.y;
+    const chordLen = Math.hypot(chordX, chordY);
+    if (chordLen > 0.5) {
+      const dot = ((x - prevX) * chordX + (y - prevY) * chordY) / (stepLen * chordLen);
+      if (dot < 0.55) return;
+    }
+
+    this.strokeProgress = cand;
+    this.setStar(proj.x, proj.y, true);
+
+    // Ink the newly reached prefix of the stroke.
     const newly: number[] = [];
-    if (!this.runStarted) {
-      this.runStarted = true;
-      if (!cov[this.runLo]) {
-        cov[this.runLo] = true;
-        newly.push(this.runLo);
+    const upTo = Math.min(n - 1, Math.floor(this.strokeProgress));
+    for (let i = 0; i <= upTo; i += 1) {
+      if (!cov[i]) {
+        cov[i] = true;
+        newly.push(i);
       }
     }
-    if (k < this.runLo) {
-      if (this.runLo - k <= MAX_STEP_SAMPLES) {
-        for (let i = this.runLo - 1; i >= k; i -= 1) {
-          if (!cov[i]) {
-            cov[i] = true;
-            newly.push(i);
-          }
-        }
-        this.runLo = k;
-      }
-    } else if (k > this.runHi) {
-      if (k - this.runHi <= MAX_STEP_SAMPLES) {
-        for (let i = this.runHi + 1; i <= k; i += 1) {
-          if (!cov[i]) {
-            cov[i] = true;
-            newly.push(i);
-          }
-        }
-        this.runHi = k;
-      }
+    if (newly.length > 0) {
+      const r = this.glyph.strokeWidth * 0.5;
+      g.fillStyle(INK, 1);
+      for (const i of newly) g.fillCircle(pts[i]![0], pts[i]![1], r);
     }
-    if (newly.length === 0) return;
-    const r = this.glyph.strokeWidth * 0.5;
-    g.fillStyle(INK, 1);
-    for (const i of newly) g.fillCircle(pts[i]![0], pts[i]![1], r);
-    const count = cov.filter(Boolean).length;
-    this.strokeCoverage = count / n;
+    this.strokeCoverage = Math.min(1, this.strokeProgress / (n - 1));
     const decile = Math.floor(this.strokeCoverage * 10);
     if (decile !== this.lastCoverageDecile) {
       this.lastCoverageDecile = decile;
@@ -693,8 +741,7 @@ export class VarazsszoScene extends Phaser.Scene {
     if (token !== this.runToken || this.letterLocked) return;
     this.tracing = false;
     this.lastPointer = null;
-    this.runStarted = false;
-    this.runMoved = 0;
+    this.strokeProgress = 0;
     this.fillG?.clear();
     const finishedIdx = this.strokeIndex;
     this.clearHighlightAndMarkers();
@@ -969,6 +1016,7 @@ export class VarazsszoScene extends Phaser.Scene {
       strokeIndex: this.strokeIndex,
       strokeCount: this.strokePoints.length,
       strokeCoverage: Math.round(this.strokeCoverage * 100) / 100,
+      strokeProgress: Math.round(this.strokeProgress * 100) / 100,
       traceStar: this.starPos
         ? {
             x: Math.round(this.starPos.x * 10) / 10,
