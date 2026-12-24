@@ -9,7 +9,7 @@ import { UI_CLIPS } from "../../data/clipScript.ts";
 /** Title / first-tap screen: waking Szikra unlocks Web Audio & persistent storage. */
 export class TitleScene extends Phaser.Scene {
   private mascot!: Mascot;
-  private speaker!: Phaser.GameObjects.Image;
+  private speakerBadge!: Phaser.GameObjects.Container;
   private speakerRing!: Phaser.GameObjects.Graphics;
   private waking = false;
   private rings: Phaser.GameObjects.Arc[] = [];
@@ -69,10 +69,12 @@ export class TitleScene extends Phaser.Scene {
     this.mascot = new Mascot(this, 640, 306, 0.92);
     this.mascot.setDepth(2);
 
-    // pulsing "tap to wake" speaker badge
+    // pulsing "tap to wake" speaker badge (wrap image in a scale-1 container for absolute scale tweens)
     const badgeBg = this.add.circle(640, 560, 64, 0xfffbf3, 0.95).setStrokeStyle(6, 0xffd23f, 1).setDepth(3);
-    this.speaker = this.add.image(640, 560, "ui:speaker").setDisplaySize(118, 118).setDepth(4);
-    this.tweens.add({ targets: [badgeBg, this.speaker], scale: 1.1, duration: 640, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+    this.speakerBadge = this.add.container(640, 560).setDepth(4);
+    const spImg = this.add.image(0, 0, "ui:speaker").setDisplaySize(96, 96);
+    this.speakerBadge.add(spImg);
+    this.tweens.add({ targets: [badgeBg, this.speakerBadge], scale: 1.1, duration: 640, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     void badgeBg;
 
     // full-screen tap zone (below the adult gear in input order)
@@ -131,8 +133,8 @@ export class TitleScene extends Phaser.Scene {
     }
 
     // 2) Visual wake + navigation happen immediately, independent of audio.
-    this.tweens.killTweensOf(this.speaker);
-    this.tweens.add({ targets: this.speaker, scale: 0, alpha: 0, duration: 240, ease: "Back.In" });
+    this.tweens.killTweensOf(this.speakerBadge);
+    this.tweens.add({ targets: this.speakerBadge, scale: 0, alpha: 0, duration: 240, ease: "Back.In" });
     for (const r of this.rings) r.destroy();
     this.rings = [];
     this.tweens.add({ targets: this.mascot, scaleX: 1.08, scaleY: 0.9, duration: 120, yoyo: true, ease: "Sine.InOut" });

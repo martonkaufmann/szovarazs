@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "assets": "npm run assets:font && npm run assets:art && npm run assets:trace && npm run assets:icons && npm run assets:sfx && npm run assets:music && npm run assets:audio",
+    "assets": "npm run assets:font && npm run assets:art && npm run assets:trace && npm run assets:icons && npm run assets:flaticon && npm run assets:sfx && npm run assets:music && npm run assets:audio",
+    "assets:flaticon": "node scripts/prepare-flaticon.mjs",
     "assets:font": "node scripts/build-font.mjs",
     "assets:art": "node scripts/author-art.mjs && node scripts/build-art.mjs",
     "assets:trace": "node scripts/build-trace-glyphs.mjs",
@@ -24,7 +25,7 @@
     "art:sheet": "node scripts/art-contact-sheet.mjs",
     "verify:assets": "node scripts/verify-assets.mjs",
     "record": "node scripts/recorder-server.mjs",
-    "build": "npm run typecheck && npm run verify:assets && vite build",
+    "build": "npm run typecheck && npm run assets:flaticon && npm run verify:assets && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "e2e": "npm run build && playwright test",
     "e2e:only": "playwright test"

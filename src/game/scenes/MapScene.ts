@@ -130,7 +130,7 @@ export class MapScene extends Phaser.Scene {
         this.tweens.add({ targets: glow, alpha: 0.25, scaleX: 1.04, scaleY: 1.04, duration: 850, yoyo: true, repeat: -1, ease: "Sine.InOut" });
       }
     } else {
-      const lock = this.add.image(0, -8, "ui:locked_island").setDisplaySize(146, 146);
+      const lock = this.add.image(0, -8, "ui:locked_island").setDisplaySize(108, 108);
       c.add(lock);
       const z1 = this.add.image(48, -70, "fx:z").setScale(0.42).setAlpha(0.85);
       const z2 = this.add.image(76, -104, "fx:z").setScale(0.56).setAlpha(0.55);

@@ -176,8 +176,10 @@ test.describe("Title, map & unified island game (tracing)", () => {
     void hatched;
     st = await getState(page);
     const objHotspot = (st.hotspots as any[]).find((h) => h.id === "object-hatched");
-    expect(objHotspot.y).toBeLessThan(200);
-    expect(objHotspot.x).toBe(640);
+    // Revealed object sits centred over the last traced letter inside the trace card.
+    expect(objHotspot).toMatchObject({ x: 640, y: 404 });
+    expect(objHotspot.y).toBeGreaterThan(stage.meta.top);
+    expect(objHotspot.y).toBeLessThan(stage.meta.top + stage.meta.size);
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");

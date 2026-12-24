@@ -288,7 +288,9 @@ export class IslandScene extends Phaser.Scene {
 
     if (milestone) {
       // Island goal reached (5 points): emblem centered above the buttons.
-      const emblem = this.add.image(640, 480, `island:${island.icon}`).setDisplaySize(90, 90).setDepth(64);
+      const emblem = this.add.container(640, 480).setDepth(64);
+      const emblemImg = this.add.image(0, 0, `island:${island.icon}`).setDisplaySize(96, 96);
+      emblem.add(emblemImg);
       emblem.setScale(0.4).setAlpha(0);
       this.tweens.add({ targets: emblem, scale: 1, alpha: 1, duration: 360, delay: 140, ease: "Back.Out" });
       this.tweens.add({ targets: emblem, scale: 1.06, duration: 760, delay: 520, yoyo: true, repeat: -1, ease: "Sine.InOut" });

@@ -7,7 +7,6 @@ import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
 import { islandGoal, islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
 import { buildIslandGameRound, makeScrambledTiles, ROUND_MAX_CHALLENGES, type GameChallenge } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
-import { LayeredActor } from "../actors/LayeredActor.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
@@ -25,9 +24,9 @@ const STAGE = { x: 640, y: 404 };
 /** Screen-space top-left of the larger tracing stage. */
 const STAGE_LEFT = STAGE.x - TRACE_DISPLAY / 2;
 const STAGE_TOP = STAGE.y - TRACE_DISPLAY / 2;
-/** The living word object appears above the final traced letter on completion. */
-const OBJECT_TOP = { x: 640, y: 108, scale: 0.44 };
-const WORD_BADGE_POS = { x: 935, y: 108 };
+/** The living word object pops in centred over the final traced letter, inside the trace card. */
+const OBJECT_REVEAL = { x: STAGE.x, y: STAGE.y, scale: 0.86 };
+const WORD_BADGE_POS = { x: 975, y: 134 };
 const DOTS_POS = { x: 1112, y: 62 };
 const WORD_Y = 660;
 const SLOT_H = 58;
@@ -159,7 +158,7 @@ export class IslandGameScene extends Phaser.Scene {
   private orderTiles: OrderTileVisual[] = [];
   private trayOrder: string[] = [];
   private orderSlots: OrderSlotVisual[] = [];
-  private orderIcon: LayeredActor | null = null;
+  private orderIcon: Phaser.GameObjects.Container | null = null;
   private orderIconTap: Phaser.GameObjects.Zone | null = null;
   private orderLocked = false;
   private orderDragging: { tile: OrderTileVisual; pointerId: number; grabDX: number; grabDY: number } | null = null;
@@ -354,7 +353,7 @@ export class IslandGameScene extends Phaser.Scene {
     const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
     void wordColor;
 
-    // Stage card — big, open top area for the word object reveal above it.
+    // Stage card — on completion the word object is revealed right over the last letter.
     const card = this.add.graphics();
     card.fillStyle(0x4a3728, 0.12);
     card.fillRoundedRect(STAGE_LEFT - 4 + 4, STAGE_TOP - 4 + 9, TRACE_DISPLAY + 8, TRACE_DISPLAY + 8, 48);
@@ -449,9 +448,10 @@ export class IslandGameScene extends Phaser.Scene {
     const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
 
     // Static object illustration from the start (no bobbing, no printed word label).
-    const iconMeta = gameState.art?.objects[word.id];
-    if (!iconMeta) throw new Error(`Missing art metadata for ${word.id}`);
-    const icon = new LayeredActor(this, ORDER_ICON.x, ORDER_ICON.y, `obj:${word.id}`, iconMeta, ORDER_ICON.scale);
+    // Container scale stays 1 so squash/stretch tweens scale around 1.
+    const icon = this.add.container(ORDER_ICON.x, ORDER_ICON.y);
+    const iconImg = this.add.image(0, 0, `wordimg:${word.id}`).setDisplaySize(340 * ORDER_ICON.scale, 340 * ORDER_ICON.scale);
+    icon.add(iconImg);
     this.orderIcon = icon;
     layer.add(icon);
     const tapZone = this.add.zone(ORDER_ICON.x, ORDER_ICON.y, 200, 200).setInteractive({ useHandCursor: true });
@@ -1510,7 +1510,7 @@ export class IslandGameScene extends Phaser.Scene {
     })();
   }
 
-  // ── Whole word complete → syllables sing, object appears above last letter ─
+  // ── Whole word complete → syllables sing, object appears over last letter ──
   private completeWord(token: number): void {
     if (this.completed || token !== this.runToken) return;
     this.completed = true;
@@ -1579,23 +1579,26 @@ export class IslandGameScene extends Phaser.Scene {
     await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
     if (!isCurrent()) return;
 
-    // 3) Crisp word → the living object pops in ABOVE the last letter.
+    // 3) Crisp word → the living object pops in OVER the last traced letter.
     gameState.audio.playSfx("ui_pop", 0.7);
     const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
+    // Fade the traced letter inside the card so the object sits cleanly in its place.
+    if (this.traceLayer) {
+      this.tweens.add({ targets: this.traceLayer, alpha: 0, duration: 260, ease: "Sine.Out" });
+    }
     await this.wait(70);
     if (!isCurrent()) return;
 
     gameState.audio.playSfx("ui_hatch");
-    burstStars(this, OBJECT_TOP.x, OBJECT_TOP.y, { count: 20, radius: 160, life: 760, scale: 0.9 });
+    burstStars(this, OBJECT_REVEAL.x, OBJECT_REVEAL.y, { count: 20, radius: 190, life: 760, scale: 0.9 });
 
-    const actor = new ObjectActor(this, OBJECT_TOP.x, OBJECT_TOP.y, word, OBJECT_TOP.scale);
+    const actor = new ObjectActor(this, OBJECT_REVEAL.x, OBJECT_REVEAL.y, word, OBJECT_REVEAL.scale);
     this.layer.add(actor);
-    actor.setDepth(26);
     await actor.hatchPop(0);
     if (!isCurrent()) return;
     actor.cheer();
     showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1900 });
-    actor.setInteractive(new Phaser.Geom.Circle(0, 0, 96), Phaser.Geom.Circle.Contains);
+    actor.setInteractive(new Phaser.Geom.Circle(0, 0, 124), Phaser.Geom.Circle.Contains);
     actor.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (!actor.active) return;
       actor.react();
@@ -1603,7 +1606,7 @@ export class IslandGameScene extends Phaser.Scene {
       void gameState.audio.playVoice(wordNormalKey(word.id));
       showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200 });
     });
-    this.addHotspot({ id: "object-hatched", x: OBJECT_TOP.x, y: OBJECT_TOP.y, meta: { wordId: word.id }, r: 78 });
+    this.addHotspot({ id: "object-hatched", x: OBJECT_REVEAL.x, y: OBJECT_REVEAL.y, meta: { wordId: word.id }, r: 124 });
 
     await normalPromise;
     if (!isCurrent()) return;

@@ -32,6 +32,10 @@ export default defineConfig({
   plugins: [
     VitePWA({
       strategies: "injectManifest",
+      // Manifest icons live under public/assets/flaticon/icons/ and are already
+      // precached by globPatterns; injecting them again without a revision would
+      // throw Workbox's add-to-cache-list-conflicting-entries at SW startup.
+      includeManifestIcons: false,
       srcDir: "src",
       filename: "sw.ts",
       injectRegister: false,
@@ -52,10 +56,10 @@ export default defineConfig({
         theme_color: "#FFB454",
         categories: ["education", "games", "kids"],
         icons: [
-          { src: "./icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "./icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "./icons/icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-          { src: "./icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "./assets/flaticon/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "./assets/flaticon/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "./assets/flaticon/icons/icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "./assets/flaticon/icons/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       injectManifest: {

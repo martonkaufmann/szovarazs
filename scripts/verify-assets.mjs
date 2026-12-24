@@ -51,6 +51,24 @@ if (art) {
   for (const f of ["icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "favicon-32.png"]) mustExist(`icons/${f}`, 500);
 }
 
+// Flaticon graphics (generated into gitignored public/assets/flaticon/ by `npm run assets:flaticon`)
+for (const word of WORDS) mustExist(`assets/flaticon/words/${word.id}.png`, 3000);
+for (const icon of ["back_map", "album", "adult", "install", "play_again", "home", "speaker", "island_game", "locked_island"]) {
+  mustExist(`assets/flaticon/ui/${icon}.png`, 3000);
+}
+for (const icon of art?.islandIcons ?? []) mustExist(`assets/flaticon/islands/${icon}.png`, 3000);
+for (const f of [
+  "icon-192.png",
+  "icon-512.png",
+  "icon-192-maskable.png",
+  "icon-512-maskable.png",
+  "apple-touch-icon.png",
+  "favicon-32.png",
+  "favicon-64.png",
+]) {
+  mustExist(`assets/flaticon/icons/${f}`, 500);
+}
+
 // Fonts
 for (const weight of [600, 700, 800]) {
   for (const subset of ["latin", "latin-ext"]) mustExist(`../src/assets/fonts/baloo2-${weight}-${subset}.woff2`, 1000);

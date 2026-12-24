@@ -2,9 +2,23 @@ import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { txt } from "../ui.ts";
 import { TRACE_GLYPHS } from "../../data/traceGlyphs.ts";
+import { WORDS } from "../../data/words.ts";
 import { phonemeSlug } from "../../logic/tokenizer.ts";
 
 const A = (p: string): string => `./assets/${p}`;
+
+/** UI button icons served from downloaded Flaticon PNGs (others fall back to bundled sprites). */
+const FLATICON_UI_ICONS = new Set([
+  "back_map",
+  "album",
+  "adult",
+  "install",
+  "play_again",
+  "home",
+  "speaker",
+  "island_game",
+  "locked_island",
+]);
 
 export class BootScene extends Phaser.Scene {
   private bar!: Phaser.GameObjects.Graphics;
@@ -30,14 +44,16 @@ export class BootScene extends Phaser.Scene {
     });
 
     for (const name of art.backgrounds) this.load.image(`bg:${name}`, A(`bg/${name}.png`));
-    for (const [id, meta] of Object.entries(art.objects)) {
-      for (const layer of meta.layers) this.load.image(`obj:${id}:${layer}`, A(`sprites/objects/${id}/${layer}.png`));
-    }
+    // Word objects are single clean Flaticon PNG illustrations (no layered badge art).
+    for (const word of WORDS) this.load.image(`wordimg:${word.id}`, A(`flaticon/words/${word.id}.png`));
     for (const layer of art.mascot.layers) this.load.image(`mascot:${layer}`, A(`sprites/mascot/${layer}.png`));
     for (const layer of art.pod.layers) this.load.image(`pod:${layer}`, A(`sprites/pod/${layer}.png`));
     for (const id of art.patches) this.load.image(`patch:${id}`, A(`sprites/patches/${id}.png`));
-    for (const icon of art.uiIcons) this.load.image(`ui:${icon}`, A(`sprites/ui/${icon}.png`));
-    for (const icon of art.islandIcons) this.load.image(`island:${icon}`, A(`sprites/islands/${icon}.png`));
+    for (const icon of art.uiIcons) {
+      const file = FLATICON_UI_ICONS.has(icon) ? `flaticon/ui/${icon}.png` : `sprites/ui/${icon}.png`;
+      this.load.image(`ui:${icon}`, A(file));
+    }
+    for (const icon of art.islandIcons) this.load.image(`island:${icon}`, A(`flaticon/islands/${icon}.png`));
     for (const fx of art.fx) this.load.image(`fx:${fx}`, A(`sprites/fx/${fx}.png`));
     // Uppercase tracing glyphs for Varázsszó (ghost guide + one ink PNG per stroke).
     for (const [grapheme, glyph] of Object.entries(TRACE_GLYPHS)) {
