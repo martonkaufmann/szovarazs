@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { gameState, type Hotspot } from "./GameContext.ts";
+import { upperWord } from "../logic/textDisplay.ts";
 
 export const FONT_FAMILY = '"Baloo 2", "Nunito", system-ui, sans-serif';
 
@@ -125,7 +126,7 @@ export function hotspot(scene: Phaser.Scene, item: Hotspot): void {
   gameState.addHotspot(scene.scene.key, item);
 }
 
-/** Show a floating written-word badge above an object (reading reinforcement). */
+/** Show a floating uppercase written-word badge above an object (reading reinforcement). */
 export function showWordBadge(
   scene: Phaser.Scene,
   x: number,
@@ -133,11 +134,13 @@ export function showWordBadge(
   text: string,
   opts: { color?: number; durationMs?: number; fontSize?: number } = {},
 ): Phaser.GameObjects.Container {
-  const { color = 0xfffbf3, durationMs = 1500, fontSize = 52 } = opts;
-  const label = txt(scene, 0, -2, text, fontSize, "#3D2C20");
+  const { color = 0xfffbf3, durationMs = 1500, fontSize = 44 } = opts;
+  const label = txt(scene, 0, -2, upperWord(text), fontSize, "#3D2C20");
   const w = Math.max(140, label.width + 64);
   const h = label.height + 32;
-  const c = scene.add.container(x, y).setDepth(70);
+  // Wide uppercase pills stay fully on screen even above edge island spots.
+  const cx = Phaser.Math.Clamp(x, w / 2 + 16, 1280 - w / 2 - 16);
+  const c = scene.add.container(cx, y).setDepth(70);
   const g = scene.add.graphics();
   drawCard(g, w, h, { radius: h / 2, fill: color, stroke: 0xffd23f, strokeWidth: 5 });
   c.add(g);

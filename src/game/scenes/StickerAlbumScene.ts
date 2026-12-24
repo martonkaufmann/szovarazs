@@ -3,6 +3,7 @@ import { gameState } from "../GameContext.ts";
 import { ISLANDS, ISLAND_BY_ID, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS } from "../../data/words.ts";
 import { wordNormalKey } from "../../data/clipScript.ts";
+import { upperWord } from "../../logic/textDisplay.ts";
 import { wordProgress } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
@@ -181,7 +182,7 @@ export class StickerAlbumScene extends Phaser.Scene {
 
         const actor = new ObjectActor(this, pos.x, pos.y - 24, word, 0.42);
         this.pageLayer.add(actor);
-        const label = txt(this, pos.x, pos.y + 74, word.text, 34, "#3D2C20");
+        const label = txt(this, pos.x, pos.y + 74, upperWord(word.text), 34, "#3D2C20");
         this.pageLayer.add(label);
 
         card.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);

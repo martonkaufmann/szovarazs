@@ -4,6 +4,7 @@ import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../../data/is
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
 import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey, wordSlowKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
+import { upperGrapheme } from "../../logic/textDisplay.ts";
 import { islandGoal, islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
 import { buildIslandGameRound, makeScrambledTiles, ROUND_MAX_CHALLENGES, type GameChallenge } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
@@ -32,6 +33,8 @@ const WORD_Y = 660;
 const SLOT_H = 58;
 const SLOT_RADIUS = 18;
 const INK = 0x4a3728;
+/** One fixed outline colour for every placed-letter slot/tile, regardless of word/image. */
+const PLACED_OUTLINE = 0x3d2c20;
 
 // ── Letter ordering layout (logical 1280×720 coordinates) ────────────────
 const ORDER_ICON = { x: 640, y: 132, scale: 0.52 };
@@ -350,9 +353,6 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private setupTraceChallenge(token: number, word: WordDef): void {
-    const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
-    void wordColor;
-
     // Stage card — on completion the word object is revealed right over the last letter.
     const card = this.add.graphics();
     card.fillStyle(0x4a3728, 0.12);
@@ -365,7 +365,7 @@ export class IslandGameScene extends Phaser.Scene {
     card.lineBetween(STAGE_LEFT + 42, STAGE.y + 6, STAGE_LEFT + TRACE_DISPLAY - 42, STAGE.y + 6);
     this.layer.add(card);
 
-    // Word strip: empty slots for every letter; traced lowercase letters pop in.
+    // Word strip: empty slots for every letter; traced uppercase letters pop in.
     const widths = word.graphemes.map((g) => (g.length >= 3 ? 98 : g.length === 2 ? 82 : 56));
     const gap = 12;
     const totalW = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
@@ -375,7 +375,14 @@ export class IslandGameScene extends Phaser.Scene {
       const cx = x + w / 2;
       const container = this.add.container(cx, WORD_Y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -2, grapheme, grapheme.length >= 3 ? 30 : grapheme.length === 2 ? 38 : 44, "#3D2C20");
+      const label = txt(
+        this,
+        0,
+        -2,
+        upperGrapheme(grapheme),
+        grapheme.length >= 3 ? 27 : grapheme.length === 2 ? 34 : 40,
+        "#3D2C20",
+      );
       label.setAlpha(0);
       container.add([bg, label]);
       this.layer.add(container);
@@ -407,7 +414,6 @@ export class IslandGameScene extends Phaser.Scene {
 
   private drawSlot(slot: WordSlot): void {
     const g = slot.bg;
-    const color = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
     g.clear();
     const w = slot.w;
     const h = SLOT_H;
@@ -416,7 +422,7 @@ export class IslandGameScene extends Phaser.Scene {
       g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, SLOT_RADIUS);
       g.fillStyle(0xfffdf8, 1);
       g.fillRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
-      g.lineStyle(5, color, 1);
+      g.lineStyle(5, PLACED_OUTLINE, 1);
       g.strokeRoundedRect(-w / 2, -h / 2, w, h, SLOT_RADIUS);
     } else {
       g.fillStyle(0xffffff, 0.42);
@@ -481,7 +487,7 @@ export class IslandGameScene extends Phaser.Scene {
       const w = tileWidth(grapheme);
       const container = this.add.container(0, ORDER_SLOTS.y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -2, grapheme, tileFontSize(grapheme), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(grapheme), tileFontSize(grapheme), "#3D2C20");
       label.setAlpha(0);
       container.add([bg, label]);
       layer.add(container);
@@ -497,7 +503,7 @@ export class IslandGameScene extends Phaser.Scene {
       const h = ORDER_TILE_H;
       const container = this.add.container(0, ORDER_TRAY.y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -2, t.value, tileFontSize(t.value), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(t.value), tileFontSize(t.value), "#3D2C20");
       container.add([bg, label]);
       container.setSize(w, h);
       layer.add(container);
@@ -618,7 +624,6 @@ export class IslandGameScene extends Phaser.Scene {
 
   private drawOrderSlot(slot: OrderSlotVisual): void {
     const g = slot.bg;
-    const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
     const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
     const w = slot.w;
     const h = ORDER_TILE_H;
@@ -629,7 +634,7 @@ export class IslandGameScene extends Phaser.Scene {
       g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 24);
       g.fillStyle(0xfffdf8, 1);
       g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-      g.lineStyle(5, wordColor, 1);
+      g.lineStyle(5, PLACED_OUTLINE, 1);
       g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
     } else {
       g.fillStyle(0xffffff, active ? 0.85 : 0.42);
@@ -669,7 +674,6 @@ export class IslandGameScene extends Phaser.Scene {
 
   private drawOrderTile(tile: OrderTileVisual, lifted: boolean): void {
     const g = tile.bg;
-    const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
     const w = tile.w;
     const h = tile.h;
     g.clear();
@@ -677,7 +681,7 @@ export class IslandGameScene extends Phaser.Scene {
     g.fillRoundedRect(-w / 2 + 2, -h / 2 + (lifted ? 8 : 5), w, h, 24);
     g.fillStyle(0xfffdf8, 1);
     g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-    g.lineStyle(lifted ? 6 : 5, lifted ? wordColor : 0xdfceb9, 1);
+    g.lineStyle(lifted ? 6 : 5, lifted ? PLACED_OUTLINE : 0xdfceb9, 1);
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
     g.lineStyle(3, 0xffffff, 0.7);
     g.lineBetween(-w / 2 + 18, -h / 2 + 14, w / 2 - 18, -h / 2 + 14);
@@ -962,7 +966,7 @@ export class IslandGameScene extends Phaser.Scene {
       bg.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
       bg.lineStyle(4, wordColor, 0.85);
       bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
-      const label = txt(this, 0, -2, expected, tileFontSize(expected), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(expected), tileFontSize(expected), "#3D2C20");
       label.setAlpha(0.75);
       ghost.add([bg, label]);
       ghost.setAlpha(0.85);
@@ -1597,14 +1601,14 @@ export class IslandGameScene extends Phaser.Scene {
     await actor.hatchPop(0);
     if (!isCurrent()) return;
     actor.cheer();
-    showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1900 });
+    showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1900, fontSize: 52 });
     actor.setInteractive(new Phaser.Geom.Circle(0, 0, 124), Phaser.Geom.Circle.Contains);
     actor.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (!actor.active) return;
       actor.react();
       gameState.audio.playSfx(word.sfx);
       void gameState.audio.playVoice(wordNormalKey(word.id));
-      showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200 });
+      showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200, fontSize: 52 });
     });
     this.addHotspot({ id: "object-hatched", x: OBJECT_REVEAL.x, y: OBJECT_REVEAL.y, meta: { wordId: word.id }, r: 124 });
 
