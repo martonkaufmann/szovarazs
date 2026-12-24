@@ -2,18 +2,13 @@
 // install / reset panel. Built on native <dialog> elements (focus trapping,
 // top layer, Esc dismissal and inert background come from the browser).
 import { gameState } from "../game/GameContext.ts";
-import { ISLANDS, WORDS_PER_ISLAND } from "../data/islands.ts";
+import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../data/islands.ts";
 import { ISLAND_WORDS } from "../data/words.ts";
-import { metCount, wordProgress, wordStatus, type WordStatus } from "../logic/progress.ts";
+import { islandPoints, metCount, wordProgress } from "../logic/progress.ts";
 import { TIMING } from "../game/timing.ts";
 import { getInstallState, onInstallChange, promptInstall } from "../pwa/installPrompt.ts";
 import { applyUpdate, getPwaState, onPwaChange } from "../pwa/registerSW.ts";
 
-const STATUS_HU: Record<WordStatus, string> = {
-  "not-met": "nincs még életre keltve",
-  hesitant: "ismerkedik, gyakorlásra vár",
-  confident: "magabiztos",
-};
 
 export interface AdultCornerHandle {
   openGate(): void;
@@ -218,18 +213,17 @@ export function createAdultCorner(): AdultCornerHandle {
           <input type="checkbox" id="adult-unlock-all" role="switch" />
           Minden sziget feloldása most
         </label>
-        <p class="hint">Normál esetben a következő sziget akkor ébred fel, ha az előző szigeten a 8 szóból legalább 5-öt életre keltettél. Ez a kapcsoló azonnal mind a 6 szigetet elérhetővé teszi.</p>
+        <p class="hint">Normál esetben minden sziget 5 pontot kér: a betűátrajzoló és a betűsorba rendező feladatok egyaránt pontot adnak. 5 pontnál a következő sziget felébred. Ez a kapcsoló azonnal mind a 6 szigetet elérhetővé teszi.</p>
       </section>
 
       <section class="adult-section" aria-labelledby="adult-progress-title">
         <header>
           <h2 id="adult-progress-title">Haladás áttekintése</h2>
-          <span class="hint">A színek a gyakorlás állapotát mutatják.</span>
+          <span class="hint">Szigetenként a pontok és az életre keltett szavak.</span>
         </header>
         <div class="legend" aria-hidden="true">
-          <span><i class="dot status-not-met"></i> nincs még életre keltve</span>
-          <span><i class="dot status-hesitant"></i> ismerkedik / gyakorol</span>
-          <span><i class="dot status-confident"></i> magabiztos</span>
+          <span><i class="dot status-not-met"></i> még nincs életre keltve</span>
+          <span><i class="dot status-met"></i> életre keltve</span>
         </div>
         <div id="adult-progress"></div>
       </section>
@@ -318,6 +312,7 @@ export function createAdultCorner(): AdultCornerHandle {
     for (const island of ISLANDS) {
       const words = ISLAND_WORDS[island.id];
       const met = metCount(state, island.id);
+      const points = islandPoints(state, island.id);
       const block = document.createElement("div");
       block.className = "island-progress";
       const header = document.createElement("header");
@@ -325,15 +320,17 @@ export function createAdultCorner(): AdultCornerHandle {
       h3.textContent = `${island.index + 1}. ${island.nameHu}`;
       const meta = document.createElement("span");
       meta.className = "island-meta";
-      meta.textContent = `${met} / ${WORDS_PER_ISLAND} életre keltve`;
+      meta.textContent = `${points} / ${ISLAND_POINTS_NEEDED} pont · ${met} / ${WORDS_PER_ISLAND} szó`;
       header.append(h3, meta);
       const ul = document.createElement("ul");
       ul.className = "word-grid";
       for (const word of words) {
-        const status = wordStatus(wordProgress(state, word.id));
+        const metWord = wordProgress(state, word.id).met;
+        const status = metWord ? "met" : "not-met";
+        const stateHu = metWord ? "életre keltve" : "még nincs életre keltve";
         const li = document.createElement("li");
         li.className = `word-chip status-${status}`;
-        li.title = `${word.text}: ${STATUS_HU[status]}`;
+        li.title = `${word.text}: ${stateHu}`;
         const dot = document.createElement("i");
         dot.className = `dot status-${status}`;
         dot.setAttribute("aria-hidden", "true");
@@ -341,7 +338,7 @@ export function createAdultCorner(): AdultCornerHandle {
         name.textContent = word.text;
         const sr = document.createElement("span");
         sr.className = "sr-only";
-        sr.textContent = `: ${STATUS_HU[status]}`;
+        sr.textContent = `: ${stateHu}`;
         li.append(dot, name, sr);
         ul.append(li);
       }

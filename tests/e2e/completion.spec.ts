@@ -1,144 +1,170 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
-  enterActivity,
+  MODE_BAGS,
+  clearAudioLog,
+  dragCurrentOrderWord,
   enterIsland,
+  enterIslandGame,
   expectAudioContains,
   getState,
   openApp,
   seedProgress,
   snap,
-  traceWord,
   tapHotspot,
+  traceWord,
   waitScene,
   wakeTitleToMap,
 } from "./helpers.ts";
 
-test.describe("Fully awakened island", () => {
-  test("After the 8th word, play (▶) from the round panel goes to the island hub instead of looping — for Varázsszó and Melyik szó?", async ({ page }) => {
-    test.setTimeout(180_000);
-    const errors: string[] = [];
-    page.on("pageerror", (err) => errors.push(err.message));
+function trackErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  return errors;
+}
 
-    // Seven words already alive on Otthon; only "nap" is left.
-    await seedProgress(page, {
-      otthon: {
-        mama: { met: true, summoned: 1 },
-        apa: { met: true, summoned: 1 },
-        baba: { met: true, summoned: 1 },
-        cica: { met: true, summoned: 1 },
-        hal: { met: true, summoned: 1 },
-        kefe: { met: true, summoned: 1 },
-        fog: { met: true, summoned: 1 },
+test.describe("Island 5-point completion milestone & practice", () => {
+  test("Reaching 5 points triggers gold island-unlock celebration; ▶ returns to hub; practice rounds keep 5/5 and return hub", async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = trackErrors(page);
+
+    // Four awakened words + 4 points on Otthon; fifth unseen word "hal",
+    // fifth bag card is tracing so the milestone round is one tracing challenge.
+    await seedProgress(
+      page,
+      {
+        otthon: {
+          mama: { met: true, summoned: 1 },
+          apa: { met: true, summoned: 1 },
+          baba: { met: true, summoned: 1 },
+          cica: { met: true, summoned: 1 },
+        },
       },
-    });
+      {},
+      { otthon: { points: 4, modeBag: [...MODE_BAGS.traceFirst] } },
+    );
     await openApp(page);
     await wakeTitleToMap(page);
     await enterIsland(page, "otthon");
     let st = await getState(page);
-    expect(st.scene.metCount).toBe(7);
-    expect(st.scene.islandComplete).toBe(false);
+    expect(st.scene).toMatchObject({ points: 4, targetPoints: 5, metCount: 4, islandComplete: false });
+    expect(st.hotspots.find((h: any) => h.id === "island:allatok")).toBeUndefined();
 
-    // Complete the Varázsszó round: the new word "nap" first, then two review words.
-    await enterActivity(page, "varazsszo", "Varazsszo");
+    await enterIslandGame(page);
     st = await getState(page);
-    expect(st.scene.roundIds).toHaveLength(3);
-    expect(st.scene.roundIds[0]).toBe("nap");
-    for (let i = 0; i < 3; i += 1) {
-      await page.waitForFunction(
-        (idx) => {
-          const s = (window as any).__szovarazs.getState().scene;
-          return s.index === idx && s.completed === false;
-        },
-        i,
-        { timeout: 30_000 },
-      );
-      st = await getState(page);
-      await traceWord(page, st.scene.graphemes);
-      await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
-    }
+    expect(st.scene).toMatchObject({
+      mode: "trace",
+      index: 0,
+      roundLength: 1,
+      roundStartPoints: 4,
+      points: 4,
+      practiceRound: false,
+      roundIds: ["hal"],
+      roundModes: ["trace"],
+      wordId: "hal",
+    });
 
-    await waitScene(page, "Island", 20_000);
+    await clearAudioLog(page);
+    await traceWord(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    st = await getState(page);
+    expect(st.scene.points).toBe(5);
+    expect(st.progress.islands.otthon.points).toBe(5);
+    expect(st.progress.islands.otthon.words.hal.met).toBe(true);
+    expect(st.progress.islands.allatok.unlocked).toBe(true);
+    expect(st.recentlyUnlocked).toBe("allatok");
+    await expectAudioContains(page, "voice:word:hal:normal");
+
+    // Reaching 5 ends the round with the gold island-unlock celebration panel.
+    await waitScene(page, "Island", 25_000);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
     st = await getState(page);
-    expect(st.scene.roundDone).toBe("varazsszo");
-    expect(st.scene.metCount).toBe(8);
-    expect(st.scene.islandComplete).toBe(true);
-    expect(st.scene.freshWords).toContain("nap");
-    expect(st.progress.islands.otthon.words.nap.met).toBe(true);
+    expect(st.scene).toMatchObject({
+      roundDone: "island-game",
+      roundMilestone: true,
+      points: 5,
+      targetPoints: 5,
+      metCount: 5,
+      islandComplete: true,
+      panelVisible: true,
+    });
+    expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["round-continue", "round-map", "round-continue"]));
+    expect(st.hotspots.some((h: any) => h.id === "round-continue")).toBe(true);
+    expect(st.progress.stats.roundsCompleted).toBe(1);
     await expectAudioContains(page, "voice:ui:praise_6");
     await expectAudioContains(page, "sfx:ui_island");
     await page.waitForTimeout(450);
-    await snap(page, "40-island-complete-panel");
+    await snap(page, "40-island-5points-milestone-panel");
 
-    // ▶ must NOT restart Varázsszó (no loop): it opens the awakened island hub.
+    // ▶ on the milestone panel returns to the awakened island hub (no endless loop).
     await tapHotspot(page, "round-continue");
-    await page.waitForFunction(
-      () => {
-        const s = (window as any).__szovarazs.getState();
-        return s.activeScene === "Island" && s.scene.roundDone === null && s.scene.panelVisible === false;
-      },
-      null,
-      { timeout: 6000 },
-    );
+    await page.waitForFunction(() => {
+      const state = (window as any).__szovarazs.getState();
+      return state.activeScene === "Island" && state.scene.roundDone === null && state.scene.panelVisible === false;
+    }, null, { timeout: 6000 });
     st = await getState(page);
-    expect(st.scene.islandId).toBe("otthon");
-    expect(st.scene.islandComplete).toBe(true);
-    expect(st.scene.metCount).toBe(8);
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(8);
-    expect(st.hotspots.find((h: any) => h.id === "activity:varazsszo").meta.available).toBe(true);
-    await page.waitForTimeout(450);
-    await snap(page, "41-island-all-awake");
+    expect(st.scene).toMatchObject({ islandId: "otthon", points: 5, metCount: 5, islandComplete: true });
+    expect(st.hotspots.find((h: any) => h.id === "activity:island-game").meta).toMatchObject({ available: true, points: 5, targetPoints: 5 });
+    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(5);
+    await page.waitForTimeout(400);
+    await snap(page, "41-island-hub-5points-5words");
 
-    // Recognition activities are still available for playful review on the hub;
-    // when their round ends on a complete island, ▶ likewise returns to the hub.
-    await enterActivity(page, "melyik-szo", "MelyikSzo");
+    // Pressing the single main game button at 5/5 starts a 3-challenge practice round.
+    await enterIslandGame(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({
+      practiceRound: true,
+      roundStartPoints: 5,
+      points: 5,
+      roundLength: 3,
+      roundIds: ["kefe", "fog", "nap"],
+    });
+    expect(st.scene.roundModes).toHaveLength(3);
+    for (const m of st.scene.roundModes) expect(["trace", "order"]).toContain(m);
+
     for (let i = 0; i < 3; i += 1) {
-      await page.waitForFunction(
-        (idx) => {
-          const s = (window as any).__szovarazs.getState();
-          return s.activeScene === "MelyikSzo" && s.scene.index === idx && s.scene.phase === "answering";
-        },
-        i,
-        { timeout: 12_000 },
-      );
+      await page.waitForFunction((idx) => {
+        const s = (window as any).__szovarazs.getState().scene;
+        return s.index === idx && !s.completed;
+      }, i, { timeout: 10_000 });
       st = await getState(page);
-      await tapHotspot(page, `choice:${st.scene.targetId}`);
-      await page.waitForFunction(() => {
-        const s = (window as any).__szovarazs.getState();
-        return s.activeScene !== "MelyikSzo" || s.scene.phase === "correct";
-      }, null, { timeout: 5000 });
+      if (st.scene.mode === "trace") await traceWord(page);
+      else await dragCurrentOrderWord(page);
+      await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+      st = await getState(page);
+      expect(st.scene.points).toBe(5); // practice never changes the 5/5 meter
+      expect(st.scene.completed).toBe(true);
       if (i < 2) {
+        await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
         await tapHotspot(page, "next-arrow");
       }
     }
-    // The auto-advance/next-arrow of question 3 finishes the round.
-    await page.waitForFunction(
-      () => {
-        const s = (window as any).__szovarazs.getState();
-        return s.activeScene === "Island";
-      },
-      null,
-      { timeout: 12_000 },
-    );
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 6000 });
-    st = await getState(page);
-    expect(st.scene.roundDone).toBe("melyik-szo");
-    expect(st.scene.islandComplete).toBe(true);
-    await tapHotspot(page, "round-continue");
-    await page.waitForFunction(
-      () => {
-        const s = (window as any).__szovarazs.getState();
-        return s.activeScene === "Island" && s.scene.roundDone === null && s.scene.panelVisible === false;
-      },
-      null,
-      { timeout: 6000 },
-    );
-    st = await getState(page);
-    expect(st.activeScene).toBe("Island");
-    expect(st.scene.metCount).toBe(8);
-    // Review stats were recorded, island hub is intact.
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(8);
 
+    // Practice round at 5/5 ends with the regular round panel (not milestone gold);
+    // ▶ on a completed 5/5 island returns to the hub instead of looping.
+    await waitScene(page, "Island", 25_000);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
+    st = await getState(page);
+    expect(st.scene).toMatchObject({
+      roundDone: "island-game",
+      roundMilestone: false,
+      points: 5,
+      metCount: 8,
+      islandComplete: true,
+    });
+    await expectAudioContains(page, "voice:ui:round_done");
+    expect(st.progress.stats.roundsCompleted).toBe(2);
+    await page.waitForTimeout(350);
+    await snap(page, "42-island-practice-round-panel");
+    await tapHotspot(page, "round-continue");
+    await page.waitForFunction(() => {
+      const state = (window as any).__szovarazs.getState();
+      return state.activeScene === "Island" && state.scene.roundDone === null && state.scene.panelVisible === false;
+    }, null, { timeout: 6000 });
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ points: 5, metCount: 8, islandComplete: true });
+    expect(st.hotspots.some((h: any) => h.id === "object:nap")).toBe(true);
+    await page.waitForTimeout(400);
+    await snap(page, "43-island-10of10-complete");
     expect(errors).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ const {
   OUT, SW, SKIN, SKIN_2, svg, circ, ell, rrect, pth, ln, dot, ovalFill, flip, star4, star5,
   eyes, eyesAt, bigEye, openSmile, cheeks, freckles, flower, grassTufts, butterfly,
   backgroundSvg, mapBackgroundSvg, titleBackgroundSvg, podLayers, mascotLayers, patchSvg, starFx,
-  iconSvg, islandIconSvg, appIconSvg,
+  iconSvg, islandIconSvg, appIconSvg, dressObjectLayerSvg,
 } = A;
 
 // Every recipe calls bag() once; capture it so the recipe only has to return
@@ -1248,7 +1248,7 @@ for (const word of WORDS) {
     const content = layerSvgs[layer];
     if (typeof content === "string" && content.length > 0) {
       layers[layer] = true;
-      writeSvg(`objects/${word.id}/${layer}.svg`, content);
+      writeSvg(`objects/${word.id}/${layer}.svg`, dressObjectLayerSvg(content, layer));
     }
   }
   if (!layers.body || !layers.eyes || !layers.mouth) {
@@ -1288,7 +1288,7 @@ writeSvg("backgrounds/title.svg", titleBackgroundSvg());
 source.backgrounds.push("map", "title");
 
 // Icons
-for (const icon of ["varazsszo", "melyik", "kincskereso", "album", "speaker", "back_map", "play_again", "home", "adult", "install", "locked_island", "refresh"]) {
+for (const icon of ["varazsszo", "island_game", "melyik", "kincskereso", "album", "speaker", "back_map", "play_again", "home", "adult", "install", "locked_island", "refresh"]) {
   writeSvg(`ui/${icon}.svg`, iconSvg(icon));
   source.icons.push(icon);
 }

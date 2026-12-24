@@ -114,12 +114,8 @@ export function islandIndex(id: IslandId): number {
   return ISLAND_BY_ID[id].index;
 }
 
-/** A neighbouring island unlocks after this many words are summoned on it. */
-export const UNLOCK_WORDS_NEEDED = 5;
-
-/** Minimum met words before each recognition activity becomes available. */
-export const MELYIK_MIN_MET = 2;
-export const KINCSKERESO_MIN_MET = 3;
+/** Points needed on an island to complete it and unlock the next island. */
+export const ISLAND_POINTS_NEEDED = 5;
 
 /** Word count per island. */
 export const WORDS_PER_ISLAND = 8;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ISLANDS, WORDS_PER_ISLAND, UNLOCK_WORDS_NEEDED } from "../src/data/islands.ts";
+import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../src/data/islands.ts";
 import { ALL_GRAPHEMES, ISLAND_WORDS, WORD_BY_ID, WORDS, isMinimalPair } from "../src/data/words.ts";
 import { PHONEME_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
 import { isVowel, tokenize } from "../src/logic/tokenizer.ts";
@@ -141,6 +141,8 @@ describe("48-word curriculum data", () => {
   });
 
   it("has one recording clip for every word, phoneme and UI line", () => {
+    expect(ISLAND_POINTS_NEEDED).toBe(5);
+    expect(ISLANDS.every((i) => i.spots.length === WORDS_PER_ISLAND)).toBe(true);
     expect(PHONEME_CLIPS).toHaveLength(35);
     expect(PHONEME_CLIPS.map((c) => c.grapheme).sort()).toEqual([...ALL_GRAPHEMES].sort());
     for (const word of WORDS) {

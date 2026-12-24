@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
-import { ISLANDS, WORDS_PER_ISLAND, type IslandDef } from "../../data/islands.ts";
-import { metCount } from "../../logic/progress.ts";
+import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND, type IslandDef } from "../../data/islands.ts";
+import { islandPoints, isIslandUnlocked, metCount } from "../../logic/progress.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars } from "../fx.ts";
 import { addIconButton, drawDots, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
@@ -27,18 +27,17 @@ export class MapScene extends Phaser.Scene {
     gameState.recentlyUnlocked = null;
     this.celebrating = false;
 
-    // Suggested island: first unlocked island that still has sleeping words.
+    // Suggested island: first unlocked island that has not yet reached its 5 points.
     let suggestedId: string | null = null;
     for (const island of ISLANDS) {
-      const met = metCount(state, island.id);
-      const unlocked = state.settings.unlockAll || island.index === 0 || metCount(state, ISLANDS[island.index - 1]!.id) >= 5;
-      if (unlocked && met < WORDS_PER_ISLAND) {
+      const unlocked = isIslandUnlocked(state, island.id);
+      if (unlocked && islandPoints(state, island.id) < ISLAND_POINTS_NEEDED) {
         suggestedId = island.id;
         break;
       }
     }
     if (!suggestedId) {
-      suggestedId = ISLANDS.find((i) => metCount(state, i.id) < WORDS_PER_ISLAND)?.id ?? null;
+      suggestedId = ISLANDS.find((i) => islandPoints(state, i.id) < ISLAND_POINTS_NEEDED)?.id ?? null;
     }
 
     for (const island of ISLANDS) this.createIslandButton(island, suggestedId);
@@ -104,7 +103,8 @@ export class MapScene extends Phaser.Scene {
   private createIslandButton(island: IslandDef, suggestedId: string | null): void {
     const state = gameState.progress;
     const met = metCount(state, island.id);
-    const unlocked = state.settings.unlockAll || island.index === 0 || metCount(state, ISLANDS[island.index - 1]!.id) >= 5;
+    const points = islandPoints(state, island.id);
+    const unlocked = isIslandUnlocked(state, island.id);
     const color = Phaser.Display.Color.HexStringToColor(island.color).color;
     const { x, y } = island.mapPos;
 
@@ -139,10 +139,10 @@ export class MapScene extends Phaser.Scene {
       this.tweens.add({ targets: [z1, z2], y: "-=10", alpha: 0.35, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     }
 
-    // 8-dot progress row
+    // 5-point unlock progress row
     const dots = this.add.graphics();
     const dotRow = this.add.container(0, 122);
-    drawDots(dots, { total: WORDS_PER_ISLAND, filled: met, color, radius: 8, gap: 22, stroke: 0x3d2c20 });
+    drawDots(dots, { total: ISLAND_POINTS_NEEDED, filled: points, color, radius: 8, gap: 26, stroke: 0x3d2c20 });
     dotRow.add(dots);
     c.add(dotRow);
 
@@ -161,6 +161,6 @@ export class MapScene extends Phaser.Scene {
       }
     });
 
-    hotspot(this, { id: `island:${island.id}`, x, y, r: 108, meta: { unlocked, met } });
+    hotspot(this, { id: `island:${island.id}`, x, y, r: 108, meta: { unlocked, met, points } });
   }
 }

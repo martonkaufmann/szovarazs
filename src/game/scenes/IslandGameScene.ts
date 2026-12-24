@@ -1,17 +1,19 @@
 import Phaser from "phaser";
-import { gameState } from "../GameContext.ts";
-import { ISLAND_BY_ID, type IslandId } from "../../data/islands.ts";
+import { gameState, type Hotspot } from "../GameContext.ts";
+import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
 import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey, wordSlowKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
-import { buildVarazsszoRound, wordProgress } from "../../logic/progress.ts";
+import { islandGoal, islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
+import { buildIslandGameRound, makeScrambledTiles, ROUND_MAX_CHALLENGES, type GameChallenge } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
+import { LayeredActor } from "../actors/LayeredActor.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
 import { TIMING } from "../timing.ts";
 import { addIconButton, hotspot, showWordBadge, txt } from "../ui.ts";
-import { buildActivityBackdrop, drawRoundDots } from "./ActivityShared.ts";
+import { buildActivityBackdrop } from "./ActivityShared.ts";
 
 /**
  * Glyph coordinates live in a 360×360 data stage, displayed larger on screen.
@@ -31,6 +33,15 @@ const WORD_Y = 660;
 const SLOT_H = 58;
 const SLOT_RADIUS = 18;
 const INK = 0x4a3728;
+
+// ── Letter ordering layout (logical 1280×720 coordinates) ────────────────
+const ORDER_ICON = { x: 640, y: 132, scale: 0.52 };
+const ORDER_TRAY = { x: 640, y: 326, w: 920, h: 174 };
+const ORDER_SLOTS = { x: 640, y: 542, w: 920, h: 178 };
+const ORDER_TILE_H = 116;
+const ORDER_TILE_GAP = 22;
+const ORDER_SLOT_GAP = 22;
+const ORDER_DRAG_MARGIN = 14;
 /** End-zone completion grace: min(tolerance, this fraction of the stroke length). */
 const STROKE_END_GRACE_FRACTION = 0.25;
 /** Pointer-move events are interpolated in steps of this many logical px. */
@@ -51,27 +62,52 @@ interface WordSlot {
   label: Phaser.GameObjects.Text;
 }
 
-/**
- * Varázsszó — finger tracing edition.
- *
- * Each letter of the target word appears BIG in uppercase on a tracing stage.
- * Each stroke has a strict rule: the touch must begin at the pulsing star (the
- * stroke start, or the resumable frontier after a lift), then follow the
- * highlighted stroke forward in the shown direction. Touching elsewhere,
- * dragging backwards, or wandering off the stroke does nothing. Finished
- * strokes turn to ink, and ONLY once the whole letter is traced is its pure
- * phoneme played. The lowercase letter then pops into the word strip below.
- * After all letters are traced, the word joins into syllables, speaks its
- * stretched + normal blend, and the living object appears above the last letter.
- */
-export class VarazsszoScene extends Phaser.Scene {
+interface OrderTileVisual {
+  id: string;
+  value: string;
+  container: Phaser.GameObjects.Container;
+  bg: Phaser.GameObjects.Graphics;
+  label: Phaser.GameObjects.Text;
+  w: number;
+  h: number;
+  state: "tray" | "dragging" | "returning" | "placed";
+  x: number;
+  y: number;
+}
+
+interface OrderSlotVisual {
+  index: number;
+  grapheme: string;
+  w: number;
+  x: number;
+  container: Phaser.GameObjects.Container;
+  bg: Phaser.GameObjects.Graphics;
+  label: Phaser.GameObjects.Text;
+  filled: boolean;
+}
+
+function tileWidth(g: string): number {
+  return g.length >= 3 ? 164 : g.length === 2 ? 132 : 104;
+}
+function tileFontSize(g: string): number {
+  return g.length >= 3 ? 44 : g.length === 2 ? 54 : 64;
+}
+
+/** The unified island game: randomly chosen letter-tracing or letter-ordering word challenges. */
+export class IslandGameScene extends Phaser.Scene {
   private islandId: IslandId = "otthon";
-  private round: WordDef[] = [];
+  private challenges: GameChallenge[] = [];
   private index = 0;
+  private currentChallenge!: GameChallenge;
   private currentWord!: WordDef;
   private wordWasMetAtStart = false;
-  private roundRecorded = new Set<number>();
+  private challengeAwarded = false;
   private freshWords: string[] = [];
+  private roundStartPoints = 0;
+  private points = 0;
+  private roundLength = ROUND_MAX_CHALLENGES;
+  private mode: MiniGameMode = "trace";
+  private hotspotIds: string[] = [];
 
   private letterIndex = 0;
   private letterLocked = false;
@@ -117,7 +153,21 @@ export class VarazsszoScene extends Phaser.Scene {
 
   private layer!: Phaser.GameObjects.Container;
   private mascot!: Mascot;
-  private dotsG!: Phaser.GameObjects.Graphics;
+  private pipsG!: Phaser.GameObjects.Graphics;
+
+  // Ordering-challenge state
+  private orderTiles: OrderTileVisual[] = [];
+  private trayOrder: string[] = [];
+  private orderSlots: OrderSlotVisual[] = [];
+  private orderIcon: LayeredActor | null = null;
+  private orderIconTap: Phaser.GameObjects.Zone | null = null;
+  private orderLocked = false;
+  private orderDragging: { tile: OrderTileVisual; pointerId: number; grabDX: number; grabDY: number } | null = null;
+  private orderHintTweens: Phaser.Tweens.Tween[] = [];
+  private orderHintObjects: Phaser.GameObjects.GameObject[] = [];
+  private orderHintG: Phaser.GameObjects.Graphics | null = null;
+  private orderHintGhost: Phaser.GameObjects.Container | null = null;
+  private orderWrongTries = 0;
 
   private hintTimer: Phaser.Time.TimerEvent | null = null;
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
@@ -125,7 +175,7 @@ export class VarazsszoScene extends Phaser.Scene {
   private hintEpoch = 0;
 
   constructor() {
-    super({ key: "Varazsszo" });
+    super({ key: "IslandGame" });
   }
 
   init(data: { islandId?: IslandId }): void {
@@ -134,25 +184,30 @@ export class VarazsszoScene extends Phaser.Scene {
 
   create(): void {
     const island = ISLAND_BY_ID[this.islandId];
-    gameState.sceneContext = { key: "Varazsszo", data: { islandId: this.islandId } };
+    gameState.sceneContext = { key: "IslandGame", data: { islandId: this.islandId } };
     gameState.audio.setMusic(this.islandId);
 
-    this.round = buildVarazsszoRound(gameState.progress, this.islandId, {
-      count: 3,
+    const plan = buildIslandGameRound(gameState.progress, this.islandId, {
       rng: createRng((Date.now() ^ 0x9e3779b9) >>> 0),
     });
-    if (this.round.length === 0) this.round = [ISLAND_WORDS[this.islandId][0]!];
+    this.challenges = plan.challenges;
+    if (this.challenges.length === 0) {
+      const word = ISLAND_WORDS[this.islandId][0]!;
+      this.challenges = [{ word, mode: "order", pointEarning: false }];
+    }
+    this.roundLength = this.challenges.length;
+    this.roundStartPoints = plan.startPoints;
+    this.points = plan.startPoints;
     this.index = 0;
-    this.roundRecorded = new Set();
     this.freshWords = [];
+    this.hotspotIds = [];
 
     buildActivityBackdrop(this, island, () => this.exitToIsland());
-    this.dotsG = this.add.graphics().setDepth(32);
+    this.pipsG = this.add.graphics().setDepth(32);
 
-    // Warm phoneme + word clips for snappy feedback.
     gameState.audio.preload([
       ...PHONEME_CLIPS.map((c) => c.key),
-      ...this.round.flatMap((w) => [wordSlowKey(w.id), wordNormalKey(w.id), wordPhraseKey(w.id)]),
+      ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
 
     this.mascot = new Mascot(this, 162, 128, 0.38, { stationary: true });
@@ -169,35 +224,73 @@ export class VarazsszoScene extends Phaser.Scene {
       this.runToken += 1;
       this.clearTimers();
       this.stopTraceTweens();
+      this.stopOrderHintVisuals();
       gameState.audio.stopPhonemes(20);
       gameState.audio.stopVoice(20);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
       this.input.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
       this.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
       this.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp, this);
-      gameState.clearHotspots("Varazsszo");
+      gameState.clearHotspots("IslandGame");
     });
 
-    this.setupWord(0);
-    this.time.delayedCall(320, () => {
-      if (this.scene.isActive()) void gameState.audio.playVoice("ui:intro_varazsszo");
-    });
+    this.setupChallenge(0);
+  }
+
+  private addHotspot(item: Hotspot): void {
+    hotspot(this, item);
+    this.hotspotIds.push(item.id);
+  }
+
+  private clearChallengeHotspots(): void {
+    for (const id of this.hotspotIds) gameState.removeHotspot(id);
+    this.hotspotIds = [];
+    for (const id of ["next-arrow", "object-hatched", "trace-stage", "order-icon", "order-tray"]) {
+      gameState.removeHotspot(id);
+    }
+  }
+
+  private drawPointPips(): void {
+    const g = this.pipsG;
+    if (!g) return;
+    const island = ISLAND_BY_ID[this.islandId];
+    const color = Phaser.Display.Color.HexStringToColor(island.color).color;
+    g.clear();
+    const cx = 1112;
+    const cy = 62;
+    const gap = 30;
+    const start = cx - ((ISLAND_POINTS_NEEDED - 1) * gap) / 2;
+    for (let i = 0; i < ISLAND_POINTS_NEEDED; i += 1) {
+      const x = start + i * gap;
+      if (i < this.points) {
+        g.fillStyle(color, 1);
+        g.fillCircle(x, cy, 11);
+        g.lineStyle(3, 0xffffff, 0.95);
+        g.strokeCircle(x, cy, 11);
+      } else {
+        g.fillStyle(0xffffff, 0.78);
+        g.fillCircle(x, cy, 11);
+        g.lineStyle(3, 0x8a7462, 0.5);
+        g.strokeCircle(x, cy, 11);
+      }
+    }
   }
 
   private wait(ms: number): Promise<void> {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
-  // ── Word setup ───────────────────────────────────────────────────────────
-  private setupWord(index: number): void {
+  // ── Challenge setup (trace or order) ────────────────────────────────────
+  private setupChallenge(index: number): void {
     const token = ++this.runToken;
     this.hintEpoch += 1;
     this.clearTimers();
     this.stopTraceTweens();
+    this.stopOrderHintVisuals();
     gameState.audio.stopVoice(25);
     gameState.audio.stopPhonemes(25);
 
-    this.clearWordHotspots();
+    this.clearChallengeHotspots();
     if (this.nextArrow) {
       this.tweens.killTweensOf(this.nextArrow);
       this.nextArrow.destroy(true);
@@ -207,11 +300,17 @@ export class VarazsszoScene extends Phaser.Scene {
     this.layer = this.add.container(0, 0);
 
     this.index = index;
-    const word = this.round[index]!;
+    const challenge = this.challenges[index]!;
+    this.currentChallenge = challenge;
+    const word = challenge.word;
     this.currentWord = word;
+    this.mode = challenge.mode;
     this.wordWasMetAtStart = wordProgress(gameState.progress, word.id).met;
+    this.challengeAwarded = false;
+    this.points = islandPoints(gameState.progress, this.islandId);
     this.completed = false;
     this.letterLocked = false;
+    this.orderLocked = false;
     this.letterIndex = 0;
     this.wordHadHint = false;
     this.hintsShown = 0;
@@ -222,17 +321,38 @@ export class VarazsszoScene extends Phaser.Scene {
     this.starPos = null;
     this.traceLayer = null;
     this.glyph = null;
+    this.glyphKey = "";
     this.strokeIndex = 0;
     this.strokePoints = [];
     this.strokeCum = [];
     this.covered = [];
     this.strokeCoverage = 0;
+    this.lastCoverageDecile = -1;
     this.slots = [];
 
-    const island = ISLAND_BY_ID[this.islandId];
+    // Reset per-challenge ordering state.
+    this.orderTiles = [];
+    this.trayOrder = [];
+    this.orderSlots = [];
+    this.orderIcon = null;
+    this.orderIconTap = null;
+    this.orderDragging = null;
+    this.orderHintG = null;
+    this.orderHintGhost = null;
+    this.orderWrongTries = 0;
+
+    this.drawPointPips();
+
+    if (this.mode === "trace") this.setupTraceChallenge(token, word);
+    else this.setupOrderChallenge(token, word);
+
+    this.syncSnapshot();
+    this.scheduleHint(token);
+  }
+
+  private setupTraceChallenge(token: number, word: WordDef): void {
     const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
-    const islandColor = Phaser.Display.Color.HexStringToColor(island.color).color;
-    drawRoundDots(this.dotsG, DOTS_POS.x, DOTS_POS.y, this.round.length, index, islandColor);
+    void wordColor;
 
     // Stage card — big, open top area for the word object reveal above it.
     const card = this.add.graphics();
@@ -266,7 +386,7 @@ export class VarazsszoScene extends Phaser.Scene {
       x += w + gap;
     });
 
-    hotspot(this, {
+    this.addHotspot({
       id: "trace-stage",
       x: STAGE.x,
       y: STAGE.y,
@@ -283,10 +403,7 @@ export class VarazsszoScene extends Phaser.Scene {
       },
     });
 
-    void wordColor;
     this.setupLetter(token, 0);
-    this.syncSnapshot();
-    this.scheduleHint(token);
   }
 
   private drawSlot(slot: WordSlot): void {
@@ -324,11 +441,578 @@ export class VarazsszoScene extends Phaser.Scene {
     this.syncSnapshot();
   }
 
-  private clearWordHotspots(): void {
-    for (const id of ["next-arrow", "object-hatched", "trace-stage"]) gameState.removeHotspot(id);
+  // ── Letter-ordering challenge ───────────────────────────────────────────
+  private setupOrderChallenge(token: number, word: WordDef): void {
+    const layer = this.layer;
+    const island = ISLAND_BY_ID[this.islandId];
+    const islandColor = Phaser.Display.Color.HexStringToColor(island.color).color;
+    const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
+
+    // Static object illustration from the start (no bobbing, no printed word label).
+    const iconMeta = gameState.art?.objects[word.id];
+    if (!iconMeta) throw new Error(`Missing art metadata for ${word.id}`);
+    const icon = new LayeredActor(this, ORDER_ICON.x, ORDER_ICON.y, `obj:${word.id}`, iconMeta, ORDER_ICON.scale);
+    this.orderIcon = icon;
+    layer.add(icon);
+    const tapZone = this.add.zone(ORDER_ICON.x, ORDER_ICON.y, 200, 200).setInteractive({ useHandCursor: true });
+    tapZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.onOrderIconTap(token));
+    layer.add(tapZone);
+    this.orderIconTap = tapZone;
+
+    // Two clearly separated fields: top tray, bottom target slots.
+    const panels = this.add.graphics();
+    const drawPanel = (cx: number, cy: number, w: number, h: number, stroke: number) => {
+      panels.fillStyle(0x4a3728, 0.1);
+      panels.fillRoundedRect(cx - w / 2 + 3, cy - h / 2 + 6, w, h, 32);
+      panels.fillStyle(0xfffdf8, 0.94);
+      panels.fillRoundedRect(cx - w / 2, cy - h / 2, w, h, 32);
+      panels.lineStyle(5, stroke, 1);
+      panels.strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, 32);
+      panels.lineStyle(3, 0xffffff, 0.65);
+      panels.lineBetween(cx - w / 2 + 30, cy - h / 2 + 12, cx + w / 2 - 30, cy - h / 2 + 12);
+    };
+    drawPanel(ORDER_TRAY.x, ORDER_TRAY.y, ORDER_TRAY.w, ORDER_TRAY.h, 0xf0d9bf);
+    drawPanel(ORDER_SLOTS.x, ORDER_SLOTS.y, ORDER_SLOTS.w, ORDER_SLOTS.h, 0xe6d2bc);
+    layer.add(panels);
+
+    // Slots (left-to-right spelling).
+    this.orderSlots = [];
+    word.graphemes.forEach((grapheme, i) => {
+      const w = tileWidth(grapheme);
+      const container = this.add.container(0, ORDER_SLOTS.y);
+      const bg = this.add.graphics();
+      const label = txt(this, 0, -2, grapheme, tileFontSize(grapheme), "#3D2C20");
+      label.setAlpha(0);
+      container.add([bg, label]);
+      layer.add(container);
+      this.orderSlots.push({ index: i, grapheme, w, x: 0, container, bg, label, filled: false });
+    });
+    this.layoutOrderSlots(false);
+
+    // Scrambled top tiles, guaranteed not already spelled correctly by values.
+    const rng = createRng((Date.now() ^ (0x7f4a7c15 + (this.index + 1) * 2654435761)) >>> 0);
+    const scrambled = makeScrambledTiles(word.graphemes, rng);
+    this.orderTiles = scrambled.map((t) => {
+      const w = tileWidth(t.value);
+      const h = ORDER_TILE_H;
+      const container = this.add.container(0, ORDER_TRAY.y);
+      const bg = this.add.graphics();
+      const label = txt(this, 0, -2, t.value, tileFontSize(t.value), "#3D2C20");
+      container.add([bg, label]);
+      container.setSize(w, h);
+      layer.add(container);
+      const tile: OrderTileVisual = {
+        id: t.id,
+        value: t.value,
+        container,
+        bg,
+        label,
+        w,
+        h,
+        state: "tray",
+        x: 0,
+        y: ORDER_TRAY.y,
+      };
+      this.drawOrderTile(tile, false);
+      return tile;
+    });
+    this.trayOrder = this.orderTiles.map((t) => t.id);
+    this.reflowOrderTray(false);
+
+    // Hotspots for tests + accessibility-like hit references.
+    this.addHotspot({ id: "order-icon", x: ORDER_ICON.x, y: ORDER_ICON.y, r: 96, meta: { wordId: word.id } });
+    this.addHotspot({
+      id: "order-tray",
+      x: ORDER_TRAY.x,
+      y: ORDER_TRAY.y,
+      r: 330,
+      meta: { x: ORDER_TRAY.x, y: ORDER_TRAY.y, w: ORDER_TRAY.w, h: ORDER_TRAY.h },
+    });
+    for (const tile of this.orderTiles) {
+      this.addHotspot({
+        id: `order-tile:${tile.id}`,
+        x: tile.x,
+        y: tile.y,
+        r: Math.max(tile.w, tile.h) / 2 + 8,
+        meta: { id: tile.id, value: tile.value },
+      });
+    }
+    for (const slot of this.orderSlots) {
+      this.addHotspot({
+        id: `order-slot:${slot.index}`,
+        x: slot.x,
+        y: ORDER_SLOTS.y,
+        r: slot.w / 2 + 10,
+        meta: { index: slot.index, grapheme: slot.grapheme, filled: false },
+      });
+    }
+
+    this.redrawOrderSlots();
+    void islandColor;
+    void wordColor;
+    void token;
   }
 
-  // ── Letter & stroke setup ────────────────────────────────────────────────
+  private getOrderTile(id: string): OrderTileVisual | null {
+    return this.orderTiles.find((t) => t.id === id) ?? null;
+  }
+
+  private layoutOrderSlots(animate: boolean): void {
+    if (this.orderSlots.length === 0) return;
+    const total = this.orderSlots.reduce((n, s) => n + s.w, 0) + ORDER_SLOT_GAP * (this.orderSlots.length - 1);
+    let x = ORDER_SLOTS.x - total / 2;
+    for (const slot of this.orderSlots) {
+      const targetX = x + slot.w / 2;
+      slot.x = targetX;
+      if (animate) {
+        this.tweens.add({ targets: slot.container, x: targetX, y: ORDER_SLOTS.y, duration: 230, ease: "Back.Out" });
+      } else {
+        slot.container.setPosition(targetX, ORDER_SLOTS.y);
+      }
+      gameState.updateHotspot(`order-slot:${slot.index}`, { x: targetX, y: ORDER_SLOTS.y });
+      x += slot.w + ORDER_SLOT_GAP;
+    }
+  }
+
+  private hugOrderSlots(token: number): number {
+    const word = this.currentWord;
+    const sylGroups: number[][] = [];
+    let cursor = 0;
+    for (const group of word.syllableGraphemes) {
+      sylGroups.push(Array.from({ length: group.length }, (_, k) => cursor + k));
+      cursor += group.length;
+    }
+    const insideGap = 2;
+    const betweenGap = 16;
+    let total = 0;
+    sylGroups.forEach((grp, si) => {
+      grp.forEach((slotIdx, k) => {
+        total += this.orderSlots[slotIdx]!.w;
+        if (k < grp.length - 1) total += insideGap;
+      });
+      if (si < sylGroups.length - 1) total += betweenGap;
+    });
+    let x = ORDER_SLOTS.x - total / 2;
+    const targets: Array<{ slot: OrderSlotVisual; x: number }> = [];
+    sylGroups.forEach((grp, si) => {
+      grp.forEach((slotIdx, k) => {
+        const slot = this.orderSlots[slotIdx]!;
+        targets.push({ slot, x: x + slot.w / 2 });
+        x += slot.w + (k < grp.length - 1 ? insideGap : si < sylGroups.length - 1 ? betweenGap : 0);
+      });
+    });
+    sylGroups.forEach((grp, si) => {
+      this.time.delayedCall(si * 170, () => {
+        if (!this.scene.isActive() || token !== this.runToken) return;
+        gameState.audio.playMarimbaNote(si);
+        for (const slotIdx of grp) {
+          const t = targets.find((q) => q.slot.index === slotIdx)!;
+          this.tweens.add({ targets: t.slot.container, x: t.x, y: ORDER_SLOTS.y - 8, duration: 230, ease: "Back.Out" });
+          t.slot.x = t.x;
+          gameState.updateHotspot(`order-slot:${slotIdx}`, { x: t.x, y: ORDER_SLOTS.y - 8 });
+        }
+      });
+    });
+    return sylGroups.length * 170 + 360;
+  }
+
+  private drawOrderSlot(slot: OrderSlotVisual): void {
+    const g = slot.bg;
+    const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
+    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+    const w = slot.w;
+    const h = ORDER_TILE_H;
+    const active = slot.index === this.filledCount && !this.completed && !this.orderLocked;
+    g.clear();
+    if (slot.filled) {
+      g.fillStyle(0x4a3728, 0.12);
+      g.fillRoundedRect(-w / 2 + 2, -h / 2 + 5, w, h, 24);
+      g.fillStyle(0xfffdf8, 1);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+      g.lineStyle(5, wordColor, 1);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+    } else {
+      g.fillStyle(0xffffff, active ? 0.85 : 0.42);
+      g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+      g.lineStyle(active ? 6 : 4, active ? islandColor : 0xdfceb9, active ? 1 : 0.95);
+      g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+      g.fillStyle(active ? islandColor : 0xdfceb9, active ? 0.25 : 0.9);
+      g.fillCircle(0, 0, active ? 12 : 5);
+      if (active) {
+        g.lineStyle(3, islandColor, 0.4);
+        g.strokeCircle(0, 0, 23);
+      }
+    }
+  }
+
+  private redrawOrderSlots(): void {
+    for (const slot of this.orderSlots) {
+      this.tweens.killTweensOf(slot.container);
+      slot.container.setScale(1);
+      this.drawOrderSlot(slot);
+      if (slot.filled) slot.label.setAlpha(1).setScale(1);
+      else slot.label.setAlpha(0).setScale(1);
+      const active = slot.index === this.filledCount && !this.completed && !this.orderLocked;
+      if (active) {
+        this.tweens.add({
+          targets: slot.container,
+          scaleX: 1.035,
+          scaleY: 1.035,
+          duration: 520,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.InOut",
+        });
+      }
+    }
+  }
+
+  private drawOrderTile(tile: OrderTileVisual, lifted: boolean): void {
+    const g = tile.bg;
+    const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
+    const w = tile.w;
+    const h = tile.h;
+    g.clear();
+    g.fillStyle(0x4a3728, lifted ? 0.22 : 0.12);
+    g.fillRoundedRect(-w / 2 + 2, -h / 2 + (lifted ? 8 : 5), w, h, 24);
+    g.fillStyle(0xfffdf8, 1);
+    g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+    g.lineStyle(lifted ? 6 : 5, lifted ? wordColor : 0xdfceb9, 1);
+    g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+    g.lineStyle(3, 0xffffff, 0.7);
+    g.lineBetween(-w / 2 + 18, -h / 2 + 14, w / 2 - 18, -h / 2 + 14);
+  }
+
+  private orderTrayTargets(): Map<string, { x: number; y: number }> {
+    const tiles = this.trayOrder.map((id) => this.getOrderTile(id)).filter((t): t is OrderTileVisual => t !== null);
+    const total = tiles.reduce((n, t) => n + t.w, 0) + ORDER_TILE_GAP * Math.max(0, tiles.length - 1);
+    let x = ORDER_TRAY.x - total / 2;
+    const map = new Map<string, { x: number; y: number }>();
+    for (const tile of tiles) {
+      map.set(tile.id, { x: x + tile.w / 2, y: ORDER_TRAY.y });
+      x += tile.w + ORDER_TILE_GAP;
+    }
+    return map;
+  }
+
+  private reflowOrderTray(animate: boolean, doneTile?: OrderTileVisual, doneCb?: () => void): void {
+    const positions = this.orderTrayTargets();
+    let doneCalled = false;
+    for (const id of this.trayOrder) {
+      const tile = this.getOrderTile(id);
+      const pos = positions.get(id);
+      if (!tile || !pos) continue;
+      tile.x = pos.x;
+      tile.y = pos.y;
+      gameState.updateHotspot(`order-tile:${id}`, { x: pos.x, y: pos.y });
+      const needsMove = Math.abs(tile.container.x - pos.x) > 0.5 || Math.abs(tile.container.y - pos.y) > 0.5;
+      if (animate && needsMove) {
+        this.tweens.add({
+          targets: tile.container,
+          x: pos.x,
+          y: pos.y,
+          duration: 170,
+          ease: "Sine.Out",
+          onComplete: () => {
+            if (tile === doneTile && !doneCalled) {
+              doneCalled = true;
+              doneCb?.();
+            }
+          },
+        });
+      } else {
+        tile.container.setPosition(pos.x, pos.y);
+        if (tile === doneTile && !doneCalled) {
+          doneCalled = true;
+          doneCb?.();
+        }
+      }
+    }
+    if (doneTile && !doneCalled) {
+      doneCalled = true;
+      doneCb?.();
+    }
+  }
+
+  private removeOrderTileHotspot(id: string): void {
+    const hid = `order-tile:${id}`;
+    gameState.removeHotspot(hid);
+    this.hotspotIds = this.hotspotIds.filter((h) => h !== hid);
+  }
+
+  private orderTileAt(x: number, y: number): OrderTileVisual | null {
+    for (let i = this.trayOrder.length - 1; i >= 0; i -= 1) {
+      const tile = this.getOrderTile(this.trayOrder[i]!);
+      if (!tile) continue;
+      if (Math.abs(x - tile.x) <= tile.w / 2 + ORDER_DRAG_MARGIN && Math.abs(y - tile.y) <= tile.h / 2 + ORDER_DRAG_MARGIN) {
+        return tile;
+      }
+    }
+    return null;
+  }
+
+  private onOrderPointerDown(pointer: Phaser.Input.Pointer): void {
+    if (this.completed || this.orderLocked || this.orderDragging) return;
+    if (pointer.rightButtonDown()) return;
+    const tile = this.orderTileAt(pointer.x, pointer.y);
+    if (!tile || tile.state !== "tray") return;
+
+    if (this.hintTimer) {
+      this.clearHintTimer();
+      this.hintEpoch += 1;
+    }
+    this.stopOrderHintVisuals();
+    this.orderDragging = {
+      tile,
+      pointerId: pointer.id,
+      grabDX: pointer.x - tile.container.x,
+      grabDY: pointer.y - tile.container.y,
+    };
+    tile.state = "dragging";
+    tile.container.setScale(1.06);
+    this.drawOrderTile(tile, true);
+    this.layer.bringToTop(tile.container);
+    this.syncSnapshot();
+  }
+
+  private onOrderPointerMove(pointer: Phaser.Input.Pointer): void {
+    const drag = this.orderDragging;
+    if (!drag || pointer.id !== drag.pointerId || !pointer.isDown) return;
+    const nx = Phaser.Math.Clamp(pointer.x - drag.grabDX, 70, 1210);
+    const ny = Phaser.Math.Clamp(pointer.y - drag.grabDY, 40, 690);
+    drag.tile.container.setPosition(nx, ny);
+    drag.tile.x = nx;
+    drag.tile.y = ny;
+  }
+
+  private onOrderPointerUp(pointer: Phaser.Input.Pointer): void {
+    const drag = this.orderDragging;
+    if (!drag || pointer.id !== drag.pointerId) return;
+    this.orderDragging = null;
+    const tile = drag.tile;
+    const token = this.runToken;
+    const px = pointer.x;
+    const py = pointer.y;
+    const inSlots = Math.abs(px - ORDER_SLOTS.x) <= ORDER_SLOTS.w / 2 && Math.abs(py - ORDER_SLOTS.y) <= ORDER_SLOTS.h / 2;
+    if (!inSlots) {
+      this.orderQuietReturn(tile, token);
+      return;
+    }
+    const expected = this.currentWord.graphemes[this.filledCount];
+    if (tile.value === expected) this.orderPlaceCorrect(tile, token);
+    else this.orderWrongDrop(tile, token);
+  }
+
+  private orderPlaceCorrect(tile: OrderTileVisual, token: number): void {
+    if (token !== this.runToken) return;
+    this.orderLocked = true;
+    this.stopOrderHintVisuals();
+    this.trayOrder = this.trayOrder.filter((id) => id !== tile.id);
+    tile.state = "placed";
+    this.removeOrderTileHotspot(tile.id);
+    tile.container.destroy(true);
+
+    const slot = this.orderSlots[this.filledCount]!;
+    slot.filled = true;
+    this.filledCount = slot.index + 1;
+    gameState.updateHotspot(`order-slot:${slot.index}`, { meta: { index: slot.index, grapheme: slot.grapheme, filled: true } });
+    this.layoutOrderSlots(false);
+    this.redrawOrderSlots();
+    slot.label.setAlpha(0).setScale(0.4);
+    this.tweens.add({ targets: slot.label, alpha: 1, scaleX: 1, scaleY: 1, duration: 220, ease: "Back.Out" });
+    this.tweens.add({ targets: slot.container, scaleX: 1.13, scaleY: 1.13, duration: 120, yoyo: true, ease: "Sine.InOut" });
+    this.reflowOrderTray(true);
+
+    const isLast = this.filledCount >= this.currentWord.graphemes.length;
+    if (isLast) this.awardChallenge(token);
+    else this.syncSnapshot();
+
+    void (async () => {
+      await gameState.audio.playPhonemeFull(tile.value, { interrupt: true });
+      if (token !== this.runToken || !this.scene.isActive()) return;
+      if (isLast) {
+        await this.wait(190);
+        if (token !== this.runToken || !this.scene.isActive()) return;
+        this.completeWord(token);
+        return;
+      }
+      await this.wait(70);
+      if (token !== this.runToken || !this.scene.isActive()) return;
+      this.orderLocked = false;
+      this.redrawOrderSlots();
+      this.scheduleHint(token);
+      this.syncSnapshot();
+    })();
+  }
+
+  private orderWrongDrop(tile: OrderTileVisual, token: number): void {
+    this.orderLocked = true;
+    this.orderWrongTries += 1;
+    tile.state = "returning";
+    tile.container.setScale(1);
+    this.drawOrderTile(tile, false);
+    gameState.audio.playSfx("ui_oops", 0.42);
+    this.syncSnapshot();
+    this.tweens.add({
+      targets: tile.container,
+      angle: 7,
+      duration: 55,
+      yoyo: true,
+      repeat: 2,
+      ease: "Sine.InOut",
+      onComplete: () => {
+        if (token !== this.runToken || !this.scene.isActive()) return;
+        tile.container.setAngle(0);
+        this.reflowOrderTray(true, tile, () => {
+          if (token !== this.runToken || !this.scene.isActive()) return;
+          tile.state = "tray";
+          this.orderLocked = false;
+          this.redrawOrderSlots();
+          this.scheduleHint(token);
+          this.syncSnapshot();
+        });
+      },
+    });
+  }
+
+  private orderQuietReturn(tile: OrderTileVisual, token: number): void {
+    this.orderLocked = true;
+    tile.state = "returning";
+    tile.container.setScale(1);
+    this.drawOrderTile(tile, false);
+    this.syncSnapshot();
+    this.reflowOrderTray(true, tile, () => {
+      if (token !== this.runToken || !this.scene.isActive()) return;
+      tile.state = "tray";
+      this.orderLocked = false;
+      this.redrawOrderSlots();
+      this.scheduleHint(token);
+      this.syncSnapshot();
+    });
+  }
+
+  private onOrderIconTap(token: number): void {
+    if (token !== this.runToken || !this.scene.isActive()) return;
+    const word = this.currentWord;
+    const icon = this.orderIcon;
+    if (!icon) return;
+    if (this.completed) {
+      gameState.audio.playSfx(word.sfx, 0.8);
+      void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
+      this.tweens.add({ targets: icon, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
+      return;
+    }
+    if (this.orderLocked) return;
+    this.wordHadHint = true;
+    this.hintsShown += 1;
+    this.stopOrderHintVisuals();
+    gameState.audio.stopPhonemes(25);
+    void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
+    this.tweens.add({ targets: icon, scaleX: 1.05, scaleY: 0.95, duration: 110, yoyo: true, ease: "Sine.InOut" });
+    this.syncSnapshot();
+    this.scheduleHint(token);
+  }
+
+  private stopOrderHintVisuals(): void {
+    for (const tw of this.orderHintTweens) tw.remove();
+    this.orderHintTweens = [];
+    for (const obj of this.orderHintObjects) {
+      if (obj.active) obj.destroy();
+    }
+    this.orderHintObjects = [];
+    this.orderHintG = null;
+    this.orderHintGhost = null;
+  }
+
+  private buildOrderHintVisuals(): void {
+    this.stopOrderHintVisuals();
+    const expected = this.currentWord.graphemes[this.filledCount];
+    if (expected === undefined) return;
+    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+    const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
+    const matches = this.trayOrder
+      .map((id) => this.getOrderTile(id))
+      .filter((t): t is OrderTileVisual => t !== null && t.value === expected);
+    const slot = this.orderSlots[this.filledCount];
+    if (!slot) return;
+
+    const g = this.add.graphics();
+    this.orderHintG = g;
+    this.orderHintObjects.push(g);
+    this.layer.add(g);
+    g.lineStyle(5, islandColor, 0.95);
+    for (const tile of matches) {
+      g.strokeCircle(tile.x, tile.y, Math.max(tile.w, tile.h) * 0.62);
+    }
+    g.fillStyle(wordColor, 0.13);
+    g.fillRoundedRect(slot.x - slot.w / 2 - 7, ORDER_SLOTS.y - ORDER_TILE_H / 2 - 7, slot.w + 14, ORDER_TILE_H + 14, 28);
+    g.lineStyle(5, wordColor, 0.95);
+    g.strokeRoundedRect(slot.x - slot.w / 2 - 7, ORDER_SLOTS.y - ORDER_TILE_H / 2 - 7, slot.w + 14, ORDER_TILE_H + 14, 28);
+    this.orderHintTweens.push(
+      this.tweens.add({ targets: g, alpha: { from: 0.35, to: 1 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.InOut" }),
+    );
+
+    const first = matches[0];
+    if (first) {
+      const ghost = this.add.container(first.x, first.y);
+      const w = first.w;
+      const h = ORDER_TILE_H;
+      const bg = this.add.graphics();
+      bg.fillStyle(wordColor, 0.22);
+      bg.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
+      bg.lineStyle(4, wordColor, 0.85);
+      bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
+      const label = txt(this, 0, -2, expected, tileFontSize(expected), "#3D2C20");
+      label.setAlpha(0.75);
+      ghost.add([bg, label]);
+      ghost.setAlpha(0.85);
+      this.orderHintGhost = ghost;
+      this.orderHintObjects.push(ghost);
+      this.layer.add(ghost);
+      this.orderHintTweens.push(
+        this.tweens.add({
+          targets: ghost,
+          x: slot.x,
+          y: ORDER_SLOTS.y,
+          duration: 900,
+          delay: 180,
+          repeat: -1,
+          repeatDelay: 260,
+          ease: "Sine.InOut",
+        }),
+      );
+      this.orderHintTweens.push(
+        this.tweens.add({ targets: ghost, alpha: { from: 0.85, to: 0.45 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.InOut" }),
+      );
+    }
+  }
+
+  private pointPipPosition(index: number): { x: number; y: number } {
+    const gap = 30;
+    const start = 1112 - ((ISLAND_POINTS_NEEDED - 1) * gap) / 2;
+    return { x: start + index * gap, y: 62 };
+  }
+
+  private awardChallenge(token: number): void {
+    if (token !== this.runToken || this.challengeAwarded) return;
+    this.challengeAwarded = true;
+    const word = this.currentWord;
+    const prevPoints = this.points;
+    const after = gameState.completeChallenge(this.islandId, word.id, {
+      hinted: this.wordHadHint,
+      awardPoint: this.currentChallenge.pointEarning,
+    });
+    if (!this.wordWasMetAtStart && !this.freshWords.includes(word.id)) this.freshWords.push(word.id);
+    this.points = islandPoints(after, this.islandId);
+    this.drawPointPips();
+    if (this.points > prevPoints) {
+      const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+      const pip = this.pointPipPosition(Math.min(ISLAND_POINTS_NEEDED, this.points) - 1);
+      burstStars(this, pip.x, pip.y, { count: 6, radius: 44, life: 480, scale: 0.5, colors: [islandColor, 0xffffff, 0xffe27a] });
+    }
+    this.syncSnapshot();
+  }
+
   private setupLetter(token: number, idx: number): void {
     if (token !== this.runToken) return;
     this.letterIndex = idx;
@@ -614,7 +1298,12 @@ export class VarazsszoScene extends Phaser.Scene {
 
   // ── Pointer tracing (strict: start at star, follow forward) ──────────────
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.completed || this.letterLocked || !this.glyph || !this.traceLayer || this.tracing) return;
+    if (this.completed) return;
+    if (this.mode === "order") {
+      this.onOrderPointerDown(pointer);
+      return;
+    }
+    if (this.letterLocked || !this.glyph || !this.traceLayer || this.tracing) return;
     const pts = this.strokePoints[this.strokeIndex];
     if (!pts || pts.length === 0) return;
     const lx = (pointer.x - STAGE_LEFT) / TRACE_SCALE;
@@ -649,6 +1338,10 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    if (this.mode === "order") {
+      this.onOrderPointerMove(pointer);
+      return;
+    }
     if (!this.tracing || this.letterLocked || this.completed) return;
     if (!pointer.isDown) return;
     const lx = (pointer.x - STAGE_LEFT) / TRACE_SCALE;
@@ -675,6 +1368,10 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private onPointerUp(_pointer: Phaser.Input.Pointer): void {
+    if (this.mode === "order") {
+      this.onOrderPointerUp(_pointer);
+      return;
+    }
     if (!this.tracing) return;
     this.tracing = false;
     this.lastPointer = null;
@@ -794,7 +1491,9 @@ export class VarazsszoScene extends Phaser.Scene {
     // Little inky stage celebration, but NO letter-name audio: only the pure phoneme.
     burstStars(this, STAGE.x, STAGE.y, { count: 15, radius: 175, life: 720, scale: 0.85, colors: [wordColor, 0xffe27a, 0xffffff] });
     this.fillSlot(this.letterIndex);
-    this.syncSnapshot();
+    const isLastLetter = this.letterIndex >= this.currentWord.graphemes.length - 1;
+    if (isLastLetter) this.awardChallenge(token);
+    else this.syncSnapshot();
 
     void (async () => {
       // The letter's pure sound plays ONLY now that tracing is complete.
@@ -816,15 +1515,23 @@ export class VarazsszoScene extends Phaser.Scene {
     if (this.completed || token !== this.runToken) return;
     this.completed = true;
     this.letterLocked = true;
+    this.orderLocked = true;
+    this.orderDragging = null;
     this.tracing = false;
     this.clearHintTimer();
     this.stopTraceTweens();
+    this.stopOrderHintVisuals();
     this.fillG?.clear();
     this.syncSnapshot();
     void this.runWordCompletion(token);
   }
 
   private async runWordCompletion(token: number): Promise<void> {
+    if (this.mode === "trace") await this.runTraceWordCompletion(token);
+    else await this.runOrderWordCompletion(token);
+  }
+
+  private async runTraceWordCompletion(token: number): Promise<void> {
     const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
     const word = this.currentWord;
 
@@ -864,14 +1571,12 @@ export class VarazsszoScene extends Phaser.Scene {
         }
       });
     });
-    // keep slot.x in sync for any later reference
     for (const t of targets) t.slot.x = t.x;
     await this.wait(sylGroups.length * 170 + 360);
     if (!isCurrent()) return;
 
     // 2) Stretched blend plays while the last traced letter stays visible.
-    const slowPromise = gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    await slowPromise;
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
     if (!isCurrent()) return;
 
     // 3) Crisp word → the living object pops in ABOVE the last letter.
@@ -898,20 +1603,48 @@ export class VarazsszoScene extends Phaser.Scene {
       void gameState.audio.playVoice(wordNormalKey(word.id));
       showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200 });
     });
-    hotspot(this, { id: "object-hatched", x: OBJECT_TOP.x, y: OBJECT_TOP.y, meta: { wordId: word.id }, r: 78 });
+    this.addHotspot({ id: "object-hatched", x: OBJECT_TOP.x, y: OBJECT_TOP.y, meta: { wordId: word.id }, r: 78 });
 
     await normalPromise;
     if (!isCurrent()) return;
+    await this.finishPhraseAndPrompt(token, isCurrent);
+  }
 
-    // 4) Save the summon immediately so leaving mid-round keeps progress.
-    if (!this.roundRecorded.has(this.index)) {
-      this.roundRecorded.add(this.index);
-      if (!this.wordWasMetAtStart) this.freshWords.push(word.id);
-      gameState.recordSummon(word.id, { hinted: this.wordHadHint });
-      this.syncSnapshot();
+  private async runOrderWordCompletion(token: number): Promise<void> {
+    const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
+    const word = this.currentWord;
+
+    // 1) Bottom slots hug into syllable groups with one marimba note per syllable.
+    const waitMs = this.hugOrderSlots(token);
+    await this.wait(waitMs);
+    if (!isCurrent()) return;
+
+    // 2) Stretched blend.
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!isCurrent()) return;
+
+    // 3) Crisp word → the already-visible object sticker comes alive in place.
+    gameState.audio.playSfx("ui_pop", 0.7);
+    const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
+    await this.wait(70);
+    if (!isCurrent()) return;
+
+    gameState.audio.playSfx("ui_hatch");
+    burstStars(this, ORDER_ICON.x, ORDER_ICON.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
+    const icon = this.orderIcon;
+    if (icon) {
+      this.tweens.add({ targets: icon, scaleX: 1.13, scaleY: 0.88, duration: 140, yoyo: true, ease: "Sine.InOut" });
+      this.tweens.add({ targets: icon, angle: { from: -4, to: 4 }, duration: 120, yoyo: true, repeat: 3, ease: "Sine.InOut", onComplete: () => icon.setAngle(0) });
     }
+    this.addHotspot({ id: "object-hatched", x: ORDER_ICON.x, y: ORDER_ICON.y, meta: { wordId: word.id }, r: 88 });
 
-    // 5) Meaning phrase + signature sound.
+    await normalPromise;
+    if (!isCurrent()) return;
+    await this.finishPhraseAndPrompt(token, isCurrent);
+  }
+
+  private async finishPhraseAndPrompt(token: number, isCurrent: () => boolean): Promise<void> {
+    const word = this.currentWord;
     gameState.audio.playSfx(word.sfx, 0.85);
     await gameState.audio.playVoice(wordPhraseKey(word.id), { interrupt: false });
     if (!isCurrent()) return;
@@ -934,17 +1667,18 @@ export class VarazsszoScene extends Phaser.Scene {
   private advance(token: number): void {
     if (token !== this.runToken || !this.scene.isActive() || !this.completed) return;
     this.clearTimers();
-    if (this.index >= this.round.length - 1) this.finishRound();
-    else this.setupWord(this.index + 1);
+    if (this.index >= this.challenges.length - 1) this.finishRound();
+    else this.setupChallenge(this.index + 1);
   }
 
   private finishRound(): void {
     this.runToken += 1;
     gameState.completeRound();
     gameState.audio.stopVoice(20);
+    const milestone = this.roundStartPoints < ISLAND_POINTS_NEEDED && this.points >= ISLAND_POINTS_NEEDED;
     this.scene.start("Island", {
       islandId: this.islandId,
-      roundDone: { activity: "varazsszo", freshWords: [...this.freshWords] },
+      roundDone: { activity: "island-game", freshWords: [...this.freshWords], milestone },
     });
   }
 
@@ -958,9 +1692,9 @@ export class VarazsszoScene extends Phaser.Scene {
   // ── Gentle hints (silent demo only — NEVER plays the letter sound early) ─
   private scheduleHint(token: number): void {
     this.clearHintTimer();
-    if (this.completed || this.letterLocked) return;
+    if (this.completed || this.letterLocked || this.orderLocked) return;
     this.hintTimer = this.time.delayedCall(TIMING.varazsHintMs, () => {
-      if (token !== this.runToken || this.completed || this.letterLocked || !this.scene.isActive()) return;
+      if (token !== this.runToken || this.completed || this.letterLocked || this.orderLocked || !this.scene.isActive()) return;
       this.showHint(token);
     });
   }
@@ -981,8 +1715,18 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private showHint(token: number): void {
-    if (this.completed || this.letterLocked || this.tracing || token !== this.runToken || !this.scene.isActive()) return;
-    if (!this.glyph) return;
+    if (this.completed || this.letterLocked || token !== this.runToken || !this.scene.isActive()) return;
+    if (this.mode === "order") {
+      if (this.orderLocked || this.orderDragging) return;
+      this.hintEpoch += 1;
+      this.wordHadHint = true;
+      this.hintsShown += 1;
+      this.buildOrderHintVisuals();
+      this.syncSnapshot();
+      this.scheduleHint(token);
+      return;
+    }
+    if (this.tracing || !this.glyph) return;
     this.hintEpoch += 1;
     this.wordHadHint = true;
     this.hintsShown += 1;
@@ -995,15 +1739,52 @@ export class VarazsszoScene extends Phaser.Scene {
   }
 
   private syncSnapshot(): void {
-    gameState.setSnapshot("Varazsszo", {
+    const trayTiles =
+      this.mode === "order"
+        ? this.trayOrder
+            .map((id) => this.getOrderTile(id))
+            .filter((t): t is OrderTileVisual => t !== null)
+            .map((t) => ({
+              id: t.id,
+              value: t.value,
+              x: Math.round(t.x * 10) / 10,
+              y: Math.round(t.y * 10) / 10,
+              w: t.w,
+              h: t.h,
+              state: t.state,
+            }))
+        : [];
+    const orderSlots =
+      this.mode === "order"
+        ? this.orderSlots.map((s) => ({
+            index: s.index,
+            grapheme: s.grapheme,
+            x: Math.round(s.x * 10) / 10,
+            y: ORDER_SLOTS.y,
+            w: s.w,
+            filled: s.filled,
+          }))
+        : [];
+    const placedGraphemes = this.mode === "order" ? this.orderSlots.filter((s) => s.filled).map((s) => s.grapheme) : [];
+    gameState.setSnapshot("IslandGame", {
       islandId: this.islandId,
-      roundIds: this.round.map((w) => w.id),
+      mode: this.mode,
+      roundIds: this.challenges.map((c) => c.word.id),
+      roundModes: this.challenges.map((c) => c.mode),
       index: this.index,
+      roundLength: this.roundLength,
       wordId: this.currentWord?.id ?? null,
       text: this.currentWord?.text ?? null,
       graphemes: this.currentWord?.graphemes ?? [],
       syllables: this.currentWord?.syllables ?? [],
       completedLetters: this.filledCount,
+      points: this.points,
+      targetPoints: ISLAND_POINTS_NEEDED,
+      roundStartPoints: this.roundStartPoints,
+      practiceRound: this.roundStartPoints >= ISLAND_POINTS_NEEDED,
+      completed: this.completed,
+      hinted: this.wordHadHint,
+      hintsShown: this.hintsShown,
       letterIndex: this.letterIndex,
       grapheme: this.glyphKey || null,
       display: this.glyph?.display ?? null,
@@ -1019,9 +1800,16 @@ export class VarazsszoScene extends Phaser.Scene {
             visible: Boolean(this.demoBead?.visible),
           }
         : null,
-      completed: this.completed,
-      hinted: this.wordHadHint,
-      hintsShown: this.hintsShown,
+      orderLocked: this.orderLocked,
+      orderWrongTries: this.orderWrongTries,
+      draggingTileId: this.orderDragging?.tile.id ?? null,
+      nextGrapheme: this.mode === "order" ? (this.currentWord?.graphemes[this.filledCount] ?? null) : null,
+      trayTiles,
+      orderSlots,
+      placedGraphemes,
+      orderIcon: this.mode === "order" ? { x: ORDER_ICON.x, y: ORDER_ICON.y } : null,
+      trayBounds: { x: ORDER_TRAY.x, y: ORDER_TRAY.y, w: ORDER_TRAY.w, h: ORDER_TRAY.h },
+      slotBounds: { x: ORDER_SLOTS.x, y: ORDER_SLOTS.y, w: ORDER_SLOTS.w, h: ORDER_SLOTS.h },
       mascot: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
       freshWords: [...this.freshWords],
     });

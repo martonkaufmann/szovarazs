@@ -1,27 +1,30 @@
-import {
-  ISLANDS,
-  ISLAND_BY_ID,
-  KINCSKERESO_MIN_MET,
-  MELYIK_MIN_MET,
-  UNLOCK_WORDS_NEEDED,
-  type IslandId,
-} from "../data/islands.ts";
-import { ISLAND_WORDS, WORD_BY_ID, WORDS, type WordDef } from "../data/words.ts";
-import { createRng, shuffle, weightedSample, type Rng } from "./rng.ts";
+import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../data/islands.ts";
+import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
+import { createRng, shuffle, type Rng } from "./rng.ts";
 
-export const PROGRESS_KEY = "szovarazs.progress.v1";
-export const PROGRESS_SCHEMA_VERSION = 1 as const;
+export const PROGRESS_KEY = "szovarazs.progress.v2";
+export const LEGACY_PROGRESS_KEY = "szovarazs.progress.v1";
+export const PROGRESS_SCHEMA_VERSION = 2 as const;
 
-export type RoundActivity = "varazsszo" | "melyik-szo" | "kincskereso";
+export type MiniGameMode = "trace" | "order";
+export type RoundActivity = "island-game";
 
 export interface WordProgress {
   met: boolean;
   summoned: number;
   hinted: number;
-  recognitionCorrect: number;
-  recognitionWrong: number;
-  recognitionStreak: number;
   lastPracticedAt: number | null;
+}
+
+export interface IslandGoalProgress {
+  /** Points earned toward the 5-point island completion goal. */
+  points: number;
+  /**
+   * Shuffled 5-card bag of challenge modes (2 of one + 3 of the other).
+   * Card at index [points] determines the mode for the next point-earning
+   * challenge, so abandoning a half-played challenge never consumes a card.
+   */
+  modeBag: MiniGameMode[];
 }
 
 export interface Settings {
@@ -34,11 +37,10 @@ export interface Settings {
 export interface ProgressState {
   schemaVersion: typeof PROGRESS_SCHEMA_VERSION;
   islands: Record<IslandId, Record<string, WordProgress>>;
+  islandGoals: Record<IslandId, IslandGoalProgress>;
   settings: Settings;
   stats: { roundsCompleted: number };
 }
-
-export type WordStatus = "not-met" | "hesitant" | "confident";
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -46,16 +48,20 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
+export function createModeBag(rng: Rng): MiniGameMode[] {
+  const traceCount = rng() < 0.5 ? 2 : 3;
+  const bag: MiniGameMode[] = [];
+  for (let i = 0; i < ISLAND_POINTS_NEEDED; i += 1) bag.push(i < traceCount ? "trace" : "order");
+  return shuffle(bag, rng);
+}
+
+export function defaultModeBag(islandId: IslandId): MiniGameMode[] {
+  const island = ISLAND_BY_ID[islandId];
+  return createModeBag(createRng(0x51a7 + island.index * 7919));
+}
+
 export function emptyWordProgress(): WordProgress {
-  return {
-    met: false,
-    summoned: 0,
-    hinted: 0,
-    recognitionCorrect: 0,
-    recognitionWrong: 0,
-    recognitionStreak: 0,
-    lastPracticedAt: null,
-  };
+  return { met: false, summoned: 0, hinted: 0, lastPracticedAt: null };
 }
 
 export function defaultSettings(): Settings {
@@ -64,14 +70,17 @@ export function defaultSettings(): Settings {
 
 export function createFreshProgress(): ProgressState {
   const islands = {} as Record<IslandId, Record<string, WordProgress>>;
+  const islandGoals = {} as Record<IslandId, IslandGoalProgress>;
   for (const island of ISLANDS) {
     const words: Record<string, WordProgress> = {};
     for (const word of ISLAND_WORDS[island.id]) words[word.id] = emptyWordProgress();
     islands[island.id] = words;
+    islandGoals[island.id] = { points: 0, modeBag: defaultModeBag(island.id) };
   }
   return {
     schemaVersion: PROGRESS_SCHEMA_VERSION,
     islands,
+    islandGoals,
     settings: defaultSettings(),
     stats: { roundsCompleted: 0 },
   };
@@ -82,6 +91,11 @@ function clamp01(value: unknown, fallback: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function clampInt(value: unknown, min: number, max: number, fallback = 0): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(value)));
+}
+
 function normalizeWordProgress(raw: unknown): WordProgress {
   const base = emptyWordProgress();
   if (typeof raw !== "object" || raw === null) return base;
@@ -90,11 +104,23 @@ function normalizeWordProgress(raw: unknown): WordProgress {
     met: r.met === true,
     summoned: Math.max(0, Math.floor(Number(r.summoned) || 0)),
     hinted: Math.max(0, Math.floor(Number(r.hinted) || 0)),
-    recognitionCorrect: Math.max(0, Math.floor(Number(r.recognitionCorrect) || 0)),
-    recognitionWrong: Math.max(0, Math.floor(Number(r.recognitionWrong) || 0)),
-    recognitionStreak: Math.max(0, Math.floor(Number(r.recognitionStreak) || 0)),
     lastPracticedAt: typeof r.lastPracticedAt === "number" && Number.isFinite(r.lastPracticedAt) ? r.lastPracticedAt : null,
   };
+}
+
+function normalizeGoal(raw: unknown, islandId: IslandId, fallback: IslandGoalProgress): IslandGoalProgress {
+  if (typeof raw !== "object" || raw === null) return { points: fallback.points, modeBag: [...fallback.modeBag] };
+  const r = raw as { points?: unknown; modeBag?: unknown };
+  const points = clampInt(r.points, 0, ISLAND_POINTS_NEEDED, fallback.points);
+  let modeBag = [...fallback.modeBag];
+  if (Array.isArray(r.modeBag) && r.modeBag.length === ISLAND_POINTS_NEEDED) {
+    const valid = r.modeBag.every((v) => v === "trace" || v === "order");
+    if (valid) {
+      const traceCount = r.modeBag.filter((v) => v === "trace").length;
+      if (traceCount === 2 || traceCount === 3) modeBag = [...(r.modeBag as MiniGameMode[])];
+    }
+  }
+  return { points, modeBag };
 }
 
 /** Coerce arbitrary parsed data into a valid state, merging with defaults. */
@@ -103,6 +129,7 @@ export function normalizeProgress(raw: unknown): ProgressState {
   if (typeof raw !== "object" || raw === null) return fresh;
   const r = raw as {
     islands?: Record<string, Record<string, unknown>>;
+    islandGoals?: Record<string, unknown>;
     settings?: Partial<Settings>;
     stats?: { roundsCompleted?: unknown };
   };
@@ -111,6 +138,7 @@ export function normalizeProgress(raw: unknown): ProgressState {
     for (const word of ISLAND_WORDS[island.id]) {
       fresh.islands[island.id][word.id] = normalizeWordProgress(rawWords?.[word.id]);
     }
+    fresh.islandGoals[island.id] = normalizeGoal(r.islandGoals?.[island.id], island.id, fresh.islandGoals[island.id]);
   }
   fresh.settings = {
     voiceVolume: clamp01(r.settings?.voiceVolume, fresh.settings.voiceVolume),
@@ -128,14 +156,23 @@ export function wordProgress(state: ProgressState, wordId: string): WordProgress
   return state.islands[word.islandId]?.[word.id] ?? emptyWordProgress();
 }
 
-export function wordStatus(wp: WordProgress): WordStatus {
-  if (!wp.met) return "not-met";
-  return wp.recognitionStreak >= 2 ? "confident" : "hesitant";
-}
-
 export function metCount(state: ProgressState, islandId: IslandId): number {
   const words = state.islands[islandId];
   return ISLAND_WORDS[islandId].reduce((n, w) => n + (words?.[w.id]?.met ? 1 : 0), 0);
+}
+
+export function islandGoal(state: ProgressState, islandId: IslandId): IslandGoalProgress {
+  const goal = state.islandGoals?.[islandId];
+  if (goal) return goal;
+  return { points: 0, modeBag: defaultModeBag(islandId) };
+}
+
+export function islandPoints(state: ProgressState, islandId: IslandId): number {
+  return clampInt(islandGoal(state, islandId).points, 0, ISLAND_POINTS_NEEDED);
+}
+
+export function islandComplete(state: ProgressState, islandId: IslandId): boolean {
+  return islandPoints(state, islandId) >= ISLAND_POINTS_NEEDED;
 }
 
 export function isIslandUnlocked(state: ProgressState, islandId: IslandId): boolean {
@@ -143,13 +180,7 @@ export function isIslandUnlocked(state: ProgressState, islandId: IslandId): bool
   if (island.index === 0 || state.settings.unlockAll) return true;
   const prev = ISLANDS[island.index - 1];
   if (!prev) return false;
-  return metCount(state, prev.id) >= UNLOCK_WORDS_NEEDED;
-}
-
-export function isActivityAvailable(state: ProgressState, islandId: IslandId, activity: RoundActivity): boolean {
-  if (activity === "varazsszo") return true;
-  const met = metCount(state, islandId);
-  return activity === "melyik-szo" ? met >= MELYIK_MIN_MET : met >= KINCSKERESO_MIN_MET;
+  return islandPoints(state, prev.id) >= ISLAND_POINTS_NEEDED;
 }
 
 export function metWords(state: ProgressState, islandId: IslandId): WordDef[] {
@@ -183,30 +214,14 @@ export function recordSummon(
   }));
 }
 
-export function recordRecognition(
-  state: ProgressState,
-  wordId: string,
-  opts: { correct: boolean; usedHint?: boolean; now?: number },
-): ProgressState {
-  const now = opts.now ?? Date.now();
-  return withWord(state, wordId, (wp) => {
-    if (opts.correct) {
-      const clean = opts.usedHint !== true;
-      return {
-        ...wp,
-        recognitionCorrect: wp.recognitionCorrect + 1,
-        recognitionStreak: clean ? wp.recognitionStreak + 1 : 0,
-        hinted: wp.hinted + (opts.usedHint ? 1 : 0),
-        lastPracticedAt: now,
-      };
-    }
-    return {
-      ...wp,
-      recognitionWrong: wp.recognitionWrong + 1,
-      recognitionStreak: 0,
-      lastPracticedAt: now,
-    };
-  });
+export function awardIslandPoint(state: ProgressState, islandId: IslandId): ProgressState {
+  const goal = islandGoal(state, islandId);
+  if (goal.points >= ISLAND_POINTS_NEEDED) return state;
+  const nextGoal: IslandGoalProgress = { points: goal.points + 1, modeBag: [...goal.modeBag] };
+  return {
+    ...state,
+    islandGoals: { ...state.islandGoals, [islandId]: nextGoal },
+  };
 }
 
 export function completeRound(state: ProgressState): ProgressState {
@@ -264,9 +279,14 @@ function defaultStorage(): StorageLike | null {
 export function loadProgress(storage: StorageLike | null = defaultStorage()): ProgressState {
   if (!storage) return createFreshProgress();
   try {
+    // Old v1 progress is intentionally discarded for this version.
+    storage.removeItem(LEGACY_PROGRESS_KEY);
     const raw = storage.getItem(PROGRESS_KEY);
     if (!raw) return createFreshProgress();
-    return normalizeProgress(JSON.parse(raw) as unknown);
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== "object" || parsed === null) return createFreshProgress();
+    if ((parsed as { schemaVersion?: unknown }).schemaVersion !== PROGRESS_SCHEMA_VERSION) return createFreshProgress();
+    return normalizeProgress(parsed);
   } catch {
     return createFreshProgress();
   }
@@ -282,104 +302,28 @@ export function saveProgress(state: ProgressState, storage: StorageLike | null =
   }
 }
 
-// ── Round building ──────────────────────────────────────────────────────────
+// ── Review weighting ─────────────────────────────────────────────────────
 
 function minutesSince(now: number, then: number | null): number {
   if (then === null) return 240; // never practiced -> stale
   return Math.max(0, (now - then) / 60000);
 }
 
+/**
+ * Prioritise already-met words that have been hinted, barely practised, or
+ * left unpractised for a while. Unmet words are always chosen before any
+ * review word by the round builder, so this only affects review picks.
+ */
 export function reviewWeight(wp: WordProgress, now: number): number {
   let weight = 1;
-  const status = wordStatus(wp);
-  if (status === "hesitant") weight += 1.5;
-  if (status === "confident") weight -= 0.4;
-  if (wp.recognitionCorrect === 0 && wp.recognitionWrong === 0) weight += 1.0;
-  if (wp.recognitionWrong > wp.recognitionCorrect) weight += 1.5;
-  if (wp.hinted > 0 && status !== "confident") weight += 1.0;
-  // Older practice surfaces sooner, saturating around two days.
+  if (wp.hinted > 0) weight += 1.0;
+  if (wp.summoned <= 1) weight += 1.0;
+  if (wp.summoned >= 4 && wp.hinted === 0) weight -= 0.4;
   weight += Math.min(1.2, (minutesSince(now, wp.lastPracticedAt) / (24 * 60)) * 0.6);
   return Math.max(0.2, weight);
-}
-
-/**
- * Varázsszó round: introduce the next unseen words in designed order, then
- * fill remaining slots with adaptive review of already-met words.
- */
-export function buildVarazsszoRound(
-  state: ProgressState,
-  islandId: IslandId,
-  opts: { count?: number; now?: number; rng?: Rng } = {},
-): WordDef[] {
-  const count = opts.count ?? 3;
-  const now = opts.now ?? Date.now();
-  const rng = opts.rng ?? createRng(now);
-  const islandWords = ISLAND_WORDS[islandId];
-  const newWords = islandWords.filter((w) => !state.islands[islandId]?.[w.id]?.met).slice(0, count);
-  const result = [...newWords];
-  if (result.length < count) {
-    const reviewPool = islandWords
-      .filter((w) => state.islands[islandId]?.[w.id]?.met === true)
-      .map((w) => ({ item: w, weight: reviewWeight(state.islands[islandId]![w.id]!, now) }));
-    const review = weightedSample(reviewPool, count - result.length, rng);
-    result.push(...review);
-  }
-  return result;
-}
-
-/**
- * Recognition rounds (Melyik szó? / Kincskereső) draw ONLY from already-met
- * words on the island, weighted towards hesitant / mistaken / stale words.
- */
-export function buildRecognitionRound(
-  state: ProgressState,
-  islandId: IslandId,
-  opts: { count?: number; now?: number; rng?: Rng } = {},
-): WordDef[] {
-  const count = opts.count ?? 3;
-  const now = opts.now ?? Date.now();
-  const rng = opts.rng ?? createRng(now + 7919);
-  const pool = metWords(state, islandId).map((w) => ({
-    item: w,
-    weight: reviewWeight(state.islands[islandId]![w.id]!, now),
-  }));
-  return weightedSample(pool, Math.min(count, pool.length), rng);
-}
-
-export interface IslandSummary {
-  id: IslandId;
-  nameHu: string;
-  unlocked: boolean;
-  met: number;
-  confident: number;
-  hesitant: number;
-}
-
-export function islandSummaries(state: ProgressState): IslandSummary[] {
-  return ISLANDS.map((island) => {
-    let met = 0;
-    let confident = 0;
-    let hesitant = 0;
-    for (const word of ISLAND_WORDS[island.id]) {
-      const status = wordStatus(wordProgress(state, word.id));
-      if (status !== "not-met") met += 1;
-      if (status === "confident") confident += 1;
-      if (status === "hesitant") hesitant += 1;
-    }
-    return {
-      id: island.id,
-      nameHu: island.nameHu,
-      unlocked: isIslandUnlocked(state, island.id),
-      met,
-      confident,
-      hesitant,
-    };
-  });
 }
 
 /** Helper for tests and debugging: deterministic shuffled copy. */
 export function shuffled<T>(items: readonly T[], rng: Rng): T[] {
   return shuffle(items, rng);
 }
-
-export { WORDS };

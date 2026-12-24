@@ -471,6 +471,64 @@ export function titleBackgroundSvg() {
 
 // ── Magic pod, mascot Szikra, patches, FX ───────────────────────────────────
 
+/**
+ * Shared original "die-cut glossy sticker" SVG filter set (sticker-style
+ * makeover): white die-cut outline, soft drop shadow, vivid saturation and a
+ * soft specular sheen. All IDs are file-local because every asset is its own SVG.
+ */
+export function stickerFilterDefs() {
+  return `<defs>
+    <filter id="stickerOutline" x="-22%" y="-22%" width="144%" height="150%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="6" result="dil"/>
+      <feGaussianBlur in="dil" stdDeviation="0.9" result="dilSoft"/>
+      <feFlood flood-color="#FFFFFF" result="white"/>
+      <feComposite in="white" in2="dilSoft" operator="in" result="border"/>
+      <feGaussianBlur in="dil" stdDeviation="4" result="shBlur"/>
+      <feOffset in="shBlur" dx="0" dy="5" result="shOff"/>
+      <feColorMatrix in="shOff" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.34 0" result="shadow"/>
+      <feColorMatrix in="SourceGraphic" type="saturate" values="1.2" result="vivid"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="border"/>
+        <feMergeNode in="vivid"/>
+      </feMerge>
+    </filter>
+    <filter id="stickerShine" x="-12%" y="-12%" width="124%" height="128%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur"/>
+      <feSpecularLighting in="blur" surfaceScale="5" specularConstant="1.05" specularExponent="22" lighting-color="#FFFFFF" result="spec">
+        <fePointLight x="92" y="42" z="210"/>
+      </feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClip"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="specClip"/>
+      </feMerge>
+    </filter>
+    <filter id="stickerShadowOnly" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
+      <feOffset in="blur" dx="0" dy="4" result="off"/>
+      <feColorMatrix in="off" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.34 0" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="stickerGloss" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2B1D16" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>`;
+}
+
+/** Wrap one rasterized object layer in the sticker treatment (body/extra get die-cut border). */
+export function dressObjectLayerSvg(fullSvg, layer) {
+  if (layer !== "body" && layer !== "extra") return fullSvg;
+  const inner = fullSvg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  return svg(320, 320, `${stickerFilterDefs()}<g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">${inner}</g></g>`);
+}
+
 export function podLayers() {
   const b = bag();
   const defs =
@@ -500,17 +558,21 @@ export function mascotLayers() {
   const b = bag();
   const defs =
     radialGradient("glow", "0.5", "0.5", "0.5", [[0, "#FFF3A8", 0.95], [0.55, "#FFE27A", 0.45], [1, "#FFE27A", 0]]);
-  // wings (extra, drawn behind body): translucent light cyan
+  // wings (extra, drawn behind body): translucent light cyan, die-cut as a sticker piece
   b.add(
     "extra",
+    stickerFilterDefs(),
+    `<g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">`,
     ell(112, 136, 46, 24, "#CFF3FF", OUT, 6, -32) + ell(208, 136, 46, 24, "#CFF3FF", OUT, 6, 32),
     ell(118, 138, 28, 12, "#FFFFFF", "none", 0, -32) + ell(202, 138, 28, 12, "#FFFFFF", "none", 0, 32),
+    `</g></g>`,
   );
-  // body: glow halo + firefly body & head
+  // body: soft glow halo + glossy die-cut firefly body & head
   b.add(
     "body",
-    `<defs>${defs}</defs>`,
+    `<defs>${defs}${stickerFilterDefs()}</defs>`,
     circ(160, 172, 128, "url(#glow)", "none", 0),
+    `<g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">`,
     // abdomen lantern
     pth("M 160 176 Q 206 192 204 232 Q 200 280 160 284 Q 120 280 116 232 Q 114 192 160 176 Z", "#FFD23F"),
     pth("M 132 222 Q 144 236 160 238 Q 176 236 188 222", "none", "#F0A93A", 7, 'opacity="0.7"'),
@@ -523,6 +585,7 @@ export function mascotLayers() {
     pth("M 156 82 Q 146 54 132 48", "none", OUT, 7) + circ(129, 44, 8, "#FFD23F", OUT, 5),
     pth("M 166 82 Q 178 54 192 48", "none", OUT, 7) + circ(195, 44, 8, "#FFD23F", OUT, 5),
     ovalFill(188, 92, 20, 10, "#FFE27A", 0.55, 0),
+    `</g></g>`,
   );
   b.add("cheeks", cheeks(160, 142, 28, 10, 6, "#FF9BB5", 0.65));
   b.add("eyes", eyes(160, 122, 17, 12));
@@ -548,7 +611,24 @@ export function starFx() {
 // ── Icons (160 x 160) ───────────────────────────────────────────────────────
 
 function iconCircle(bg, ring = "#FFFFFF") {
-  return circ(80, 80, 70, bg) + circ(80, 80, 58, ring, "none", 0);
+  return circ(80, 80, 66, bg) + circ(80, 80, 54, ring, "none", 0);
+}
+
+/** Original glossy die-cut sticker badge treatment for every UI / island icon. */
+function stickerIconSvg(body) {
+  return svg(
+    160,
+    160,
+    `${stickerFilterDefs()}
+    <clipPath id="stickerBadgeClip"><circle cx="80" cy="80" r="54"/></clipPath>
+    <circle cx="80" cy="81" r="75" fill="#FFFFFF" stroke="${OUT}" stroke-width="4" filter="url(#stickerShadowOnly)"/>
+    ${body}
+    <circle cx="80" cy="80" r="54" fill="url(#stickerGloss)" clip-path="url(#stickerBadgeClip)"/>
+    <circle cx="80" cy="80" r="55.5" fill="none" stroke="#FFFFFF" stroke-width="3.5" opacity="0.9"/>
+    <circle cx="62" cy="52" r="3.2" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="108" cy="43" r="2.2" fill="#FFFFFF" opacity="0.7"/>
+    <ellipse cx="57" cy="63" rx="12" ry="6" fill="#FFFFFF" opacity="0.45" transform="rotate(-38 57 63)"/>`,
+  );
 }
 
 export function iconSvg(name) {
@@ -560,6 +640,19 @@ export function iconSvg(name) {
       body += pth("M 54 116 L 98 62", "none", OUT, 20) + pth("M 54 116 L 98 62", "none", "#C98A5B", 10);
       body += star5(104, 56, 30, "#FFE27A", OUT, 6);
       body += star4(48, 62, 12, "#FFFFFF", OUT, 4) + star4(118, 108, 11, "#FFF3A8", OUT, 4) + star4(72, 44, 9, "#FFFFFF", "none", 0);
+      break;
+    }
+    case "island_game": {
+      body = iconCircle("#FFB454");
+      // two letter tiles + sparkles: one unified game that includes tracing and ordering
+      body += rrect(74, 72, 60, 58, 12, "#63C4D8", OUT, 6);
+      body += pth("M 90 116 L 90 86", "none", "#FFF7E8", 8);
+      body += pth("M 90 94 Q 116 86 118 102 Q 118 117 90 112", "none", "#FFF7E8", 7);
+      body += rrect(28, 58, 58, 58, 12, "#FFF7E8", OUT, 6);
+      body += pth("M 43 106 L 57 70 L 71 106", "none", OUT, 8);
+      body += pth("M 48 94 L 66 94", "none", OUT, 7);
+      body += star4(124, 48, 13, "#FFE27A", OUT, 4);
+      body += star4(44, 132, 10, "#FFFFFF", OUT, 4);
       break;
     }
     case "melyik": {
@@ -645,10 +738,10 @@ export function iconSvg(name) {
       break;
     }
     default: {
-      body = iconCircle("#FFD23F") + star5(80, 80, 36, "#FFFFFF", OUT, 6);
+      body = iconCircle("#FFD23F") + star5(80, 80, 34, "#FFFFFF", OUT, 6);
     }
   }
-  return svg(160, 160, body);
+  return stickerIconSvg(body);
 }
 
 export function islandIconSvg(icon) {
@@ -684,26 +777,32 @@ export function islandIconSvg(icon) {
     },
   };
   const item = map[icon];
-  return svg(160, 160, circ(80, 80, 70, item.bg) + circ(80, 80, 58, "#FFFFFF", "none", 0) + item.draw);
+  return stickerIconSvg(circ(80, 80, 66, item.bg) + circ(80, 80, 54, "#FFFFFF", "none", 0) + item.draw);
 }
 
 export function appIconSvg(maskable = false) {
   const pad = maskable ? 0.78 : 0.9;
-  const defs = radialGradient("bg", "0.5", "0.42", "0.75", [[0, "#FFE8B8"], [0.6, "#FFB48F"], [1, "#FF8C7A"]]);
-  const inner = `<defs>${defs}</defs>
+  const defs = radialGradient("bg", "0.5", "0.42", "0.75", [[0, "#FFE8B8"], [0.6, "#FFB48F"], [1, "#FF8C7A"]]) +
+    radialGradient("appHalo", "0.5", "0.5", "0.55", [[0, "#FFFFFF", 0.72], [0.68, "#FFF7E8", 0.28], [1, "#FFF7E8", 0]]);
+  const inner = `<defs>${defs}${stickerFilterDefs()}</defs>
     <rect width="512" height="512" fill="${maskable ? "#FF9E86" : "url(#bg)"}"/>
     ${maskable ? `<circle cx="256" cy="256" r="252" fill="url(#bg)"/>` : ""}
-    <circle cx="256" cy="238" r="150" fill="#FFF7E8" opacity="0.55"/>
-    ${star4(120, 120, 26, "#FFFFFF", "none", 0)}
-    ${star4(400, 132, 22, "#FFE27A", "none", 0)}
-    ${star4(104, 364, 18, "#FFE27A", "none", 0)}
-    ${star4(408, 360, 24, "#FFFFFF", "none", 0)}
+    <circle cx="256" cy="238" r="196" fill="url(#appHalo)"/>
+    <circle cx="256" cy="238" r="150" fill="#FFF7E8" opacity="0.5"/>
+    ${star4(120, 120, 30, "#FFFFFF", "none", 0)}
+    ${star4(400, 132, 25, "#FFE27A", OUT, 4)}
+    ${star4(104, 364, 20, "#FFE27A", OUT, 4)}
+    ${star4(408, 360, 27, "#FFFFFF", "none", 0)}
+    ${star5(256, 416, 16, "#FFE27A", OUT, 4)}
     <g transform="translate(256 250) scale(${pad}) translate(-160 -160)">
-      ${pth("M 160 44 Q 232 80 242 172 Q 248 254 160 282 Q 72 254 78 172 Q 88 80 160 44 Z", "#9A83EC")}
-      ${pth("M 160 58 Q 214 92 222 166", "none", "#FFFFFF", 10, 'opacity="0.4"')}
-      ${pth("M 108 158 Q 128 126 160 122 Q 192 126 212 158", "none", "#FFE27A", 8)}
-      ${star4(160, 166, 36, "#FFE27A", OUT, 6)}
-      <circle cx="204" cy="128" r="10" fill="#FFE27A"/><circle cx="114" cy="212" r="9" fill="#9CE8F2"/>
-    </g>`;
+      <g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">
+        ${pth("M 160 44 Q 232 80 242 172 Q 248 254 160 282 Q 72 254 78 172 Q 88 80 160 44 Z", "#9A83EC")}
+        ${pth("M 160 58 Q 214 92 222 166", "none", "#FFFFFF", 10, 'opacity="0.45"')}
+        ${pth("M 108 158 Q 128 126 160 122 Q 192 126 212 158", "none", "#FFE27A", 8)}
+        ${star4(160, 166, 36, "#FFE27A", OUT, 6)}
+        <circle cx="204" cy="128" r="10" fill="#FFE27A"/><circle cx="114" cy="212" r="9" fill="#9CE8F2"/>
+      </g></g>
+    </g>
+    <ellipse cx="188" cy="168" rx="118" ry="68" fill="#FFFFFF" opacity="0.2" transform="rotate(-28 188 168)"/>`;
   return svg(512, 512, inner);
 }

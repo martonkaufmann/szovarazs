@@ -7,9 +7,7 @@ import { BootScene } from "./game/scenes/BootScene.ts";
 import { TitleScene } from "./game/scenes/TitleScene.ts";
 import { MapScene } from "./game/scenes/MapScene.ts";
 import { IslandScene } from "./game/scenes/IslandScene.ts";
-import { VarazsszoScene } from "./game/scenes/VarazsszoScene.ts";
-import { MelyikSzoScene } from "./game/scenes/MelyikSzoScene.ts";
-import { KincskeresoScene } from "./game/scenes/KincskeresoScene.ts";
+import { IslandGameScene } from "./game/scenes/IslandGameScene.ts";
 import { StickerAlbumScene } from "./game/scenes/StickerAlbumScene.ts";
 import { createAdultCorner } from "./ui/adultCorner.ts";
 import { initInstallPrompt } from "./pwa/installPrompt.ts";
@@ -95,7 +93,7 @@ async function boot(): Promise<void> {
       input: {
         activePointers: 2,
       },
-      scene: [BootScene, TitleScene, MapScene, IslandScene, VarazsszoScene, MelyikSzoScene, KincskeresoScene, StickerAlbumScene],
+      scene: [BootScene, TitleScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene],
     });
 
     // After an adult structural change (reset / unlock-all toggle) rebuild the

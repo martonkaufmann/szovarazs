@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><path d="M 64 302 Q 70 232 126 220 L 194 220 Q 250 232 256 302 Z" fill="#5C8FD9" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><path d="M 142 212 L 142 236 Q 160 250 178 236 L 178 212 Z" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="160" cy="152" rx="58" ry="64" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="100" cy="166" rx="11" ry="15" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="220" cy="166" rx="11" ry="15" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M 102 148 Q 100 82 160 74 Q 220 82 218 148 Q 208 110 160 106 Q 116 110 102 148 Z" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="118" cy="82" r="16" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="146" cy="68" r="18" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="178" cy="68" r="18" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="204" cy="84" r="15" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><defs>
+    <filter id="stickerOutline" x="-22%" y="-22%" width="144%" height="150%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="6" result="dil"/>
+      <feGaussianBlur in="dil" stdDeviation="0.9" result="dilSoft"/>
+      <feFlood flood-color="#FFFFFF" result="white"/>
+      <feComposite in="white" in2="dilSoft" operator="in" result="border"/>
+      <feGaussianBlur in="dil" stdDeviation="4" result="shBlur"/>
+      <feOffset in="shBlur" dx="0" dy="5" result="shOff"/>
+      <feColorMatrix in="shOff" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.34 0" result="shadow"/>
+      <feColorMatrix in="SourceGraphic" type="saturate" values="1.2" result="vivid"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="border"/>
+        <feMergeNode in="vivid"/>
+      </feMerge>
+    </filter>
+    <filter id="stickerShine" x="-12%" y="-12%" width="124%" height="128%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blur"/>
+      <feSpecularLighting in="blur" surfaceScale="5" specularConstant="1.05" specularExponent="22" lighting-color="#FFFFFF" result="spec">
+        <fePointLight x="92" y="42" z="210"/>
+      </feSpecularLighting>
+      <feComposite in="spec" in2="SourceAlpha" operator="in" result="specClip"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="specClip"/>
+      </feMerge>
+    </filter>
+    <filter id="stickerShadowOnly" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur"/>
+      <feOffset in="blur" dx="0" dy="4" result="off"/>
+      <feColorMatrix in="off" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.16  0 0 0 0 0.13  0 0 0 0.34 0" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <linearGradient id="stickerGloss" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0.05"/>
+      <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2B1D16" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs><g filter="url(#stickerOutline)"><g filter="url(#stickerShine)"><path d="M 64 302 Q 70 232 126 220 L 194 220 Q 250 232 256 302 Z" fill="#5C8FD9" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><path d="M 142 212 L 142 236 Q 160 250 178 236 L 178 212 Z" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><ellipse cx="160" cy="152" rx="58" ry="64" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="100" cy="166" rx="11" ry="15" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="220" cy="166" rx="11" ry="15" fill="#F2BE97" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M 102 148 Q 100 82 160 74 Q 220 82 218 148 Q 208 110 160 106 Q 116 110 102 148 Z" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" /><circle cx="118" cy="82" r="16" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="146" cy="68" r="18" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="178" cy="68" r="18" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="204" cy="84" r="15" fill="#5B3A22" stroke="#4A3728" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg>

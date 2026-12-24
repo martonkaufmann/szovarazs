@@ -579,6 +579,9 @@ dialog.sz-dialog[open] {
 .dot.status-confident {
   background: #3cb371;
 }
+.dot.status-met {
+  background: #5cc8a8;
+}
 
 .island-progress {
   border-top: 1px dashed var(--line);

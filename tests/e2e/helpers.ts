@@ -122,10 +122,11 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
     ({ wi, li }) => {
       const state = (window as any).__szovarazs?.getState();
       if (!state) return false;
-      if (state.activeScene !== "Varazsszo") return true;
+      if (state.activeScene !== "IslandGame") return true;
       const s = state.scene;
       if (s.index !== wi) return true;
       if (s.completed) return true;
+      if (s.mode !== "trace") return true;
       return !s.letterLocked && s.letterIndex > li;
     },
     { wi: wordIndex, li: letterIdx },
@@ -275,9 +276,9 @@ export async function traceWord(page: Page, graphemes?: string[]): Promise<void>
     await page.waitForFunction(
       ({ wi, li }) => {
         const state = (window as any).__szovarazs?.getState();
-        if (!state || state.activeScene !== "Varazsszo") return false;
+        if (!state || state.activeScene !== "IslandGame") return false;
         const s = state.scene;
-        return s.index === wi && !s.completed && !s.letterLocked && s.letterIndex === li;
+        return s.index === wi && s.mode === "trace" && !s.completed && !s.letterLocked && s.letterIndex === li;
       },
       { wi: wordIndex, li: i },
       { timeout: 15_000 },
@@ -314,23 +315,34 @@ export interface SeedWord {
   met?: boolean;
   summoned?: number;
   hinted?: number;
-  recognitionCorrect?: number;
-  recognitionWrong?: number;
-  recognitionStreak?: number;
   lastPracticedAt?: number | null;
 }
 
-/** Seed localStorage progress before app scripts run (test-only convenience). */
+export interface SeedIslandGoal {
+  points?: number;
+  modeBag?: Array<"trace" | "order">;
+}
+
+/** Seed localStorage progress (v2) before app scripts run (test-only convenience). */
 export async function seedProgress(
   page: Page,
   islands: Record<string, Record<string, SeedWord>>,
   settings: Record<string, unknown> = {},
+  islandGoals: Record<string, SeedIslandGoal> = {},
 ): Promise<void> {
-  const state = { schemaVersion: 1, islands, settings, stats: { roundsCompleted: 0 } };
+  const state = { schemaVersion: 2, islands, islandGoals, settings, stats: { roundsCompleted: 0 } };
   await page.addInitScript((payload) => {
-    window.localStorage.setItem("szovarazs.progress.v1", payload);
+    window.localStorage.setItem("szovarazs.progress.v2", payload);
   }, JSON.stringify(state));
 }
+
+/** Seed per-island points/bag helper for mixed-game tests. */
+export const MODE_BAGS = {
+  /** Point 0 = ordering, point 1 = tracing ... (valid 2/3 split). */
+  orderFirst: ["order", "order", "trace", "trace", "order"],
+  traceFirst: ["trace", "trace", "order", "order", "trace"],
+  traceOrderTrace: ["trace", "order", "trace", "order", "trace"],
+} as const;
 
 export async function wakeTitleToMap(page: Page): Promise<void> {
   await tapHotspot(page, "title-tap");
@@ -351,10 +363,148 @@ export async function enterIsland(page: Page, islandId = "otthon"): Promise<void
   );
 }
 
-export async function enterActivity(page: Page, activity: "varazsszo" | "melyik-szo" | "kincskereso", expectedScene: string): Promise<void> {
-  await tapHotspot(page, `activity:${activity}`);
-  await waitScene(page, expectedScene);
-  await page.waitForTimeout(900); // let cached audio preload + UI settle
+export async function enterIslandGame(page: Page): Promise<void> {
+  await tapHotspot(page, "activity:island-game");
+  await waitScene(page, "IslandGame");
+  await page.waitForTimeout(650); // cached audio preload + UI settle
+}
+
+/** Drag the next required ordering grapheme from the top tray to the active bottom slot. */
+export async function dragNextCorrectOrderTile(page: Page): Promise<void> {
+  const st = await getState(page);
+  if (st.activeScene !== "IslandGame" || st.scene.mode !== "order") throw new Error("Not in an ordering challenge");
+  const expected: string | null = st.scene.nextGrapheme;
+  if (!expected) throw new Error("No next grapheme to place");
+  const before: number = st.scene.completedLetters;
+  const tile = (st.scene.trayTiles as any[]).find((t) => t.value === expected);
+  const slot = st.scene.orderSlots?.[before];
+  if (!tile || !slot) throw new Error(`Missing tile/slot for "${expected}"`);
+  const from = await screenPoint(page, tile.x, tile.y);
+  const to = await screenPoint(page, slot.x, st.scene.slotBounds.y);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForFunction(
+    ({ want }) => {
+      const state = (window as any).__szovarazs?.getState();
+      if (!state || state.activeScene !== "IslandGame") return true;
+      return state.scene.completedLetters >= want;
+    },
+    { want: before + 1 },
+    { timeout: 8000 },
+  );
+}
+
+/** Drag the current ordering challenge's letters into the bottom slots, left to right. */
+export async function dragCurrentOrderWord(page: Page): Promise<void> {
+  const st0 = await getState(page);
+  if (st0.activeScene !== "IslandGame" || st0.scene.mode !== "order") {
+    throw new Error(`dragCurrentOrderWord requires an ordering challenge (scene=${st0.activeScene}, mode=${st0.scene?.mode})`);
+  }
+  const wordIndex: number = st0.scene.index;
+  const target: string[] = st0.scene.graphemes;
+  for (let i = 0; i < target.length; i += 1) {
+    await page.waitForFunction(
+      ({ wi, slot }) => {
+        const state = (window as any).__szovarazs?.getState();
+        if (!state || state.activeScene !== "IslandGame") return false;
+        const s = state.scene;
+        if (s.index !== wi || s.mode !== "order") return false;
+        if (s.completed) return true;
+        return !s.orderLocked && !s.draggingTileId && s.completedLetters === slot && s.nextGrapheme != null;
+      },
+      { wi: wordIndex, slot: i },
+      { timeout: 10_000 },
+    );
+    const st = await getState(page);
+    if (st.scene.completed) return;
+    const expected: string = st.scene.nextGrapheme;
+    const tile = (st.scene.trayTiles as any[]).find((t) => t.value === expected);
+    const slot = st.scene.orderSlots?.[i];
+    if (!tile || !slot) throw new Error(`Missing tile/slot for ordering grapheme "${expected}" at ${i}`);
+    const from = await screenPoint(page, tile.x, tile.y);
+    const to = await screenPoint(page, slot.x, st.scene.slotBounds.y);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    // Wait until the drop resolved: either locked phoneme/progress advanced, challenge done or returned.
+    await page.waitForFunction(
+      ({ wi, before }) => {
+        const state = (window as any).__szovarazs?.getState();
+        if (!state || state.activeScene !== "IslandGame") return true;
+        const s = state.scene;
+        return s.index !== wi || s.completed || s.completedLetters > before || (!s.orderLocked && !s.draggingTileId);
+      },
+      { wi: wordIndex, before: i },
+      { timeout: 10_000 },
+    );
+  }
+  await page.waitForFunction(
+    () => {
+      const state = (window as any).__szovarazs?.getState();
+      if (!state || state.activeScene !== "IslandGame") return true;
+      return state.scene.completed === true || state.scene.mode !== "order";
+    },
+    null,
+    { timeout: 10_000 },
+  );
+}
+
+/**
+ * Drag a specific tile in the ordering top tray to a logical screen point
+ * (used to test wrong drops, quiet return and drag-only behavior).
+ */
+export async function dragOrderTileTo(page: Page, tileId: string, lx: number, ly: number): Promise<void> {
+  const st = await getState(page);
+  const tile = (st.scene.trayTiles as any[]).find((t) => t.id === tileId);
+  if (!tile) throw new Error(`Ordering tile "${tileId}" not in tray`);
+  const from = await screenPoint(page, tile.x, tile.y);
+  const to = await screenPoint(page, lx, ly);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Drag the current ordering tile with the wrong value onto the bottom field. */
+export async function dragWrongOrderTileToSlots(page: Page): Promise<string> {
+  const st = await getState(page);
+  const expected = st.scene.nextGrapheme;
+  const wrong = (st.scene.trayTiles as any[]).find((t) => t.value !== expected);
+  if (!wrong) throw new Error("No wrong tile available");
+  const slot = st.scene.orderSlots?.[st.scene.completedLetters];
+  await dragOrderTileTo(page, wrong.id, st.scene.slotBounds.x, st.scene.slotBounds.y);
+  void slot;
+  return wrong.value;
+}
+
+/** Complete the current unified-game challenge using its mode (tracing or ordering). */
+export async function playCurrentChallenge(page: Page): Promise<void> {
+  const st = await getState(page);
+  if (st.activeScene !== "IslandGame") throw new Error(`Not in IslandGame (scene=${st.activeScene})`);
+  const wordIndex: number = st.scene.index;
+  if (st.scene.mode === "trace") await traceWord(page);
+  else await dragCurrentOrderWord(page);
+  await page.waitForFunction(
+    (wi) => {
+      const state = (window as any).__szovarazs?.getState();
+      if (!state || state.activeScene !== "IslandGame") return true;
+      return state.scene.index !== wi || state.scene.completed === true;
+    },
+    wordIndex,
+    { timeout: 10_000 },
+  );
+}
+
+/** Tap the current ordering challenge's object picture to hear the word hint. */
+export async function tapOrderIcon(page: Page): Promise<void> {
+  const st = await getState(page);
+  const icon = st.hotspots.find((h: any) => h.id === "order-icon");
+  if (!icon) throw new Error("order-icon hotspot not found");
+  const p = await screenPoint(page, icon.x, icon.y);
+  await page.mouse.click(p.x, p.y);
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");

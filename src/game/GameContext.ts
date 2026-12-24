@@ -2,23 +2,22 @@
 // Kept framework-free (no Phaser imports) so DOM modules can use it too.
 import { AudioEngine } from "../audio/AudioEngine.ts";
 import type { IslandId } from "../data/islands.ts";
-import { ISLANDS, UNLOCK_WORDS_NEEDED } from "../data/islands.ts";
+import { ISLAND_BY_ID, ISLANDS, ISLAND_POINTS_NEEDED } from "../data/islands.ts";
 import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
 import {
+  awardIslandPoint,
   completeRound,
   createFreshProgress,
+  islandGoal,
   isIslandUnlocked,
   loadProgress,
-  recordRecognition,
   recordSummon,
   resetProgress,
   saveProgress,
   updateSettings,
   wordProgress,
-  wordStatus,
   type ProgressState,
   type Settings,
-  type WordStatus,
 } from "../logic/progress.ts";
 import { IS_TEST_MODE } from "./timing.ts";
 
@@ -87,23 +86,34 @@ class GameState {
     saveProgress(next);
   }
 
+  /** Awaken/summon a word (with optional hint) without awarding island points. */
   recordSummon(wordId: string, opts: { hinted?: boolean } = {}): ProgressState {
     const word = WORD_BY_ID[wordId];
     if (!word) return this.progress;
-    const before = this.progress;
-    const after = recordSummon(before, wordId, { ...opts, now: Date.now() });
+    const after = recordSummon(this.progress, wordId, { ...opts, now: Date.now() });
     this.setProgress(after);
-    const island = ISLANDS.find((i) => i.id === word.islandId);
-    const nextIsland = island ? ISLANDS[island.index + 1] : undefined;
-    if (nextIsland && !isIslandUnlocked(before, nextIsland.id) && isIslandUnlocked(after, nextIsland.id)) {
-      this.recentlyUnlocked = nextIsland.id;
-    }
     return after;
   }
 
-  recordRecognition(wordId: string, opts: { correct: boolean; usedHint?: boolean }): ProgressState {
-    const after = recordRecognition(this.progress, wordId, { ...opts, now: Date.now() });
+  /**
+   * One completed word challenge in the unified island game: awakens the word
+   * and, when it is still below 5 points, awards one island point. Both are
+   * persisted once; crossing 5 points queues the next-island Map celebration.
+   */
+  completeChallenge(
+    islandId: IslandId,
+    wordId: string,
+    opts: { hinted?: boolean; awardPoint?: boolean } = {},
+  ): ProgressState {
+    const before = this.progress;
+    let after = recordSummon(before, wordId, { hinted: opts.hinted, now: Date.now() });
+    if (opts.awardPoint !== false) after = awardIslandPoint(after, islandId);
     this.setProgress(after);
+    const island = ISLAND_BY_ID[islandId];
+    const nextIsland = ISLANDS[island.index + 1];
+    if (!this.progress.settings.unlockAll && nextIsland && !isIslandUnlocked(before, nextIsland.id) && isIslandUnlocked(after, nextIsland.id)) {
+      this.recentlyUnlocked = nextIsland.id;
+    }
     return after;
   }
 
@@ -189,22 +199,17 @@ class GameState {
   dump(): Record<string, unknown> {
     const islands: Record<string, unknown> = {};
     for (const island of ISLANDS) {
-      const words: Record<string, { status: WordStatus; met: boolean; summoned: number; hinted: number; recognitionCorrect: number; recognitionWrong: number; recognitionStreak: number }> = {};
+      const words: Record<string, { met: boolean; summoned: number; hinted: number }> = {};
       for (const w of ISLAND_WORDS[island.id]) {
         const wp = wordProgress(this.progress, w.id);
-        words[w.id] = {
-          status: wordStatus(wp),
-          met: wp.met,
-          summoned: wp.summoned,
-          hinted: wp.hinted,
-          recognitionCorrect: wp.recognitionCorrect,
-          recognitionWrong: wp.recognitionWrong,
-          recognitionStreak: wp.recognitionStreak,
-        };
+        words[w.id] = { met: wp.met, summoned: wp.summoned, hinted: wp.hinted };
       }
+      const goal = islandGoal(this.progress, island.id);
       islands[island.id] = {
         met: ISLAND_WORDS[island.id].filter((w) => wordProgress(this.progress, w.id).met).length,
         unlocked: isIslandUnlocked(this.progress, island.id),
+        points: goal.points,
+        modeBag: [...goal.modeBag],
         words,
       };
     }
@@ -217,7 +222,7 @@ class GameState {
         islands,
         settings: this.progress.settings,
         stats: this.progress.stats,
-        unlockWordsNeeded: UNLOCK_WORDS_NEEDED,
+        islandPointsNeeded: ISLAND_POINTS_NEEDED,
       },
       audio: { unlocked: this.audio.unlocked, log: this.audio.log },
       recentlyUnlocked: this.recentlyUnlocked,

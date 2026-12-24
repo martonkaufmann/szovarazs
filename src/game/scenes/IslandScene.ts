@@ -1,28 +1,52 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
-import {
-  ISLAND_BY_ID,
-  ISLANDS,
-  KINCSKERESO_MIN_MET,
-  MELYIK_MIN_MET,
-  WORDS_PER_ISLAND,
-  type IslandId,
-} from "../../data/islands.ts";
+import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS } from "../../data/words.ts";
 import { wordNormalKey } from "../../data/clipScript.ts";
-import { metCount, wordProgress } from "../../logic/progress.ts";
-import type { RoundActivity } from "../../logic/progress.ts";
+import { islandComplete, islandPoints, metCount, wordProgress, type RoundActivity } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { burstStars, confettiRain, sparkleAt, zzzSprites } from "../fx.ts";
-import { ACTIVITY_ICON, ACTIVITY_SCENE } from "../activityKeys.ts";
-import { addIconButton, addCard, drawDots, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
+import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
+import { addIconButton, addCard, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
 
 export interface IslandSceneData {
   islandId: IslandId;
-  roundDone?: { activity: RoundActivity; freshWords: string[] };
+  roundDone?: { activity: RoundActivity; freshWords: string[]; milestone?: boolean };
   freshWords?: string[];
   unlockNotice?: boolean;
+}
+
+function drawIslandHud(g: Phaser.GameObjects.Graphics, points: number, met: number, color: number): void {
+  g.clear();
+  // Row 1: 5 bigger point pips (goal: 5 points completes the island).
+  const pointGap = 30;
+  const pointsStart = -((ISLAND_POINTS_NEEDED - 1) * pointGap) / 2;
+  for (let i = 0; i < ISLAND_POINTS_NEEDED; i += 1) {
+    const x = pointsStart + i * pointGap;
+    if (i < points) {
+      g.fillStyle(color, 1);
+      g.fillCircle(x, -12, 10);
+      g.lineStyle(3, 0xffffff, 1);
+      g.strokeCircle(x, -12, 10);
+    } else {
+      g.fillStyle(0xffffff, 0.8);
+      g.fillCircle(x, -12, 10);
+      g.lineStyle(3, 0x8a7462, 0.45);
+      g.strokeCircle(x, -12, 10);
+    }
+  }
+  // Row 2: 8 smaller awakened-word dots.
+  const wordGap = 15;
+  const wordsStart = -((WORDS_PER_ISLAND - 1) * wordGap) / 2;
+  for (let i = 0; i < WORDS_PER_ISLAND; i += 1) {
+    const x = wordsStart + i * wordGap;
+    g.fillStyle(i < met ? color : 0xdfceb9, i < met ? 1 : 0.9);
+    g.fillCircle(x, 19, 4.6);
+    if (i < met) {
+      g.lineStyle(1.5, 0xffffff, 0.9);
+      g.strokeCircle(x, 19, 4.6);
+    }
+  }
 }
 
 export class IslandScene extends Phaser.Scene {
@@ -45,17 +69,23 @@ export class IslandScene extends Phaser.Scene {
     const island = ISLAND_BY_ID[this.islandId];
     const state = gameState.progress;
     const met = metCount(state, this.islandId);
+    const points = islandPoints(state, this.islandId);
+    const done = islandComplete(state, this.islandId);
     const islandColor = Phaser.Display.Color.HexStringToColor(island.color).color;
     const words = ISLAND_WORDS[this.islandId];
     const freshWords = this.dataIn.roundDone?.freshWords ?? this.dataIn.freshWords ?? [];
     const freshSet = new Set(freshWords);
+    const roundDone = this.dataIn.roundDone;
 
     gameState.sceneContext = { key: "Island", data: { islandId: this.islandId } };
     gameState.setSnapshot("Island", {
       islandId: this.islandId,
       metCount: met,
-      islandComplete: met >= WORDS_PER_ISLAND,
-      roundDone: this.dataIn.roundDone?.activity ?? null,
+      points,
+      targetPoints: ISLAND_POINTS_NEEDED,
+      islandComplete: done,
+      roundDone: roundDone?.activity ?? null,
+      roundMilestone: roundDone?.milestone === true,
       freshWords: [...freshWords],
       panelVisible: false,
       hatchSequence: [],
@@ -63,14 +93,14 @@ export class IslandScene extends Phaser.Scene {
     setPageBackdrop(island.skyColor, island.softColor);
     gameState.audio.setMusic(this.islandId);
 
-    // Background: sleeping plate + awake plate whose alpha grows with progress.
+    // Background: sleeping plate + awake plate whose alpha grows with awakened words.
     this.add.image(640, 360, `bg:${this.islandId}_sleeping`).setDisplaySize(1280, 720).setDepth(-20);
     const awakeBg = this.add.image(640, 360, `bg:${this.islandId}_awake`).setDisplaySize(1280, 720).setDepth(-19);
     awakeBg.setAlpha(met === 0 ? 0 : 0.06 + 0.94 * (met / WORDS_PER_ISLAND));
     if (met > 0) awakeBg.setAlpha(0);
     this.tweens.add({ targets: awakeBg, alpha: met === 0 ? 0 : 0.06 + 0.94 * (met / WORDS_PER_ISLAND), duration: 700, ease: "Sine.Out" });
 
-    // Objects & spots
+    // Objects & spots (still driven by awakened `met` words).
     const freshOrder: string[] = [];
     words.forEach((word, idx) => {
       const spot = island.spots[idx]!;
@@ -90,7 +120,6 @@ export class IslandScene extends Phaser.Scene {
         return;
       }
 
-      // Soft coloured wake-patch glow under the living object.
       const patch = this.add.image(spot.x, spot.y + 26, `patch:${word.id}`).setDisplaySize(210 * (spot.scale / 0.48), 210 * (spot.scale / 0.48));
       patch.setAlpha(0.88).setDepth(1);
 
@@ -128,7 +157,7 @@ export class IslandScene extends Phaser.Scene {
     });
     gameState.patchSnapshot({ hatchSequence: freshOrder });
 
-    // Top HUD: back to map, 8-dot progress, adult gate
+    // Top HUD: back to map, combined points + words card, adult gate.
     addIconButton(this, {
       x: 68,
       y: 64,
@@ -141,10 +170,10 @@ export class IslandScene extends Phaser.Scene {
       },
     });
 
-    const dotBar = addCard(this, 640, 48, 286, 46, { radius: 23, fill: 0xfffbf3, alpha: 0.88, shadow: false }, 30);
-    const dots = this.add.graphics();
-    drawDots(dots, { total: WORDS_PER_ISLAND, filled: met, color: islandColor, radius: 11, gap: 28, cx: 0, cy: 0 });
-    dotBar.container.add(dots);
+    const hudCard = addCard(this, 640, 48, 330, 76, { radius: 32, fill: 0xfffbf3, alpha: 0.92, shadow: false }, 30);
+    const hudG = this.add.graphics();
+    drawIslandHud(hudG, points, met, islandColor);
+    hudCard.container.add(hudG);
 
     addIconButton(this, {
       x: 1232,
@@ -157,13 +186,8 @@ export class IslandScene extends Phaser.Scene {
       onClick: () => gameState.openAdultGate(),
     });
 
-    // Bottom activity bar
-    const activityDefs: Array<{ activity: RoundActivity; x: number; available: boolean; needed: number }> = [
-      { activity: "varazsszo", x: 500, available: true, needed: 0 },
-      { activity: "melyik-szo", x: 640, available: met >= MELYIK_MIN_MET, needed: MELYIK_MIN_MET },
-      { activity: "kincskereso", x: 780, available: met >= KINCSKERESO_MIN_MET, needed: KINCSKERESO_MIN_MET },
-    ];
-    for (const def of activityDefs) this.createActivityButton(def.activity, def.x, def.available, def.needed, met, islandColor);
+    // Bottom bar: ONE main island game + album.
+    this.createMainGameButton(islandColor, points);
 
     addIconButton(this, {
       x: 1186,
@@ -180,7 +204,6 @@ export class IslandScene extends Phaser.Scene {
     this.mascot = new Mascot(this, 104, 634, 0.46);
     this.mascot.setDepth(30);
 
-    const roundDone = this.dataIn.roundDone;
     if (roundDone) {
       this.time.delayedCall(520, () => this.showRoundPanel(roundDone));
     }
@@ -190,104 +213,81 @@ export class IslandScene extends Phaser.Scene {
     });
   }
 
-  private createActivityButton(
-    activity: RoundActivity,
-    x: number,
-    available: boolean,
-    needed: number,
-    met: number,
-    islandColor: number,
-  ): void {
-    const c = this.add.container(x, 646).setDepth(40);
+  private createMainGameButton(islandColor: number, points: number): void {
+    const x = 640;
+    const y = 646;
+    const c = this.add.container(x, y).setDepth(40);
     const g = this.add.graphics();
     g.fillStyle(0x4a3728, 0.16);
-    g.fillCircle(0, 8, 68);
-    g.fillStyle(available ? 0xfffbf3 : 0xe8edf2, 0.97);
-    g.fillCircle(0, 0, 66);
-    g.lineStyle(6, available ? islandColor : 0xb7c3cf, 1);
-    g.strokeCircle(0, 0, 66);
+    g.fillCircle(0, 9, 80);
+    g.fillStyle(0xfffbf3, 0.98);
+    g.fillCircle(0, 0, 76);
+    g.lineStyle(7, islandColor, 1);
+    g.strokeCircle(0, 0, 76);
     c.add(g);
-    const img = this.add.image(0, 0, `ui:${ACTIVITY_ICON[activity]}`).setDisplaySize(126, 126);
-    if (!available) img.setAlpha(0.42);
+    const img = this.add.image(0, -2, "ui:island_game").setDisplaySize(142, 142);
     c.add(img);
-    if (!available) {
-      const shade = this.add.graphics();
-      shade.fillStyle(0x8d9cab, 0.28);
-      shade.fillCircle(0, 0, 62);
-      c.add(shade);
-      const z = this.add.image(44, -44, "fx:z").setScale(0.5).setAlpha(0.95);
-      c.add(z);
-      this.tweens.add({ targets: z, y: -56, alpha: 0.6, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    } else if (activity === "varazsszo" && met === 0) {
+    if (points === 0) {
       const glow = this.add.graphics();
       glow.lineStyle(6, 0xffffff, 0.95);
-      glow.strokeCircle(0, 0, 74);
+      glow.strokeCircle(0, 0, 84);
       c.addAt(glow, 0);
-      this.tweens.add({ targets: glow, alpha: 0.2, scaleX: 1.07, scaleY: 1.07, duration: 820, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+      this.tweens.add({ targets: glow, alpha: 0.2, scaleX: 1.06, scaleY: 1.06, duration: 820, yoyo: true, repeat: -1, ease: "Sine.InOut" });
     }
 
-    c.setInteractive(new Phaser.Geom.Circle(0, 0, 66), Phaser.Geom.Circle.Contains);
+    c.setInteractive(new Phaser.Geom.Circle(0, 0, 76), Phaser.Geom.Circle.Contains);
     c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (this.panelVisible) return;
       gameState.audio.playSfx("ui_button");
       pressBounce(this, c);
-      if (!available) {
-        gameState.audio.playSfx("ui_zzz");
-        const remaining = needed - met;
-        void gameState.audio.playVoice(remaining <= 1 ? "ui:locked_one" : "ui:locked_more");
-        this.tweens.add({ targets: c, x: x + 6, duration: 55, yoyo: true, repeat: 2, ease: "Sine.InOut", onComplete: () => c.setX(x) });
-        const zs = zzzSprites(this, x + 50, 590, 2);
-        this.time.delayedCall(900, () => zs.forEach((s) => s.destroy()));
-        return;
-      }
       this.time.delayedCall(90, () => {
-        if (this.scene.isActive()) this.scene.start(ACTIVITY_SCENE[activity], { islandId: this.islandId });
+        if (this.scene.isActive()) this.scene.start("IslandGame", { islandId: this.islandId });
       });
     });
 
     hotspot(this, {
-      id: `activity:${activity}`,
+      id: "activity:island-game",
       x,
-      y: 646,
-      r: 68,
-      meta: { available, met, needed },
+      y,
+      r: 80,
+      meta: { available: true, points, targetPoints: ISLAND_POINTS_NEEDED },
     });
   }
 
-  private showRoundPanel(roundDone: { activity: RoundActivity; freshWords: string[] }): void {
+  private showRoundPanel(roundDone: { activity: RoundActivity; freshWords: string[]; milestone?: boolean }): void {
     if (!this.scene.isActive()) return;
     this.panelVisible = true;
     const island = ISLAND_BY_ID[this.islandId];
     const color = Phaser.Display.Color.HexStringToColor(island.color).color;
-    const islandDone = metCount(gameState.progress, this.islandId) >= WORDS_PER_ISLAND;
-    gameState.patchSnapshot({ panelVisible: true, islandComplete: islandDone });
+    const islandDone = islandComplete(gameState.progress, this.islandId);
+    const milestone = roundDone.milestone === true;
+    gameState.patchSnapshot({ panelVisible: true, islandComplete: islandDone, roundMilestone: milestone });
 
-    // Semi-transparent blocker over the whole scene keeps the celebration focused.
     const blocker = this.add.zone(640, 360, 1280, 720).setOrigin(0.5).setInteractive();
     blocker.setDepth(54);
     blocker.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       /* swallow taps outside buttons */
     });
 
-    const panelW = islandDone ? 600 : 560;
-    const panelH = islandDone ? 300 : 236;
-    const panelY = islandDone ? 560 : 592;
-    const btnY = islandDone ? 616 : 590;
+    const panelW = milestone ? 600 : 560;
+    const panelH = milestone ? 300 : 236;
+    const panelY = milestone ? 560 : 592;
+    const btnY = milestone ? 616 : 590;
     const panel = addCard(
       this,
       640,
       panelY,
       panelW,
       panelH,
-      { radius: 36, fill: 0xfffbf3, stroke: islandDone ? 0xffc93c : color, strokeWidth: islandDone ? 9 : 7 },
+      { radius: 36, fill: 0xfffbf3, stroke: milestone ? 0xffc93c : color, strokeWidth: milestone ? 9 : 7 },
       60,
     );
     panel.container.setScale(0.75);
     panel.container.setAlpha(0);
     this.tweens.add({ targets: panel.container, scale: 1, alpha: 1, duration: 320, ease: "Back.Out" });
 
-    if (islandDone) {
-      // Fully awakened island: emblem centered above the buttons.
+    if (milestone) {
+      // Island goal reached (5 points): emblem centered above the buttons.
       const emblem = this.add.image(640, 480, `island:${island.icon}`).setDisplaySize(90, 90).setDepth(64);
       emblem.setScale(0.4).setAlpha(0);
       this.tweens.add({ targets: emblem, scale: 1, alpha: 1, duration: 360, delay: 140, ease: "Back.Out" });
@@ -305,12 +305,12 @@ export class IslandScene extends Phaser.Scene {
       onClick: () => {
         if (!this.scene.isActive()) return;
         if (islandDone) {
-          // Once every word on this island is alive, "play" returns to the
-          // awakened island view instead of looping into endless review rounds.
+          // At 5/5 points the island goal is complete: return to the awakened
+          // hub (practice rounds remain available from the main game button).
           this.scene.start("Island", { islandId: this.islandId });
           return;
         }
-        this.scene.start(ACTIVITY_SCENE[roundDone.activity], { islandId: this.islandId });
+        this.scene.start("IslandGame", { islandId: this.islandId });
       },
     });
     continueBtn.setScale(0.6);
@@ -331,7 +331,7 @@ export class IslandScene extends Phaser.Scene {
     mapBtn.setScale(0.6);
     this.tweens.add({ targets: mapBtn, scale: 1, duration: 300, delay: 180, ease: "Back.Out" });
 
-    if (islandDone) {
+    if (milestone) {
       confettiRain(this, 2300);
       burstStars(this, 640, 380, { count: 34, radius: 330, life: 1000, scale: 1.05 });
       gameState.audio.playSfx("ui_island");

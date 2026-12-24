@@ -1,14 +1,16 @@
 import { test, expect } from "@playwright/test";
 import {
   FAST_QUERY,
+  MODE_BAGS,
   clearAudioLog,
-  enterActivity,
   enterIsland,
+  enterIslandGame,
   expectAudioContains,
   getState,
   openApp,
+  playCurrentChallenge,
+  seedProgress,
   snap,
-  traceWord,
   tapHotspot,
   waitScene,
   waitTitleReady,
@@ -22,6 +24,7 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     page.on("pageerror", (err) => pageErrors.push(err.message));
     page.on("requestfailed", (req) => failedRequests.push(req.url()));
 
+    await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
     await openApp(page);
 
     // Manifest contract
@@ -73,23 +76,26 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await waitTitleReady(page);
     expect((await getState(page)).activeScene).toBe("Title");
 
-    // Full gameplay offline: wake → map → island → Varázsszó tracing → hatch → recorded progress.
+    // Full gameplay offline: wake → map → island → unified game tracing challenge → reveal → saved progress.
     await wakeTitleToMap(page);
     await enterIsland(page, "otthon");
-    await enterActivity(page, "varazsszo", "Varazsszo");
+    await enterIslandGame(page);
     await clearAudioLog(page);
-    await traceWord(page);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 6000 });
+    await playCurrentChallenge(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.mama.met, { timeout: 15_000 }).toBe(true);
+    expect((await getState(page)).progress.islands.otthon.points).toBe(1);
     await page.waitForTimeout(350);
-    await snap(page, "31-offline-varazsszo-hatched");
+    await snap(page, "31-offline-trace-challenge");
 
-    // Saved offline as well.
-    const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v1") ?? "{}"));
+    // Saved offline as well (v2 schema).
+    const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
     expect(saved.islands.otthon.mama.met).toBe(true);
+    expect(saved.islandGoals.otthon.points).toBe(1);
+    expect(saved.schemaVersion).toBe(2);
 
     await context.setOffline(false);
     expect(pageErrors).toEqual([]);
