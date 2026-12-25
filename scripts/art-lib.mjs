@@ -554,45 +554,6 @@ export function podLayers() {
   return content;
 }
 
-export function mascotLayers() {
-  const b = bag();
-  const defs =
-    radialGradient("glow", "0.5", "0.5", "0.5", [[0, "#FFF3A8", 0.95], [0.55, "#FFE27A", 0.45], [1, "#FFE27A", 0]]);
-  // wings (extra, drawn behind body): translucent light cyan, die-cut as a sticker piece
-  b.add(
-    "extra",
-    stickerFilterDefs(),
-    `<g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">`,
-    ell(112, 136, 46, 24, "#CFF3FF", OUT, 6, -32) + ell(208, 136, 46, 24, "#CFF3FF", OUT, 6, 32),
-    ell(118, 138, 28, 12, "#FFFFFF", "none", 0, -32) + ell(202, 138, 28, 12, "#FFFFFF", "none", 0, 32),
-    `</g></g>`,
-  );
-  // body: soft glow halo + glossy die-cut firefly body & head
-  b.add(
-    "body",
-    `<defs>${defs}${stickerFilterDefs()}</defs>`,
-    circ(160, 172, 128, "url(#glow)", "none", 0),
-    `<g filter="url(#stickerOutline)"><g filter="url(#stickerShine)">`,
-    // abdomen lantern
-    pth("M 160 176 Q 206 192 204 232 Q 200 280 160 284 Q 120 280 116 232 Q 114 192 160 176 Z", "#FFD23F"),
-    pth("M 132 222 Q 144 236 160 238 Q 176 236 188 222", "none", "#F0A93A", 7, 'opacity="0.7"'),
-    pth("M 140 252 Q 150 260 160 262 Q 170 260 180 252", "none", "#F0A93A", 7, 'opacity="0.6"'),
-    ovalFill(148, 206, 12, 20, "#FFF6C4", 0.8, -18),
-    // little feet
-    pth("M 132 276 Q 118 288 128 292 Q 140 292 146 282", "#6B4E8C", OUT, 6) + pth("M 188 276 Q 202 288 192 292 Q 180 292 174 282", "#6B4E8C", OUT, 6),
-    // head
-    circ(160, 124, 44, "#6B4E8C"),
-    pth("M 156 82 Q 146 54 132 48", "none", OUT, 7) + circ(129, 44, 8, "#FFD23F", OUT, 5),
-    pth("M 166 82 Q 178 54 192 48", "none", OUT, 7) + circ(195, 44, 8, "#FFD23F", OUT, 5),
-    ovalFill(188, 92, 20, 10, "#FFE27A", 0.55, 0),
-    `</g></g>`,
-  );
-  b.add("cheeks", cheeks(160, 142, 28, 10, 6, "#FF9BB5", 0.65));
-  b.add("eyes", eyes(160, 122, 17, 12));
-  b.add("mouth", openSmile(160, 144, 13, 12));
-  return b.build(320);
-}
-
 export function patchSvg(color) {
   const defs = radialGradient("gp", "0.5", "0.5", "0.5", [[0, color, 0.55], [0.55, color, 0.28], [1, color, 0]]);
   return svg(256, 256, `<defs>${defs}</defs><circle cx="128" cy="128" r="124" fill="url(#gp)"/><circle cx="128" cy="128" r="76" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="4 16" stroke-linecap="round" opacity="0.7"/>${star4(52, 70, 12, "#FFFFFF", "none", 0)}${star4(206, 92, 9, "#FFE27A", "none", 0)}${star4(198, 192, 11, "#FFFFFF", "none", 0)}`);

@@ -46,7 +46,8 @@ export class BootScene extends Phaser.Scene {
     for (const name of art.backgrounds) this.load.image(`bg:${name}`, A(`bg/${name}.png`));
     // Word objects are single clean Flaticon PNG illustrations (no layered badge art).
     for (const word of WORDS) this.load.image(`wordimg:${word.id}`, A(`flaticon/words/${word.id}.png`));
-    for (const layer of art.mascot.layers) this.load.image(`mascot:${layer}`, A(`sprites/mascot/${layer}.png`));
+    // Szikra the mascot bee is a clean Flaticon illustration from the same family as the other icons.
+    this.load.image("mascot:bee", A("flaticon/mascot/bee.png"));
     for (const layer of art.pod.layers) this.load.image(`pod:${layer}`, A(`sprites/pod/${layer}.png`));
     for (const id of art.patches) this.load.image(`patch:${id}`, A(`sprites/patches/${id}.png`));
     for (const icon of art.uiIcons) {

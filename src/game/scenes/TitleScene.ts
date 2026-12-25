@@ -68,6 +68,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.mascot = new Mascot(this, 640, 306, 0.92);
     this.mascot.setDepth(2);
+    gameState.patchSnapshot({ mascotTexture: this.mascot.textureKey });
 
     // pulsing "tap to wake" speaker badge (wrap image in a scale-1 container for absolute scale tweens)
     const badgeBg = this.add.circle(640, 560, 64, 0xfffbf3, 0.95).setStrokeStyle(6, 0xffd23f, 1).setDepth(3);

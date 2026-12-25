@@ -1,5 +1,5 @@
 // Dev helper: renders contact sheets of generated art into artifacts/ for review.
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -53,10 +53,10 @@ await sharp(Buffer.from(bgSheetSvg)).png().toFile(join(root, "artifacts/contact-
 
 // Icons/mascot/pod sheet
 const extras = [...manifest.uiIcons.map((n) => ["ui", n]), ...manifest.islandIcons.map((n) => ["islands", n])];
+const beePath = join(root, "public/assets/flaticon/mascot/bee.png");
 const iconCells = [
   `<circle cx="100" cy="92" r="90" fill="#FFF3E0"/>`,
-  ...manifest.mascot.layers.filter((l) => l !== "extra").map((l) => `<image href="${dataUri(join(SPR, "mascot", `${l}.png`))}" x="22" y="14" width="156" height="156"/>`),
-  `<image href="${dataUri(join(SPR, "mascot/extra.png"))}" x="22" y="14" width="156" height="156" opacity="0.85"/>`,
+  ...(existsSync(beePath) ? [`<image href="${dataUri(beePath)}" x="22" y="14" width="156" height="156"/>`] : []),
   `<text x="100" y="216" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="16" fill="#3B2B20">Szikra</text>`,
 ];
 const iconsSvg = [

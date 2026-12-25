@@ -1,5 +1,5 @@
 {
-  "description": "Curated Flaticon selections for Szóvarázs word illustrations, UI icons, island icons and PWA app icon. Metadata only: PNG files are downloaded by scripts/prepare-flaticon.mjs into gitignored local folders and are never committed.",
+  "description": "Curated Flaticon selections for Szóvarázs word illustrations, UI icons, island icons, mascot bee and PWA app icon. Metadata only: PNG files are downloaded by scripts/prepare-flaticon.mjs into gitignored local folders and are never committed.",
   "licenseNotice": "Local graphic evaluation use only until a Flaticon license is purchased. Flaticon free license otherwise requires visible author attribution and forbids standalone redistribution. Do not push/deploy publicly before licensing.",
   "licenseUrl": "https://media.flaticon.com/license/license.pdf",
   "appIcon": {
@@ -12,6 +12,18 @@
     "packName": "Baby",
     "pngUrl512": "https://cdn-icons-png.flaticon.com/512/709/709418.png",
     "pageUrl": "https://www.flaticon.com/free-icon/abc_709418",
+    "licenseUrl": "https://media.flaticon.com/license/license.pdf"
+  },
+  "mascot": {
+    "id": "347297",
+    "name": "Bee",
+    "kind": "icon",
+    "style": "15",
+    "familyName": "Special",
+    "author": "Magnific",
+    "packName": "Easter",
+    "pngUrl512": "https://cdn-icons-png.flaticon.com/512/347/347297.png",
+    "pageUrl": "https://www.flaticon.com/free-icon/bee_347297",
     "licenseUrl": "https://media.flaticon.com/license/license.pdf"
   },
   "words": {

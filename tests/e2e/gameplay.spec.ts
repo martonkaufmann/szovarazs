@@ -35,6 +35,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(await page.locator("#boot-loader").count()).toBe(0);
     let st = await getState(page);
     expect(st.activeScene).toBe("Title");
+    expect(st.scene.mascotTexture).toBe("mascot:bee");
     expect(st.audio.unlocked).toBe(false);
     await snap(page, "01-title");
 

@@ -26,9 +26,6 @@ for (const [id, meta] of Object.entries(source.objects)) {
     addJob(`objects/${id}/${layer}.svg`, join(SPRITES, "objects", id, `${layer}.png`), 320, 320);
   }
 }
-for (const layer of source.mascot.layers) {
-  addJob(`mascot/${layer}.svg`, join(SPRITES, "mascot", `${layer}.png`), 320, 320);
-}
 for (const layer of source.pod.layers) {
   addJob(`pod/pod.svg`, join(SPRITES, "pod", `${layer}.png`), 320, 320);
 }
@@ -62,7 +59,6 @@ await Promise.all(workers);
 // Art manifest consumed by Phaser (pivot normalized [0..1], order, motion).
 const manifest = {
   objects: source.objects,
-  mascot: source.mascot,
   pod: source.pod,
   backgrounds: source.backgrounds,
   uiIcons: source.icons,

@@ -40,7 +40,6 @@ if (art) {
     for (const layer of meta.layers ?? []) mustExist(`assets/sprites/objects/${word.id}/${layer}.png`, 400);
     mustExist(`assets/sprites/patches/${word.id}.png`, 400);
   }
-  for (const layer of art.mascot.layers) mustExist(`assets/sprites/mascot/${layer}.png`, 400);
   for (const layer of art.pod.layers) mustExist(`assets/sprites/pod/${layer}.png`, 400);
   for (const name of ["map", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])]) {
     mustExist(`assets/bg/${name}.png`, 4000);
@@ -57,6 +56,7 @@ for (const icon of ["back_map", "album", "adult", "install", "play_again", "home
   mustExist(`assets/flaticon/ui/${icon}.png`, 3000);
 }
 for (const icon of art?.islandIcons ?? []) mustExist(`assets/flaticon/islands/${icon}.png`, 3000);
+mustExist("assets/flaticon/mascot/bee.png", 3000);
 for (const f of [
   "icon-192.png",
   "icon-512.png",

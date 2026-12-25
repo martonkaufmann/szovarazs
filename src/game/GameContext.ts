@@ -31,7 +31,6 @@ export interface ArtObjectMeta {
 
 export interface ArtManifest {
   objects: Record<string, ArtObjectMeta>;
-  mascot: ArtObjectMeta;
   pod: { layers: string[] };
   backgrounds: string[];
   uiIcons: string[];

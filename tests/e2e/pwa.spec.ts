@@ -97,6 +97,15 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     expect(saved.islandGoals.otthon.points).toBe(1);
     expect(saved.schemaVersion).toBe(2);
 
+    // The new Flaticon mascot bee is also precached and available while fully offline.
+    const mascotOffline = await page.evaluate(async () => {
+      const res = await fetch("./assets/flaticon/mascot/bee.png");
+      const buf = await res.arrayBuffer();
+      return { ok: res.ok, status: res.status, bytes: buf.byteLength };
+    });
+    expect(mascotOffline.ok).toBe(true);
+    expect(mascotOffline.bytes).toBeGreaterThan(3000);
+
     await context.setOffline(false);
     expect(pageErrors).toEqual([]);
     expect(failedRequests).toEqual([]);

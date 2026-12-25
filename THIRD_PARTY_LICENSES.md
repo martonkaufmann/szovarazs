@@ -16,7 +16,7 @@ Development-only tools (not part of the distributed game):
 
 ## Flaticon graphics (local evaluation — NOT committed to git, license required before public deploy)
 
-Word illustrations (48), visible UI button icons, map/island icons and the PWA/favicon app icon are sourced from **Flaticon** (https://www.flaticon.com). Only selection **metadata** (numeric IDs, source page URLs, 512px CDN URLs, author names and license URL) is committed, in `art/flaticon-selection.json`.
+Word illustrations (48), visible UI button icons, map/island icons, the mascot bee Szikra (`347297`, Magnific, "Special Lineal color") and the PWA/favicon app icon are sourced from **Flaticon** (https://www.flaticon.com). Only selection **metadata** (numeric IDs, source page URLs, 512px CDN URLs, author names and license URL) is committed, in `art/flaticon-selection.json`.
 
 - Source PNGs are fetched by `scripts/prepare-flaticon.mjs` into gitignored `.flaticon-cache/` and `public/assets/flaticon/` (neither directory is committed to git).
 - Individual authors are recorded per item in `art/flaticon-selection.json` (e.g. Stickers, Magnific, Adorableninana, Meiliastudio, imaginationlol and others).
@@ -24,4 +24,4 @@ Word illustrations (48), visible UI button icons, map/island icons and the PWA/f
 
 **Current status:** local graphic evaluation only, pending the maintainer's purchase of a Flaticon license. **Do not push this branch to GitHub or deploy the built PWA publicly before the license is purchased** (pushing `main` triggers `.github/workflows/deploy.yml`, which downloads these PNGs into `dist/` and publishes them on GitHub Pages).
 
-Szikra the firefly, island backgrounds, ground patches, tracing glyphs, word lists, Hungarian script lines, sound effects and music loops are original to this project. Human voice recordings made through the built-in studio belong to the person who records them.
+Island backgrounds, ground patches, tracing glyphs, word lists, Hungarian script lines, sound effects and music loops are original to this project; Szikra the mascot is the Flaticon bee listed above. Human voice recordings made through the built-in studio belong to the person who records them.

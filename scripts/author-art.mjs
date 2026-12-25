@@ -11,7 +11,7 @@ import * as A from "./art-lib.mjs";
 const {
   OUT, SW, SKIN, SKIN_2, svg, circ, ell, rrect, pth, ln, dot, ovalFill, flip, star4, star5,
   eyes, eyesAt, bigEye, openSmile, cheeks, freckles, flower, grassTufts, butterfly,
-  backgroundSvg, mapBackgroundSvg, titleBackgroundSvg, podLayers, mascotLayers, patchSvg, starFx,
+  backgroundSvg, mapBackgroundSvg, titleBackgroundSvg, podLayers, patchSvg, starFx,
   iconSvg, islandIconSvg, appIconSvg, dressObjectLayerSvg,
 } = A;
 
@@ -1235,7 +1235,7 @@ const recipeIds = new Set(Object.keys(OBJECT_RECIPES));
 for (const id of wordIds) if (!recipeIds.has(id)) throw new Error(`Missing art recipe for word "${id}"`);
 for (const id of recipeIds) if (!wordIds.has(id)) throw new Error(`Art recipe "${id}" is not a word in words.ts`);
 
-const source = { objects: {}, mascot: null, pod: null, backgrounds: [], icons: [], islandIcons: [], fx: [], patches: [], appIcon: null };
+const source = { objects: {}, pod: null, backgrounds: [], icons: [], islandIcons: [], fx: [], patches: [], appIcon: null };
 
 for (const word of WORDS) {
   lastBag = null;
@@ -1266,11 +1266,8 @@ for (const word of WORDS) {
   };
 }
 
-// Mascot Szikra & magic pod (raw SVG content -> full files)
+// Magic pod (raw SVG content -> full files). Szikra the mascot is a Flaticon bee PNG (see art/flaticon-selection.json).
 {
-  const layers = mascotLayers();
-  for (const [name, content] of Object.entries(layers)) writeSvg(`mascot/${name}.svg`, content);
-  source.mascot = { layers: ["extra", "body", "cheeks", "eyes", "mouth"], pivots: { extra: [0.5, 0.44] }, extraBack: true, motion: "float", extraAnim: "flap" };
   writeSvg("pod/pod.svg", svg(320, 320, podLayers()));
   source.pod = { layers: ["pod"] };
 }
@@ -1313,4 +1310,4 @@ writeSvg("app-icon-maskable.svg", appIconSvg(true));
 source.appIcon = { normal: "app-icon", maskable: "app-icon-maskable" };
 
 writeFileSync(join(root, "art/art-source.json"), JSON.stringify(source, null, 2) + "\n");
-console.log(`Authored SVG sources: ${WORDS.length} objects, ${source.backgrounds.length} backgrounds, ${source.icons.length} UI icons, ${source.islandIcons.length} island icons, mascot, pod, fx, ${source.patches.length} patches.`);
+console.log(`Authored SVG sources: ${WORDS.length} objects, ${source.backgrounds.length} backgrounds, ${source.icons.length} UI icons, ${source.islandIcons.length} island icons, pod, fx, ${source.patches.length} patches.`);

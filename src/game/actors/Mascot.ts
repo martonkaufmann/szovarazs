@@ -1,61 +1,49 @@
 import Phaser from "phaser";
-import { gameState } from "../GameContext.ts";
 import { burstStars } from "../fx.ts";
-import { LayeredActor } from "./LayeredActor.ts";
 
-/** Szikra — the friendly non-verbal firefly guide. */
-export class Mascot extends LayeredActor {
+/** Display box (px) at scale 1, tuned to match the previous mascot's visible footprint. */
+const MASCOT_BOX = 300;
+
+/** Szikra — the friendly non-verbal bee guide (Flaticon "Special Lineal color" bee). */
+export class Mascot extends Phaser.GameObjects.Container {
+  readonly image: Phaser.GameObjects.Image;
+  readonly textureKey = "mascot:bee";
   private baseX: number;
   private baseY: number;
   private bob: Phaser.Tweens.Tween | null = null;
-  private wingTween: Phaser.Tweens.Tween | null = null;
-  private blinkTimer: Phaser.Time.TimerEvent | null = null;
+  private tiltTween: Phaser.Tweens.Tween | null = null;
   private stationary: boolean;
   recentFlight: Phaser.Tweens.Tween | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number, scale = 0.44, opts: { stationary?: boolean } = {}) {
-    const meta = gameState.art?.mascot;
-    if (!meta) throw new Error("Missing mascot metadata");
-    super(scene, x, y, "mascot", meta, scale);
+    super(scene, x, y);
     this.baseX = x;
     this.baseY = y;
     this.stationary = opts.stationary ?? false;
+    this.image = scene.add.image(0, 0, this.textureKey).setDisplaySize(MASCOT_BOX * scale, MASCOT_BOX * scale);
+    this.add(this.image);
+    scene.add.existing(this);
     this.startIdle();
   }
 
   startIdle(): void {
-    const extra = this.layers.extra;
-    if (!this.stationary) {
-      this.bob = this.scene.tweens.add({
-        targets: this,
-        y: this.baseY - 8,
-        duration: 1350,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.InOut",
-      });
-    }
-    if (extra) {
-      this.wingTween = this.scene.tweens.add({
-        targets: extra,
-        angle: { from: -11, to: 11 },
-        duration: 280,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.InOut",
-      });
-    }
-    const blink = () => {
-      this.blinkTimer = this.scene.time.delayedCall(2200 + Math.random() * 2600, () => {
-        if (!this.active) return;
-        const eyes = this.layers.eyes;
-        if (eyes) {
-          this.scene.tweens.add({ targets: eyes, scaleY: this.layerScale * 0.12, duration: 70, yoyo: true, hold: 40 });
-        }
-        blink();
-      });
-    };
-    blink();
+    if (this.stationary) return;
+    this.bob = this.scene.tweens.add({
+      targets: this,
+      y: this.baseY - 7,
+      duration: 1350,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    this.tiltTween = this.scene.tweens.add({
+      targets: this.image,
+      angle: { from: -3, to: 3 },
+      duration: 1700,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
   }
 
   setHome(x: number, y: number): void {
@@ -95,10 +83,9 @@ export class Mascot extends LayeredActor {
   }
 
   override destroy(fromScene?: boolean): void {
-    this.blinkTimer?.remove(false);
     this.recentFlight?.remove();
     this.bob?.remove();
-    this.wingTween?.remove();
+    this.tiltTween?.remove();
     super.destroy(fromScene);
   }
 }

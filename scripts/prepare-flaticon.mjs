@@ -39,6 +39,7 @@ for (const id of wordIds) {
 for (const island of ISLANDS) {
   if (!selection.islands?.[island.id]) throw new Error(`flaticon-selection.json missing island icon for "${island.id}"`);
 }
+if (!selection.mascot) throw new Error("flaticon-selection.json missing mascot entry");
 
 async function verify512(filePath) {
   const meta = await sharp(filePath).metadata();
@@ -56,6 +57,7 @@ const collect = (item) => {
 for (const w of WORDS) collect(selection.words[w.id]);
 for (const item of Object.values(UI_SOURCES)) collect(item);
 for (const island of ISLANDS) collect(selection.islands[island.id]);
+collect(selection.mascot);
 collect(selection.appIcon);
 
 mkdirSync(cacheDir, { recursive: true });
@@ -109,7 +111,7 @@ console.log(`Flaticon source cache ready (${fetched} PNGs verified in .flaticon-
 
 // Fresh ignored output tree.
 rmSync(outRoot, { recursive: true, force: true });
-for (const sub of ["words", "ui", "islands", "icons"]) mkdirSync(join(outRoot, sub), { recursive: true });
+for (const sub of ["words", "ui", "islands", "mascot", "icons"]) mkdirSync(join(outRoot, sub), { recursive: true });
 
 const cachedPath = (item) => join(cacheDir, `${item.id}.png`);
 
@@ -123,6 +125,7 @@ for (const island of ISLANDS) {
   // Stored under island.icon so existing `island:${island.icon}` texture keys work directly.
   copyFileSync(cachedPath(selection.islands[island.id]), join(outRoot, "islands", `${island.icon}.png`));
 }
+copyFileSync(cachedPath(selection.mascot), join(outRoot, "mascot", "bee.png"));
 
 // PWA / app icons composited onto a warm Szóvarázs cream-apricot background.
 const appIconPath = cachedPath(selection.appIcon);
@@ -157,5 +160,5 @@ await makeAppIcon("favicon-32.png", 32, 0.78, false);
 const wordCount = WORDS.length;
 console.log(
   `Prepared public/assets/flaticon/: ${wordCount} word PNGs, ${Object.keys(UI_SOURCES).length} UI icons, ` +
-    `${ISLANDS.length} island icons, 7 PWA/favicon icons.`,
+    `${ISLANDS.length} island icons, 1 mascot PNG, 7 PWA/favicon icons.`,
 );

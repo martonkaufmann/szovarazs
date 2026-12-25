@@ -61,6 +61,8 @@ const ORDER_TILE_H = 116;
 const ORDER_TILE_GAP = 22;
 const ORDER_SLOT_GAP = 22;
 const ORDER_DRAG_MARGIN = 14;
+/** Uniform gap between letters in the tracing word strip (start and completion). */
+const TRACE_WORD_GAP = 12;
 
 // ── Word-to-picture matching layout (logical 1280×720 coordinates) ────────
 const MATCH_WORD = { x: 640, y: 136, h: 112, minW: 320 };
@@ -128,6 +130,13 @@ function tileWidth(g: string): number {
 }
 function tileFontSize(g: string): number {
   return g.length >= 3 ? 44 : g.length === 2 ? 54 : 64;
+}
+function traceSlotWidth(g: string): number {
+  return g.length >= 3 ? 98 : g.length === 2 ? 82 : 56;
+}
+/** Equal-width cells per word so every letter center/gap is evenly spaced. */
+function uniformCellWidth(graphemes: readonly string[], widthOf: (g: string) => number): number {
+  return Math.max(...graphemes.map(widthOf));
 }
 
 /** The unified island game: randomly chosen letter-tracing, letter-ordering or word-to-picture challenges. */
@@ -263,7 +272,7 @@ export class IslandGameScene extends Phaser.Scene {
       ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
 
-    this.mascot = new Mascot(this, 162, 128, 0.38, { stationary: true });
+    this.mascot = new Mascot(this, 186, 132, 0.34, { stationary: true });
     this.mascot.setDepth(50);
 
     this.layer = this.add.container(0, 0);
@@ -429,13 +438,12 @@ export class IslandGameScene extends Phaser.Scene {
     card.lineBetween(STAGE_LEFT + 42, STAGE.y + 6, STAGE_LEFT + TRACE_DISPLAY - 42, STAGE.y + 6);
     this.layer.add(card);
 
-    // Word strip: empty slots for every letter; traced uppercase letters pop in.
-    const widths = word.graphemes.map((g) => (g.length >= 3 ? 98 : g.length === 2 ? 82 : 56));
-    const gap = 12;
-    const totalW = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+    // Word strip: equal-width cells with one uniform gap so letters stay evenly spaced.
+    const w = uniformCellWidth(word.graphemes, traceSlotWidth);
+    const gap = TRACE_WORD_GAP;
+    const totalW = w * word.graphemes.length + gap * (word.graphemes.length - 1);
     let x = 640 - totalW / 2;
     word.graphemes.forEach((grapheme, i) => {
-      const w = widths[i]!;
       const cx = x + w / 2;
       const container = this.add.container(cx, WORD_Y);
       const bg = this.add.graphics();
@@ -545,10 +553,12 @@ export class IslandGameScene extends Phaser.Scene {
     drawPanel(ORDER_SLOTS.x, ORDER_SLOTS.y, ORDER_SLOTS.w, ORDER_SLOTS.h, 0xe6d2bc);
     layer.add(panels);
 
-    // Slots (left-to-right spelling).
+    // Slots (left-to-right spelling). All tiles/slots in a word share the same
+    // cell width so letters are evenly spaced regardless of digraph tiles.
+    const cellW = uniformCellWidth(word.graphemes, tileWidth);
     this.orderSlots = [];
     word.graphemes.forEach((grapheme, i) => {
-      const w = tileWidth(grapheme);
+      const w = cellW;
       const container = this.add.container(0, ORDER_SLOTS.y);
       const bg = this.add.graphics();
       const label = txt(this, 0, -2, upperGrapheme(grapheme), tileFontSize(grapheme), "#3D2C20");
@@ -563,7 +573,7 @@ export class IslandGameScene extends Phaser.Scene {
     const rng = createRng((Date.now() ^ (0x7f4a7c15 + (this.index + 1) * 2654435761)) >>> 0);
     const scrambled = makeScrambledTiles(word.graphemes, rng);
     this.orderTiles = scrambled.map((t) => {
-      const w = tileWidth(t.value);
+      const w = cellW;
       const h = ORDER_TILE_H;
       const container = this.add.container(0, ORDER_TRAY.y);
       const bg = this.add.graphics();
@@ -654,34 +664,26 @@ export class IslandGameScene extends Phaser.Scene {
       sylGroups.push(Array.from({ length: group.length }, (_, k) => cursor + k));
       cursor += group.length;
     }
-    const insideGap = 2;
-    const betweenGap = 16;
-    let total = 0;
-    sylGroups.forEach((grp, si) => {
-      grp.forEach((slotIdx, k) => {
-        total += this.orderSlots[slotIdx]!.w;
-        if (k < grp.length - 1) total += insideGap;
-      });
-      if (si < sylGroups.length - 1) total += betweenGap;
-    });
+    // Keep the same uniform gap and equal-width cells as the initial slot layout;
+    // syllables are celebrated with marimba notes and a small vertical lift only.
+    const gap = ORDER_SLOT_GAP;
+    const total = this.orderSlots.reduce((n, slot) => n + slot.w, 0) + gap * Math.max(0, this.orderSlots.length - 1);
     let x = ORDER_SLOTS.x - total / 2;
-    const targets: Array<{ slot: OrderSlotVisual; x: number }> = [];
-    sylGroups.forEach((grp, si) => {
-      grp.forEach((slotIdx, k) => {
-        const slot = this.orderSlots[slotIdx]!;
-        targets.push({ slot, x: x + slot.w / 2 });
-        x += slot.w + (k < grp.length - 1 ? insideGap : si < sylGroups.length - 1 ? betweenGap : 0);
-      });
-    });
+    for (const slot of this.orderSlots) {
+      slot.x = x + slot.w / 2;
+      slot.container.setPosition(slot.x, ORDER_SLOTS.y);
+      gameState.updateHotspot(`order-slot:${slot.index}`, { x: slot.x, y: ORDER_SLOTS.y });
+      x += slot.w + gap;
+    }
+    this.syncSnapshot();
     sylGroups.forEach((grp, si) => {
       this.time.delayedCall(si * 170, () => {
         if (!this.scene.isActive() || token !== this.runToken) return;
         gameState.audio.playMarimbaNote(si);
         for (const slotIdx of grp) {
-          const t = targets.find((q) => q.slot.index === slotIdx)!;
-          this.tweens.add({ targets: t.slot.container, x: t.x, y: ORDER_SLOTS.y - 8, duration: 230, ease: "Back.Out" });
-          t.slot.x = t.x;
-          gameState.updateHotspot(`order-slot:${slotIdx}`, { x: t.x, y: ORDER_SLOTS.y - 8 });
+          const slot = this.orderSlots[slotIdx]!;
+          this.tweens.add({ targets: slot.container, y: ORDER_SLOTS.y - 8, duration: 230, ease: "Back.Out" });
+          gameState.updateHotspot(`order-slot:${slotIdx}`, { x: slot.x, y: ORDER_SLOTS.y - 8 });
         }
       });
     });
@@ -1871,43 +1873,36 @@ export class IslandGameScene extends Phaser.Scene {
     const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
     const word = this.currentWord;
 
-    // 1) Syllables hug together in the word strip, one gentle marimba note each.
+    // 1) Syllables are celebrated with one gentle marimba note each and a small
+    // vertical lift; horizontal letter spacing stays uniform (never squeezed).
     const sylGroups: number[][] = [];
     let cursor = 0;
     for (const group of word.syllableGraphemes) {
       sylGroups.push(Array.from({ length: group.length }, (_, k) => cursor + k));
       cursor += group.length;
     }
-    const insideGap = 2;
-    const betweenGap = 16;
-    let totalW = 0;
-    sylGroups.forEach((grp, si) => {
-      grp.forEach((slotIdx, k) => {
-        totalW += this.slots[slotIdx]!.w;
-        if (k < grp.length - 1) totalW += insideGap;
-      });
-      if (si < sylGroups.length - 1) totalW += betweenGap;
-    });
+    const gap = TRACE_WORD_GAP;
+    const totalW = this.slots.reduce((n, slot) => n + slot.w, 0) + gap * Math.max(0, this.slots.length - 1);
     let x = 640 - totalW / 2;
     const targets: Array<{ slot: WordSlot; x: number }> = [];
-    sylGroups.forEach((grp, si) => {
-      grp.forEach((slotIdx, k) => {
-        const slot = this.slots[slotIdx]!;
-        targets.push({ slot, x: x + slot.w / 2 });
-        x += slot.w + (k < grp.length - 1 ? insideGap : si < sylGroups.length - 1 ? betweenGap : 0);
-      });
-    });
+    for (const slot of this.slots) {
+      const targetX = x + slot.w / 2;
+      targets.push({ slot, x: targetX });
+      slot.x = targetX;
+      slot.container.setPosition(targetX, WORD_Y);
+      x += slot.w + gap;
+    }
+    this.syncSnapshot();
     sylGroups.forEach((grp, si) => {
       this.time.delayedCall(si * 170, () => {
         if (!this.scene.isActive()) return;
         gameState.audio.playMarimbaNote(si);
         for (const slotIdx of grp) {
           const t = targets.find((q) => q.slot.index === slotIdx)!;
-          this.tweens.add({ targets: t.slot.container, x: t.x, y: WORD_Y - 8, duration: 230, ease: "Back.Out" });
+          this.tweens.add({ targets: t.slot.container, y: WORD_Y - 8, duration: 230, ease: "Back.Out" });
         }
       });
     });
-    for (const t of targets) t.slot.x = t.x;
     await this.wait(sylGroups.length * 170 + 360);
     if (!isCurrent()) return;
 
@@ -2170,6 +2165,16 @@ export class IslandGameScene extends Phaser.Scene {
           }))
         : [];
     const placedGraphemes = this.mode === "order" ? this.orderSlots.filter((s) => s.filled).map((s) => s.grapheme) : [];
+    const traceSlots =
+      this.mode === "trace"
+        ? this.slots.map((s) => ({
+            index: s.index,
+            grapheme: s.grapheme,
+            x: Math.round(s.x * 10) / 10,
+            w: s.w,
+            filled: s.filled,
+          }))
+        : [];
     gameState.setSnapshot("IslandGame", {
       islandId: this.islandId,
       mode: this.mode,
@@ -2208,6 +2213,7 @@ export class IslandGameScene extends Phaser.Scene {
       orderWrongTries: this.orderWrongTries,
       draggingTileId: this.orderDragging?.tile.id ?? null,
       nextGrapheme: this.mode === "order" ? (this.currentWord?.graphemes[this.filledCount] ?? null) : null,
+      traceSlots,
       trayTiles,
       orderSlots,
       placedGraphemes,

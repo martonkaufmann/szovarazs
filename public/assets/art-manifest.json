@@ -913,24 +913,6 @@
       "extraAnim": "float"
     }
   },
-  "mascot": {
-    "layers": [
-      "extra",
-      "body",
-      "cheeks",
-      "eyes",
-      "mouth"
-    ],
-    "pivots": {
-      "extra": [
-        0.5,
-        0.44
-      ]
-    },
-    "extraBack": true,
-    "motion": "float",
-    "extraAnim": "flap"
-  },
   "pod": {
     "layers": [
       "pod"
