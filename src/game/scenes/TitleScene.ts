@@ -3,7 +3,7 @@ import { gameState } from "../GameContext.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars } from "../fx.ts";
 import { TIMING } from "../timing.ts";
-import { addIconButton, hotspot, setPageBackdrop, txt } from "../ui.ts";
+import { addFullscreenButton, addIconButton, hotspot, setPageBackdrop, txt } from "../ui.ts";
 import { UI_CLIPS } from "../../data/clipScript.ts";
 
 /** Title / first-tap screen: waking Szikra unlocks Web Audio & persistent storage. */
@@ -94,6 +94,8 @@ export class TitleScene extends Phaser.Scene {
       hotspot: "adult-gate",
       onClick: () => gameState.openAdultGate(),
     });
+    // Added after the full-screen wake zone so tapping it never wakes Szikra.
+    addFullscreenButton(this, { x: 1136, y: 46, size: 64, hotspot: "fullscreen-toggle" });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       gameState.clearHotspots("Title");

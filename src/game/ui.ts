@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { gameState, type Hotspot } from "./GameContext.ts";
+import { shouldShowFullscreenButton, toggleFullscreenSafe } from "../pwa/fullscreen.ts";
 import { upperWord } from "../logic/textDisplay.ts";
 
 export const FONT_FAMILY = '"Baloo 2", "Nunito", system-ui, sans-serif';
@@ -118,6 +119,120 @@ export function addIconButton(scene: Phaser.Scene, opts: IconButtonOpts): Phaser
   if (hotspot) {
     gameState.addHotspot(scene.scene.key, { id: hotspot, x, y, r: size * 0.48, meta });
   }
+  return c;
+}
+
+export interface FullscreenButtonOpts {
+  x: number;
+  y: number;
+  size?: number;
+  hotspot?: string;
+  depth?: number;
+}
+
+function drawFullscreenIcon(g: Phaser.GameObjects.Graphics, fullscreen: boolean): void {
+  g.clear();
+  g.lineStyle(4.5, 0x3d2c20, 1);
+  const corners: ReadonlyArray<readonly [number, number]> = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ];
+  for (const [sx, sy] of corners) {
+    if (fullscreen) {
+      // Inward arrows (exit fullscreen).
+      const tipX = sx * 5;
+      const tipY = sy * 5;
+      g.lineBetween(sx * 13, sy * 13, tipX, tipY);
+      g.lineBetween(tipX, tipY, sx * 12, tipY);
+      g.lineBetween(tipX, tipY, tipX, sy * 12);
+    } else {
+      // Outward arrows (enter fullscreen).
+      const tipX = sx * 13;
+      const tipY = sy * 13;
+      g.lineBetween(sx * 4, sy * 4, tipX, tipY);
+      g.lineBetween(tipX, tipY, sx * 5, tipY);
+      g.lineBetween(tipX, tipY, tipX, sy * 5);
+    }
+  }
+}
+
+/**
+ * Toggle fullscreen button (Title screen only). Must run its request
+ * synchronously in pointerup — touch browsers reject pointerdown/timer
+ * requests for lacking transient user activation. Hidden when the Fullscreen
+ * API is unavailable or the installed PWA is already in OS fullscreen mode.
+ */
+export function addFullscreenButton(scene: Phaser.Scene, opts: FullscreenButtonOpts): Phaser.GameObjects.Container | null {
+  const { x, y, size = 64, hotspot: hotspotId = "fullscreen-toggle", depth = 45 } = opts;
+  const media = typeof window.matchMedia === "function" ? window.matchMedia("(display-mode: fullscreen)") : null;
+  const show = shouldShowFullscreenButton({
+    apiAvailable: scene.scale.fullscreen.available,
+    fullscreenEnabled: document.fullscreenEnabled !== false,
+    displayModeFullscreen: media?.matches ?? false,
+  });
+  if (!show) return null;
+
+  const c = scene.add.container(x, y).setDepth(depth);
+  const bg = scene.add.graphics();
+  const icon = scene.add.graphics();
+  const radius = size * 0.44;
+  bg.fillStyle(0x4a3728, 0.14);
+  bg.fillCircle(0, 4, radius + 2);
+  bg.fillStyle(0xfffbf3, 0.98);
+  bg.fillCircle(0, 0, radius);
+  bg.lineStyle(4, 0xffd23f, 1);
+  bg.strokeCircle(0, 0, radius);
+  c.add([bg, icon]);
+
+  const render = (): void => {
+    const isFullscreen = scene.scale.isFullscreen;
+    drawFullscreenIcon(icon, isFullscreen);
+    gameState.updateHotspot(hotspotId, { meta: { isFullscreen } });
+  };
+  render();
+
+  c.setInteractive(new Phaser.Geom.Circle(0, 0, radius + 5), Phaser.Geom.Circle.Contains);
+  c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+    if (pointer.rightButtonDown()) return;
+    scene.tweens.add({ targets: c, scaleX: 0.93, scaleY: 0.93, duration: 70, yoyo: true, ease: "Sine.InOut" });
+  });
+  c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (pointer: Phaser.Input.Pointer) => {
+    if (pointer.rightButtonReleased()) return;
+    gameState.audio.playSfx("ui_button", 0.5);
+    const fs = scene.scale.fullscreen;
+    const targetEl = document.getElementById("app") ?? document.documentElement;
+    // Keep the request synchronous inside pointerup for touch activation.
+    void toggleFullscreenSafe({
+      isFullscreen: scene.scale.isFullscreen,
+      requestMethod: fs.request,
+      cancelMethod: fs.cancel,
+      target: targetEl as unknown as Record<string, unknown>,
+      doc: document as unknown as Record<string, unknown>,
+    });
+  });
+
+  hotspot(scene, { id: hotspotId, x, y, r: radius + 8, meta: { isFullscreen: scene.scale.isFullscreen } });
+
+  const onFullscreenChange = (): void => render();
+  scene.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, onFullscreenChange);
+  scene.scale.on(Phaser.Scale.Events.LEAVE_FULLSCREEN, onFullscreenChange);
+  scene.scale.on(Phaser.Scale.Events.FULLSCREEN_FAILED, onFullscreenChange);
+  scene.scale.on(Phaser.Scale.Events.FULLSCREEN_UNSUPPORTED, onFullscreenChange);
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.scale.off(Phaser.Scale.Events.ENTER_FULLSCREEN, onFullscreenChange);
+    scene.scale.off(Phaser.Scale.Events.LEAVE_FULLSCREEN, onFullscreenChange);
+    scene.scale.off(Phaser.Scale.Events.FULLSCREEN_FAILED, onFullscreenChange);
+    scene.scale.off(Phaser.Scale.Events.FULLSCREEN_UNSUPPORTED, onFullscreenChange);
+    document.removeEventListener("fullscreenchange", onFullscreenChange);
+    document.removeEventListener("webkitfullscreenchange", onFullscreenChange);
+    scene.tweens.killTweensOf(c);
+    if (c.active) c.destroy(true);
+  });
+
   return c;
 }
 

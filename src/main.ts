@@ -86,6 +86,8 @@ async function boot(): Promise<void> {
         width: 1280,
         height: 720,
         expandParent: false,
+        // Fullscreen the whole #app so backdrop gradients and the rotate overlay stay visible.
+        fullscreenTarget: "app",
       },
       render: {
         antialias: true,
