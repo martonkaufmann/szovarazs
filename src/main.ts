@@ -11,6 +11,7 @@ import { IslandGameScene } from "./game/scenes/IslandGameScene.ts";
 import { StickerAlbumScene } from "./game/scenes/StickerAlbumScene.ts";
 import { createAdultCorner } from "./ui/adultCorner.ts";
 import { initInstallPrompt } from "./pwa/installPrompt.ts";
+import { installNavigationLock } from "./pwa/navigationLock.ts";
 import { initServiceWorker } from "./pwa/registerSW.ts";
 
 function assetUrl(path: string): string {
@@ -143,4 +144,7 @@ async function boot(): Promise<void> {
   }
 }
 
+// Install before boot() awaits anything so browser Back/Forward never changes
+// screens or leaves the app, even during the initial loading phase.
+installNavigationLock();
 void boot();

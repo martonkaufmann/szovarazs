@@ -1,6 +1,8 @@
 // Grown-up corner: 3-second hold gate + Hungarian settings / progress /
 // install / reset panel. Built on native <dialog> elements (focus trapping,
-// top layer, Esc dismissal and inert background come from the browser).
+// top layer and inert background come from the browser). Back/close requests
+// are vetoed so only in-app buttons dismiss dialogs; desktop Esc is handled
+// explicitly for the topmost dialog.
 import { gameState } from "../game/GameContext.ts";
 import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../data/islands.ts";
 import { ISLAND_WORDS } from "../data/words.ts";
@@ -250,6 +252,31 @@ export function createAdultCorner(): AdultCornerHandle {
       </div>
     </div>`;
   document.body.append(adult);
+
+  // Back / CloseWatcher requests (Android back gesture) must not dismiss
+  // dialogs: only the on-screen buttons navigate. Desktop Esc stays available
+  // via the explicit topmost-dialog handler below.
+  const vetoCancel = (dialog: HTMLDialogElement): void => {
+    dialog.addEventListener("cancel", (ev) => ev.preventDefault());
+  };
+  vetoCancel(gate);
+  vetoCancel(confirm);
+  vetoCancel(adult);
+
+  window.addEventListener(
+    "keydown",
+    (ev) => {
+      if (ev.key !== "Escape" || ev.repeat || ev.defaultPrevented) return;
+      // DOM order is gate, confirm, adult — but confirm is nested above adult.
+      const top = confirm.open ? confirm : adult.open ? adult : gate.open ? gate : null;
+      if (!top) return;
+      ev.preventDefault();
+      if (top === confirm) confirm.close("cancel");
+      else if (top === adult) adult.close("close");
+      else gate.close("cancel");
+    },
+    true,
+  );
 
   const voiceInput = adult.querySelector<HTMLInputElement>("#adult-voice")!;
   const sfxInput = adult.querySelector<HTMLInputElement>("#adult-sfx")!;
