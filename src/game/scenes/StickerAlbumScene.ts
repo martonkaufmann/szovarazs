@@ -152,7 +152,7 @@ export class StickerAlbumScene extends Phaser.Scene {
     this.pageLayer = this.add.container(0, 0).setDepth(1);
 
     const island = ISLAND_BY_ID[this.page];
-    setPageBackdrop(island.skyColor, island.softColor);
+    setPageBackdrop(island.skyColor, island.softColor, `${this.page}_awake`);
     if (this.bgImage && this.bgImage.scene) this.bgImage.setTexture(`bg:${this.page}_awake`);
 
     const words = ISLAND_WORDS[this.page];

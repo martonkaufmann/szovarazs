@@ -18,7 +18,7 @@ export class MapScene extends Phaser.Scene {
     gameState.sceneContext = { key: "Map", data: {} };
     gameState.setSnapshot("Map", { celebratingIsland: null });
     gameState.audio.setMusic(null);
-    setPageBackdrop("#7FD4E4", "#FFD58C");
+    setPageBackdrop("#7FD4E4", "#FFD58C", "map");
 
     this.add.image(640, 360, "bg:map").setDisplaySize(1280, 720).setDepth(-20);
 

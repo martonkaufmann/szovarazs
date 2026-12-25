@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   FAST_QUERY,
   MODE_BAGS,
@@ -16,6 +16,24 @@ import {
   waitTitleReady,
   wakeTitleToMap,
 } from "./helpers.ts";
+
+async function expectBackdropPlate(page: Page, plate: string): Promise<void> {
+  const info = await page.evaluate(() => {
+    const app = document.getElementById("app")!;
+    const before = getComputedStyle(app, "::before");
+    return {
+      variable: getComputedStyle(document.documentElement).getPropertyValue("--scene-bg-image").trim(),
+      image: before.backgroundImage,
+      size: before.backgroundSize,
+      filter: before.filter,
+    };
+  });
+  expect(info.variable).toContain(`bg/${plate}.png`);
+  expect(info.image).toContain(`/bg/${plate}.png`);
+  expect(info.image).not.toBe("none");
+  expect(info.size).toBe("cover");
+  expect(info.filter).toContain("blur(10px)");
+}
 
 test.describe("PWA offline, responsive & portrait safety", () => {
   test("Service Worker precaches everything; installed app plays a full round completely offline", async ({ page, context }) => {
@@ -138,11 +156,13 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     expect(tabletBox.width / tabletBox.height).toBeCloseTo(16 / 9, 2);
     expect(Math.abs(tabletBox.x + tabletBox.width / 2 - 512)).toBeLessThan(3);
     expect(Math.abs(tabletBox.y + tabletBox.height / 2 - 384)).toBeLessThan(3);
+    await expectBackdropPlate(page, "title");
     await snap(page, "28-tablet-title");
     // Hotspot mapping works at non-1280×720 canvas sizes.
     await tapHotspot(page, "title-tap");
     await waitScene(page, "Map");
     await page.waitForTimeout(450);
+    await expectBackdropPlate(page, "map");
     await snap(page, "29-tablet-map");
 
     // Phone landscape (tall 19.5:9): fills height, letterboxed horizontally, map still interactive.
@@ -156,6 +176,21 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await waitScene(page, "Island");
     const st = await getState(page);
     expect(st.scene.islandId).toBe("otthon");
+    await expectBackdropPlate(page, "otthon_awake");
+    await snap(page, "30-phone-island-backdrop");
+
+    // The island artwork continues behind mini-games and the album on wide screens.
+    await enterIslandGame(page);
+    await waitScene(page, "IslandGame");
+    await page.waitForTimeout(300);
+    await expectBackdropPlate(page, "otthon_awake");
+    await snap(page, "31-phone-game-backdrop");
+    await tapHotspot(page, "back-to-island");
+    await waitScene(page, "Island");
+    await tapHotspot(page, "album");
+    await waitScene(page, "StickerAlbum");
+    await expectBackdropPlate(page, "otthon_awake");
+    await snap(page, "32-phone-album-backdrop");
 
     expect(pageErrors).toEqual([]);
   });

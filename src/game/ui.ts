@@ -304,10 +304,11 @@ export function drawDots(g: Phaser.GameObjects.Graphics, opts: DotsOpts): void {
 }
 
 /** Set the page backdrop behind the 16:9 canvas so letterboxing blends naturally. */
-export function setPageBackdrop(sky: string, ground: string): void {
+export function setPageBackdrop(sky: string, ground: string, bgName?: string): void {
   const root = document.documentElement;
   root.style.setProperty("--scene-sky", sky);
   root.style.setProperty("--scene-ground", ground);
+  root.style.setProperty("--scene-bg-image", bgName ? `url("${assetUrl(`bg/${bgName}.png`)}")` : "none");
   document.body.dataset.backdrop = "scene";
 }
 

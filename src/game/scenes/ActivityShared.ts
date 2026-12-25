@@ -4,7 +4,7 @@ import { addIconButton, setPageBackdrop } from "../ui.ts";
 
 /** Common bright "magic table" workspace for the three activities. */
 export function buildActivityBackdrop(scene: Phaser.Scene, island: IslandDef, onBack: () => void): void {
-  setPageBackdrop(island.skyColor, island.softColor);
+  setPageBackdrop(island.skyColor, island.softColor, `${island.id}_awake`);
   scene.add.image(640, 360, `bg:${island.id}_awake`).setDisplaySize(1280, 720).setDepth(-30);
   const g = scene.add.graphics().setDepth(-20);
   g.fillStyle(0x4a3728, 0.12);

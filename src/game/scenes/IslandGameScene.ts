@@ -27,7 +27,7 @@ import {
 import { createRng } from "../../logic/rng.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { burstStars, sparkleAt } from "../fx.ts";
+import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
 import { TIMING } from "../timing.ts";
 import { addIconButton, drawCard, hotspot, showWordBadge, txt } from "../ui.ts";
 import { buildActivityBackdrop } from "./ActivityShared.ts";
@@ -230,6 +230,10 @@ export class IslandGameScene extends Phaser.Scene {
   private matchHintTweens: Phaser.Tweens.Tween[] = [];
   private matchHintActive = false;
 
+  // Word-completion fireworks
+  private fireworksCleanup: (() => void) | null = null;
+  private fireworksPlayed = 0;
+
   private hintTimer: Phaser.Time.TimerEvent | null = null;
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
   private nextArrow: Phaser.GameObjects.Container | null = null;
@@ -288,6 +292,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.stopTraceTweens();
       this.stopOrderHintVisuals();
       this.stopMatchHintVisuals();
+      this.stopFireworks();
       gameState.audio.stopPhonemes(20);
       gameState.audio.stopVoice(20);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
@@ -351,6 +356,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.stopTraceTweens();
     this.stopOrderHintVisuals();
     this.stopMatchHintVisuals();
+    this.stopFireworks();
     gameState.audio.stopVoice(25);
     gameState.audio.stopPhonemes(25);
 
@@ -414,6 +420,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.matchWrongTries = 0;
     this.matchHintG = null;
     this.matchHintActive = false;
+    this.fireworksPlayed = 0;
 
     this.drawPointPips();
 
@@ -1921,6 +1928,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     gameState.audio.playSfx("ui_hatch");
+    this.celebrateWordReveal();
     burstStars(this, OBJECT_REVEAL.x, OBJECT_REVEAL.y, { count: 20, radius: 190, life: 760, scale: 0.9 });
 
     const actor = new ObjectActor(this, OBJECT_REVEAL.x, OBJECT_REVEAL.y, word, OBJECT_REVEAL.scale);
@@ -1964,6 +1972,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     gameState.audio.playSfx("ui_hatch");
+    this.celebrateWordReveal();
     burstStars(this, ORDER_ICON.x, ORDER_ICON.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
     const icon = this.orderIcon;
     if (icon) {
@@ -2000,6 +2009,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     gameState.audio.playSfx("ui_hatch");
+    this.celebrateWordReveal();
     if (chosen) {
       burstStars(this, chosen.x, chosen.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
       this.tweens.add({ targets: chosen.container, scaleX: 1.13, scaleY: 0.88, duration: 140, yoyo: true, ease: "Sine.InOut" });
@@ -2021,6 +2031,20 @@ export class IslandGameScene extends Phaser.Scene {
     await normalPromise;
     if (!isCurrent()) return;
     await this.finishPhraseAndPrompt(token, isCurrent);
+  }
+
+  private stopFireworks(): void {
+    this.fireworksCleanup?.();
+    this.fireworksCleanup = null;
+  }
+
+  /** Word reveal celebration: colorful firework shells + one soft sparkle SFX. */
+  private celebrateWordReveal(): void {
+    this.stopFireworks();
+    this.fireworksPlayed += 1;
+    gameState.audio.playSfx("ui_sparkle", 0.65);
+    this.fireworksCleanup = fireworksShow(this);
+    this.syncSnapshot();
   }
 
   private async finishPhraseAndPrompt(token: number, isCurrent: () => boolean): Promise<void> {
@@ -2064,6 +2088,7 @@ export class IslandGameScene extends Phaser.Scene {
 
   private exitToIsland(): void {
     this.runToken += 1;
+    this.stopFireworks();
     gameState.audio.stopVoice(20);
     gameState.audio.stopPhonemes(20);
     this.scene.start("Island", { islandId: this.islandId, freshWords: [...this.freshWords] });
@@ -2229,6 +2254,7 @@ export class IslandGameScene extends Phaser.Scene {
       matchLocked: this.mode === "match" ? this.matchLocked : false,
       matchWrongTries: this.mode === "match" ? this.matchWrongTries : 0,
       matchHintActive: this.mode === "match" ? this.matchHintActive : false,
+      fireworksPlayed: this.fireworksPlayed,
       mascot: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
       freshWords: [...this.freshWords],
     });

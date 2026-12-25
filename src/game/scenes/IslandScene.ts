@@ -91,7 +91,7 @@ export class IslandScene extends Phaser.Scene {
       hatchSequence: [],
       ctaPulseActive: true,
     });
-    setPageBackdrop(island.skyColor, island.softColor);
+    setPageBackdrop(island.skyColor, island.softColor, `${island.id}_awake`);
     gameState.audio.setMusic(this.islandId);
 
     // Background: sleeping plate + awake plate whose alpha grows with awakened words.

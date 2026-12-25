@@ -175,16 +175,20 @@ test.describe("Letter ordering mini-game", () => {
     expect(saved.islandGoals.otthon.points).toBe(1);
 
     // Word completion reveal: object above fields cheers, word audio plays, phrase + signature.
+    await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
+    await page.waitForTimeout(550);
+    await snap(page, "fireworks-02-order-reveal");
     await expect.poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched"), { timeout: 5000 }).toBe(true);
     st = await getState(page);
     const hatched = st.hotspots.find((h: any) => h.id === "object-hatched");
     expect(hatched).toMatchObject({ x: 640, y: 132 });
+    expect(st.scene.fireworksPlayed).toBe(1);
+    await expectAudioContains(page, "sfx:ui_sparkle");
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
-    await page.waitForTimeout(450);
     await snap(page, "order-06-word-complete-reveal");
 
     // Tapping the completed object picture just replays the word (not another hint count).
@@ -194,6 +198,9 @@ test.describe("Letter ordering mini-game", () => {
     await expectAudioContains(page, "voice:word:mama:normal");
     st = await getState(page);
     expect(st.scene.hintsShown).toBe(hintCount);
+    // Replaying a completed word never fires the completion fireworks again.
+    expect(st.scene.fireworksPlayed).toBe(1);
+    expect((st.audio.log as string[]).filter((l) => l === "sfx:ui_sparkle")).toEqual([]);
 
     // Next challenge is still ordering (apa) and scrambled; points persist.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });

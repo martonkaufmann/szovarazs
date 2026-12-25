@@ -1,6 +1,7 @@
 // Lightweight tweened sprite bursts — works identically on WebGL and Canvas.
 import Phaser from "phaser";
 import { gameState } from "./GameContext.ts";
+import { planFireworks, type FireworkShellPlan, type FireworksOptions } from "../logic/fireworksPlan.ts";
 
 const BURST_TEXTURES = ["fx:star4", "fx:star5", "fx:sparkle", "fx:dot"];
 
@@ -74,6 +75,223 @@ export function confettiRain(scene: Phaser.Scene, durationMs = 1600): void {
       });
     });
   }
+}
+
+export interface FireworksShowOptions extends FireworksOptions {
+  depth?: number;
+}
+
+/**
+ * Word-completion fireworks: rocket streaks launch from below and burst into
+ * multi-color star rings + inner sparkle rings using tweened sprites.
+ * Returns an idempotent cleanup function; also cleans up on scene shutdown.
+ */
+export function fireworksShow(scene: Phaser.Scene, opts: FireworksShowOptions = {}): () => void {
+  const depth = opts.depth ?? 38;
+  const shells = planFireworks(opts);
+  let disposed = false;
+  const timers = new Set<Phaser.Time.TimerEvent>();
+  const objects = new Set<Phaser.GameObjects.Image | Phaser.GameObjects.Arc>();
+  const tweens = new Set<Phaser.Tweens.Tween>();
+
+  const onShutdown = (): void => cleanup();
+  const cleanup = (): void => {
+    if (disposed) return;
+    disposed = true;
+    scene.events.off(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
+    for (const timer of [...timers]) timer.remove(false);
+    timers.clear();
+    for (const tw of [...tweens]) tw.remove();
+    tweens.clear();
+    for (const obj of [...objects]) {
+      if (obj.active) obj.destroy();
+    }
+    objects.clear();
+  };
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, onShutdown);
+
+  const track = <T extends Phaser.GameObjects.Image | Phaser.GameObjects.Arc>(obj: T): T => {
+    objects.add(obj);
+    return obj;
+  };
+  const free = (obj: Phaser.GameObjects.Image | Phaser.GameObjects.Arc): void => {
+    objects.delete(obj);
+    if (obj.active) obj.destroy();
+  };
+
+  interface FreeTweenProps {
+    duration: number;
+    delay?: number;
+    ease?: string;
+    alpha?: number;
+    /** Fraction of the duration to stay opaque before fading (0 = fade from start). */
+    holdAlpha?: number;
+    x?: number;
+    y?: number;
+    angle?: number;
+    scale?: number;
+    scaleX?: number;
+    scaleY?: number;
+  }
+
+  const addFreeTween = (
+    obj: Phaser.GameObjects.Image | Phaser.GameObjects.Arc,
+    props: FreeTweenProps,
+  ): void => {
+    const { holdAlpha = 0, duration, delay = 0, alpha: alphaEnd, ...rest } = props;
+    let fade: Phaser.Tweens.Tween | null = null;
+    const mainProps: Record<string, unknown> = { ...rest, duration, delay };
+    if (typeof alphaEnd === "number") {
+      if (holdAlpha > 0) {
+        // Keep burst particles bright, then fade quickly near the end of life.
+        const hold = Math.round(duration * holdAlpha);
+        fade = scene.tweens.add({
+          targets: obj,
+          alpha: alphaEnd,
+          delay: delay + hold,
+          duration: Math.max(1, duration - hold),
+          ease: "Quad.In",
+        });
+        tweens.add(fade);
+      } else {
+        mainProps.alpha = alphaEnd;
+      }
+    }
+    const tw = scene.tweens.add({
+      targets: obj,
+      ...mainProps,
+      onComplete: () => {
+        tweens.delete(tw);
+        if (fade) {
+          fade.remove();
+          tweens.delete(fade);
+        }
+        free(obj);
+      },
+    } as Phaser.Types.Tweens.TweenBuilderConfig);
+    tweens.add(tw);
+  };
+
+  const explode = (shell: FireworkShellPlan): void => {
+    const { x, y } = shell.to;
+    const flash = track(scene.add.circle(x, y, 18, 0xffffff, 0.85).setDepth(depth));
+    addFreeTween(flash, {
+      scaleX: 3.2,
+      scaleY: 3.2,
+      alpha: 0,
+      duration: shell.flashDurationMs,
+      ease: "Cubic.Out",
+    });
+
+    const rotation = Math.random() * Math.PI * 2;
+    // Outer chrysanthemum ring: alternate between pure-white sparkle sprites
+    // (tinted true to palette colors) and vivid solid-color ember circles.
+    for (let k = 0; k < shell.outerCount; k += 1) {
+      const angle = rotation + (Math.PI * 2 * k) / shell.outerCount + (Math.random() - 0.5) * 0.08;
+      const radius = shell.burstRadius * (0.86 + Math.random() * 0.18);
+      const color = shell.colors[k % 2]!;
+      const tx = x + Math.cos(angle) * radius;
+      const ty = y + Math.sin(angle) * radius + 22;
+      const life = Math.round(shell.outerLifeMs * (0.85 + Math.random() * 0.25));
+      if (k % 2 === 0) {
+        const img = track(scene.add.image(x, y, "fx:sparkle"));
+        img.setDepth(depth).setScale(0.95 + Math.random() * 0.35).setTint(color).setAlpha(0.98);
+        addFreeTween(img, {
+          x: tx,
+          y: ty,
+          angle: (Math.random() - 0.5) * 220,
+          scale: 0.35,
+          alpha: 0,
+          holdAlpha: 0.55,
+          duration: life,
+          ease: "Cubic.Out",
+        });
+      } else {
+        const ember = track(scene.add.circle(x, y, 4.5 + Math.random() * 2.5, color, 1).setDepth(depth).setAlpha(0.98));
+        addFreeTween(ember, {
+          x: tx,
+          y: ty,
+          scaleX: 0.25,
+          scaleY: 0.25,
+          alpha: 0,
+          holdAlpha: 0.55,
+          duration: life,
+          ease: "Cubic.Out",
+        });
+      }
+    }
+    // Inner ring: small white twinkles + accent sparkles for depth.
+    for (let k = 0; k < shell.innerCount; k += 1) {
+      const angle = rotation + (Math.PI * 2 * k) / shell.innerCount + Math.PI / shell.innerCount;
+      const radius = shell.burstRadius * (0.42 + Math.random() * 0.18);
+      const isDot = k % 2 === 0;
+      const img = track(scene.add.image(x, y, isDot ? "fx:dot" : "fx:sparkle"));
+      img
+        .setDepth(depth)
+        .setScale(isDot ? 0.45 + Math.random() * 0.16 : 0.55 + Math.random() * 0.2)
+        .setTint(isDot ? 0xffffff : shell.colors[1]!)
+        .setAlpha(0.95);
+      addFreeTween(img, {
+        x: x + Math.cos(angle) * radius,
+        y: y + Math.sin(angle) * radius + 10,
+        angle: (Math.random() - 0.5) * 160,
+        scale: 0.18,
+        alpha: 0,
+        holdAlpha: 0.5,
+        duration: Math.round(shell.innerLifeMs * (0.85 + Math.random() * 0.2)),
+        ease: "Cubic.Out",
+      });
+    }
+  };
+
+  const launchShell = (shell: FireworkShellPlan): void => {
+    if (disposed || !scene.scene.isActive()) return;
+    const rocket = track(scene.add.image(shell.from.x, shell.from.y, "fx:sparkle"));
+    rocket.setDepth(depth).setScale(0.42).setTint(shell.colors[0]).setAlpha(0.95);
+    // Two tiny trail sparks along the ascent.
+    for (const [frac, delay] of [
+      [0.35, 90],
+      [0.65, 180],
+    ] as const) {
+      const trail = track(scene.add.image(shell.from.x, shell.from.y, "fx:dot"));
+      trail.setDepth(depth - 1).setScale(0.3).setTint(shell.colors[1]).setAlpha(0.85);
+      addFreeTween(trail, {
+        x: shell.from.x + (shell.to.x - shell.from.x) * frac,
+        y: shell.from.y + (shell.to.y - shell.from.y) * frac,
+        duration: Math.round(shell.ascentMs * 0.45),
+        delay,
+        ease: "Quad.Out",
+        alpha: 0.15,
+      });
+    }
+    const ascent = scene.tweens.add({
+      targets: rocket,
+      x: shell.to.x,
+      y: shell.to.y,
+      duration: shell.ascentMs,
+      ease: "Quad.Out",
+      onComplete: () => {
+        tweens.delete(ascent);
+        free(rocket);
+        if (disposed || !scene.scene.isActive()) return;
+        explode(shell);
+      },
+    });
+    tweens.add(ascent);
+  };
+
+  for (const shell of shells) {
+    if (shell.delayMs <= 0) {
+      launchShell(shell);
+      continue;
+    }
+    const timer = scene.time.delayedCall(shell.delayMs, () => {
+      timers.delete(timer);
+      launchShell(shell);
+    });
+    timers.add(timer);
+  }
+  return cleanup;
 }
 
 /** Floating "Zzz" sprites for sleeping islands / locked buttons. */

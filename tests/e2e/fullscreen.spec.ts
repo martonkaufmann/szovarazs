@@ -16,6 +16,10 @@ async function fullscreenElementId(page: Page): Promise<string | null> {
   return page.evaluate(() => document.fullscreenElement?.id ?? null);
 }
 
+async function backdropImage(page: Page): Promise<string> {
+  return page.evaluate(() => getComputedStyle(document.getElementById("app")!, "::before").backgroundImage);
+}
+
 test.describe("Title & Map fullscreen button (touch)", () => {
   test.use({ viewport: { width: 1024, height: 600 }, hasTouch: true, isMobile: true });
 
@@ -25,6 +29,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0 } });
     await openApp(page);
     expect((await getState(page)).activeScene).toBe("Title");
+    expect(await backdropImage(page)).toContain("/bg/title.png");
 
     const before = await hotspot(page, "fullscreen-toggle");
     expect(before.meta).toMatchObject({ isFullscreen: false });
@@ -49,6 +54,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     expect(appBox).toMatchObject({ x: 0, y: 0, width: 1024, height: 600 });
     expect(canvasBox).not.toBeNull();
     expect(Math.abs(canvasBox!.width / canvasBox!.height - 16 / 9)).toBeLessThan(0.02);
+    expect(await backdropImage(page)).toContain("/bg/title.png");
     await snap(page, "fullscreen-01-title-fullscreen");
 
     // Second touch tap exits fullscreen, still on Title and asleep.
@@ -59,6 +65,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);
     expect(st.hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({ isFullscreen: false });
+    expect(await backdropImage(page)).toContain("/bg/title.png");
 
     // Enter fullscreen again, then wake via touch: fullscreen stays on Map.
     const again = await hotspot(page, "fullscreen-toggle");
@@ -68,6 +75,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     await waitScene(page, "Map", 6000);
     expect(await fullscreenElementId(page)).toBe("app");
     expect((await getState(page)).activeScene).toBe("Map");
+    expect(await backdropImage(page)).toContain("/bg/map.png");
 
     // Map also has the button in the same spot, showing the exit icon state.
     const mapBtn = await hotspot(page, "fullscreen-toggle");
@@ -123,12 +131,14 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     test.setTimeout(60_000);
     const errors = trackErrors(page);
     await openApp(page);
+    expect(await backdropImage(page)).toContain("/bg/title.png");
 
     expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
       isFullscreen: false,
     });
     await tapHotspot(page, "fullscreen-toggle");
     await expect.poll(() => fullscreenElementId(page)).toBe("app");
+    expect(await backdropImage(page)).toContain("/bg/title.png");
     let st = await getState(page);
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);
@@ -150,6 +160,7 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     await tapHotspot(page, "title-tap");
     await waitScene(page, "Map", 6000);
     expect(await fullscreenElementId(page)).toBe("app");
+    expect(await backdropImage(page)).toContain("/bg/map.png");
     expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
       isFullscreen: true,
     });

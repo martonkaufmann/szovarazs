@@ -134,6 +134,9 @@ test.describe("Word-to-picture match mini-game", () => {
     expect(saved.islandGoals.otthon.points).toBe(1);
     expect(saved.islands.otthon.mama.met).toBe(true);
 
+    await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
+    await page.waitForTimeout(550);
+    await snap(page, "fireworks-03-match-reveal");
     await expect
       .poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched"), { timeout: 5000 })
       .toBe(true);
@@ -141,21 +144,24 @@ test.describe("Word-to-picture match mini-game", () => {
     const hatched = st.hotspots.find((h: any) => h.id === "object-hatched");
     const mamaChoice = choices.find((c) => c.id === "mama")!;
     expect(hatched).toMatchObject({ x: mamaChoice.x, y: mamaChoice.y });
+    expect(st.scene.fireworksPlayed).toBe(1);
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
-    await page.waitForTimeout(400);
+    await expectAudioContains(page, "sfx:ui_sparkle");
     await snap(page, "match-05-correct-reveal");
 
-    // Tapping the completed picture replays its word without counting another hint.
+    // Tapping the completed picture replays its word without counting another hint or firework.
     const hintCountBeforeReplay = st.scene.hintsShown as number;
     await clearAudioLog(page);
     await tapHotspot(page, "object-hatched");
     await expectAudioContains(page, "voice:word:mama:normal");
     st = await getState(page);
     expect(st.scene.hintsShown).toBe(hintCountBeforeReplay);
+    expect(st.scene.fireworksPlayed).toBe(1);
+    expect((st.audio.log as string[]).filter((l) => l === "sfx:ui_sparkle")).toEqual([]);
 
     // Next challenge is another match (apa); points persist and the target changes.
     await page.waitForFunction(
@@ -174,6 +180,7 @@ test.describe("Word-to-picture match mini-game", () => {
     );
     st = await getState(page);
     expect(st.scene.points).toBe(1);
+    expect(st.scene.fireworksPlayed).toBe(0); // reset for the next word
     expect(st.scene.matchChoices).toHaveLength(3);
     expect((st.scene.matchChoices as any[]).map((c) => c.wordId)).toContain("apa");
     await snap(page, "match-06-next-word-apa");

@@ -181,6 +181,9 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(st.scene.completedLetters).toBe(4);
     expect(st.scene.points).toBe(1);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:m", "ph:a"]);
+    await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
+    await page.waitForTimeout(550);
+    await snap(page, "fireworks-01-trace-reveal");
     const hatched = await expect.poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched"), { timeout: 5000 }).toBe(true);
     void hatched;
     st = await getState(page);
@@ -189,11 +192,13 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(objHotspot).toMatchObject({ x: 640, y: 404 });
     expect(objHotspot.y).toBeGreaterThan(stage.meta.top);
     expect(objHotspot.y).toBeLessThan(stage.meta.top + stage.meta.size);
+    expect(st.scene.fireworksPlayed).toBe(1);
     await expectAudioContains(page, "voice:word:mama:slow");
     await expectAudioContains(page, "voice:word:mama:normal");
     await expectAudioContains(page, "voice:word:mama:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
+    await expectAudioContains(page, "sfx:ui_sparkle");
     expect(st.progress.islands.otthon.words.mama.met).toBe(true);
     expect(st.progress.islands.otthon.points).toBe(1);
     const savedAfterFirst = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));

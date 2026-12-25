@@ -47,9 +47,23 @@ body {
   transition: background 450ms ease;
 }
 
+/* Full-bleed blurred scene artwork behind the 16:9 canvas so letterbox margins blend. */
+#app::before {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  z-index: 0;
+  background-image: var(--scene-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  filter: blur(10px);
+  pointer-events: none;
+}
+
 #game-root {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
 #game-root canvas {

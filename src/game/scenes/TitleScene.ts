@@ -22,7 +22,7 @@ export class TitleScene extends Phaser.Scene {
     this.waking = false;
     gameState.sceneContext = { key: "Title", data: {} };
     gameState.setSnapshot("Title", { awake: false });
-    setPageBackdrop("#FFE7D4", "#F9B396");
+    setPageBackdrop("#FFE7D4", "#F9B396", "title");
 
     this.add.image(640, 360, "bg:title").setDisplaySize(1280, 720).setDepth(-10);
 
