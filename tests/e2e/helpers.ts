@@ -320,7 +320,7 @@ export interface SeedWord {
 
 export interface SeedIslandGoal {
   points?: number;
-  modeBag?: Array<"trace" | "order">;
+  modeBag?: Array<"trace" | "order" | "match">;
 }
 
 /** Seed localStorage progress (v2) before app scripts run (test-only convenience). */
@@ -336,12 +336,17 @@ export async function seedProgress(
   }, JSON.stringify(state));
 }
 
-/** Seed per-island points/bag helper for mixed-game tests. */
+/** Seed per-island points/bag helper for mixed-game tests (all valid 2/2/1 splits). */
 export const MODE_BAGS = {
-  /** Point 0 = ordering, point 1 = tracing ... (valid 2/3 split). */
-  orderFirst: ["order", "order", "trace", "trace", "order"],
-  traceFirst: ["trace", "trace", "order", "order", "trace"],
-  traceOrderTrace: ["trace", "order", "trace", "order", "trace"],
+  /** Point 0 = ordering, point 1 = ordering, point 2 = tracing. */
+  orderFirst: ["order", "order", "trace", "match", "trace"],
+  /** Point 0 = tracing, point 1 = tracing, point 2 = ordering, point 3 = match. */
+  traceFirst: ["trace", "trace", "order", "match", "order"],
+  /** Five points / fifth challenge is tracing. */
+  traceLast: ["order", "match", "order", "match", "trace"],
+  /** Starts with two consecutive word-to-picture match challenges. */
+  matchFirst: ["match", "match", "order", "trace", "trace"],
+  traceOrderTrace: ["trace", "order", "trace", "match", "order"],
 } as const;
 
 export async function wakeTitleToMap(page: Page): Promise<void> {
@@ -480,13 +485,24 @@ export async function dragWrongOrderTileToSlots(page: Page): Promise<string> {
   return wrong.value;
 }
 
-/** Complete the current unified-game challenge using its mode (tracing or ordering). */
+/** Tap the picture card matching the current match challenge's target word. */
+export async function pickCorrectMatchImage(page: Page): Promise<void> {
+  const st = await getState(page);
+  if (st.activeScene !== "IslandGame" || st.scene.mode !== "match") {
+    throw new Error(`pickCorrectMatchImage requires a match challenge (scene=${st.activeScene}, mode=${st.scene?.mode})`);
+  }
+  const target: string = st.scene.wordId;
+  await tapHotspot(page, `match-choice:${target}`);
+}
+
+/** Complete the current unified-game challenge using its mode (tracing, ordering or matching). */
 export async function playCurrentChallenge(page: Page): Promise<void> {
   const st = await getState(page);
   if (st.activeScene !== "IslandGame") throw new Error(`Not in IslandGame (scene=${st.activeScene})`);
   const wordIndex: number = st.scene.index;
   if (st.scene.mode === "trace") await traceWord(page);
-  else await dragCurrentOrderWord(page);
+  else if (st.scene.mode === "order") await dragCurrentOrderWord(page);
+  else await pickCorrectMatchImage(page);
   await page.waitForFunction(
     (wi) => {
       const state = (window as any).__szovarazs?.getState();

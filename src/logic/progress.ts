@@ -6,8 +6,13 @@ export const PROGRESS_KEY = "szovarazs.progress.v2";
 export const LEGACY_PROGRESS_KEY = "szovarazs.progress.v1";
 export const PROGRESS_SCHEMA_VERSION = 2 as const;
 
-export type MiniGameMode = "trace" | "order";
+export type MiniGameMode = "trace" | "order" | "match";
+export const MINI_GAME_MODES: readonly MiniGameMode[] = ["trace", "order", "match"];
 export type RoundActivity = "island-game";
+
+export function isMiniGameMode(value: unknown): value is MiniGameMode {
+  return typeof value === "string" && (MINI_GAME_MODES as readonly string[]).includes(value);
+}
 
 export interface WordProgress {
   met: boolean;
@@ -20,9 +25,10 @@ export interface IslandGoalProgress {
   /** Points earned toward the 5-point island completion goal. */
   points: number;
   /**
-   * Shuffled 5-card bag of challenge modes (2 of one + 3 of the other).
-   * Card at index [points] determines the mode for the next point-earning
-   * challenge, so abandoning a half-played challenge never consumes a card.
+   * Shuffled 5-card bag of challenge modes (2/2/1 split covering all three
+   * mini-games). Card at index [points] determines the mode for the next
+   * point-earning challenge, so abandoning a half-played challenge never
+   * consumes a card.
    */
   modeBag: MiniGameMode[];
 }
@@ -49,9 +55,15 @@ export interface StorageLike {
 }
 
 export function createModeBag(rng: Rng): MiniGameMode[] {
-  const traceCount = rng() < 0.5 ? 2 : 3;
+  // One randomly chosen mode appears once, the other two twice each: five
+  // cards that always cover all three mini-games before the island unlocks.
+  const singletonIndex = Math.min(MINI_GAME_MODES.length - 1, Math.floor(rng() * MINI_GAME_MODES.length));
+  const singleton = MINI_GAME_MODES[singletonIndex]!;
   const bag: MiniGameMode[] = [];
-  for (let i = 0; i < ISLAND_POINTS_NEEDED; i += 1) bag.push(i < traceCount ? "trace" : "order");
+  for (const mode of MINI_GAME_MODES) {
+    const count = mode === singleton ? 1 : 2;
+    for (let i = 0; i < count; i += 1) bag.push(mode);
+  }
   return shuffle(bag, rng);
 }
 
@@ -114,10 +126,12 @@ function normalizeGoal(raw: unknown, islandId: IslandId, fallback: IslandGoalPro
   const points = clampInt(r.points, 0, ISLAND_POINTS_NEEDED, fallback.points);
   let modeBag = [...fallback.modeBag];
   if (Array.isArray(r.modeBag) && r.modeBag.length === ISLAND_POINTS_NEEDED) {
-    const valid = r.modeBag.every((v) => v === "trace" || v === "order");
-    if (valid) {
-      const traceCount = r.modeBag.filter((v) => v === "trace").length;
-      if (traceCount === 2 || traceCount === 3) modeBag = [...(r.modeBag as MiniGameMode[])];
+    const valid = r.modeBag.every(isMiniGameMode);
+    // 5 cards covering all 3 modes is necessarily a 2/2/1 split. Legacy
+    // two-mode v2 bags fail this check and get a fresh three-mode bag while
+    // `points` (and all word progress) above are preserved.
+    if (valid && new Set(r.modeBag).size === MINI_GAME_MODES.length) {
+      modeBag = [...(r.modeBag as MiniGameMode[])];
     }
   }
   return { points, modeBag };

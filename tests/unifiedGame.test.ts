@@ -13,6 +13,7 @@ import { createRng } from "../src/logic/rng.ts";
 import {
   buildIslandGameRound,
   hasNextIsland,
+  makeMatchChoices,
   makeScrambledTiles,
   ROUND_MAX_CHALLENGES,
   tileSequenceMatches,
@@ -54,10 +55,11 @@ describe("unified island game round plans", () => {
     expect(plan2.pointsRemaining).toBe(2);
     expect(plan2.challenges).toHaveLength(2);
     expect(plan2.challenges.map((c) => c.mode)).toEqual(bag.slice(3, 5));
-    // All five guaranteed-to-include-both modes were used across the 5 points.
+    // All five bag cards were used across the 5 points and include all three modes.
     const allModes = [...plan1.challenges.map((c) => c.mode), ...plan2.challenges.map((c) => c.mode)];
     expect(allModes).toEqual(bag);
-    expect(new Set(allModes).size).toBe(2);
+    expect(new Set(allModes).size).toBe(3);
+    expect(allModes.sort()).toEqual(["match", "order", "order", "trace", "trace"]);
     // Unmet words continue in curriculum order.
     expect(plan2.challenges.map((c) => c.word.id)).toEqual(["cica", "hal"]);
     for (const c of plan2.challenges) state = completeWord(state, "otthon", c.word.id, 3000);
@@ -99,7 +101,7 @@ describe("unified island game round plans", () => {
       expect(plan.challenges.map((c) => c.word.id)).toEqual(["kefe", "fog", "nap"]);
       for (const c of plan.challenges) seenModes.add(c.mode);
     }
-    expect([...seenModes].sort()).toEqual(["order", "trace"]);
+    expect([...seenModes].sort()).toEqual(["match", "order", "trace"]);
 
     // Once all 8 are met, practice rounds draw distinct met review words.
     for (let i = 5; i < 8; i += 1) state = recordSummon(state, ISLAND_WORDS.otthon[i]!.id, { now: 500 + i });
@@ -125,6 +127,49 @@ describe("unified island game round plans", () => {
   it("has next island helpers for chaining", () => {
     expect(hasNextIsland("otthon")).toBe(true);
     expect(hasNextIsland(ISLANDS[ISLANDS.length - 1]!.id)).toBe(false);
+  });
+});
+
+describe("word-to-picture match choices", () => {
+  it("returns the target plus two distinct same-island distractors for every word on a fresh island", () => {
+    for (const island of ISLANDS) {
+      const pool = ISLAND_WORDS[island.id];
+      for (const target of pool) {
+        for (let seed = 1; seed <= 20; seed += 1) {
+          const choices = makeMatchChoices(target, pool, createRng(seed * 17 + island.index));
+          expect(choices).toHaveLength(3);
+          expect(new Set(choices.map((c) => c.id)).size).toBe(3);
+          expect(choices.filter((c) => c.id === target.id)).toHaveLength(1);
+          const distractorIds = choices.filter((c) => c.id !== target.id).map((c) => c.id);
+          const allowed = pool.filter((w) => w.id !== target.id).map((w) => w.id);
+          for (const id of distractorIds) expect(allowed).toContain(id);
+          for (const c of choices) expect(c.islandId).toBe(island.id);
+        }
+      }
+    }
+  });
+
+  it("shuffles the target into all three positions and is deterministic for a seed", () => {
+    const pool = ISLAND_WORDS.otthon;
+    const target = pool[0]!;
+    const positions = new Set<number>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const a = makeMatchChoices(target, pool, createRng(seed));
+      const b = makeMatchChoices(target, pool, createRng(seed));
+      expect(a.map((w) => w.id)).toEqual(b.map((w) => w.id));
+      positions.add(a.findIndex((w) => w.id === target.id));
+    }
+    expect([...positions].sort()).toEqual([0, 1, 2]);
+  });
+
+  it("ignores other islands' words even when given a mixed pool", () => {
+    const target = ISLAND_WORDS.otthon[0]!;
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const choices = makeMatchChoices(target, ISLANDS.flatMap((i) => ISLAND_WORDS[i.id]), createRng(seed));
+      expect(choices).toHaveLength(3);
+      expect(choices.map((c) => c.id)).toContain(target.id);
+      for (const c of choices) expect(c.islandId).toBe("otthon");
+    }
   });
 });
 

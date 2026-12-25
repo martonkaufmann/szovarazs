@@ -238,7 +238,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     await page.waitForTimeout(400);
     await snap(page, "08-island-round-panel");
 
-    // Continue -> next mixed round has only the 2 remaining point challenges (modes bag[3], bag[4]).
+    // Continue -> next mixed round has only the 2 remaining point challenges (match, then order).
     await tapHotspot(page, "round-continue");
     await waitScene(page, "IslandGame");
     await page.waitForFunction(() => {
@@ -250,8 +250,8 @@ test.describe("Title, map & unified island game (tracing)", () => {
       roundLength: 2,
       roundStartPoints: 3,
       points: 3,
-      roundModes: ["order", "trace"],
-      mode: "order",
+      roundModes: ["match", "order"],
+      mode: "match",
       wordId: "cica",
     });
 

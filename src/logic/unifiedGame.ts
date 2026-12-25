@@ -3,6 +3,7 @@ import { ISLAND_WORDS, type WordDef } from "../data/words.ts";
 import {
   islandGoal,
   islandPoints,
+  MINI_GAME_MODES,
   reviewWeight,
   wordProgress,
   type MiniGameMode,
@@ -11,6 +12,12 @@ import {
 import { createRng, shuffle, weightedSample, type Rng } from "./rng.ts";
 
 export const ROUND_MAX_CHALLENGES = 3;
+
+/** Uniform random mini-game mode (1/3 each). */
+export function randomMiniGameMode(rng: Rng): MiniGameMode {
+  const idx = Math.min(MINI_GAME_MODES.length - 1, Math.max(0, Math.floor(rng() * MINI_GAME_MODES.length)));
+  return MINI_GAME_MODES[idx]!;
+}
 
 export interface GameChallenge {
   readonly word: WordDef;
@@ -30,9 +37,10 @@ export interface IslandGameRound {
 /**
  * Build one unified island-game round:
  * - Up to 3 challenges, but never more than the remaining points to 5.
- * - Modes on the 5-point path come from the island's persisted shuffled bag
- *   (guaranteeing both mini-games are experienced before unlocking).
- * - Once the island has 5 points: 3 practice challenges with random modes.
+ * - Modes on the 5-point path come from the island's persisted shuffled
+ *   2/2/1 bag (guaranteeing all three mini-games are experienced before
+ *   unlocking).
+ * - Once the island has 5 points: 3 practice challenges with uniform random modes.
  * - Unmet words are introduced first in curriculum order (distinct within a
  *   round), then met words are sampled by review weight.
  */
@@ -62,9 +70,9 @@ export function buildIslandGameRound(
   const challenges: GameChallenge[] = chosen.map((word, j) => {
     let mode: MiniGameMode;
     if (practice) {
-      mode = rng() < 0.5 ? "trace" : "order";
+      mode = randomMiniGameMode(rng);
     } else {
-      mode = goal.modeBag[startPoints + j] ?? (rng() < 0.5 ? "trace" : "order");
+      mode = goal.modeBag[startPoints + j] ?? randomMiniGameMode(rng);
     }
     return { word, mode, pointEarning: !practice };
   });
@@ -110,6 +118,28 @@ export function makeScrambledTiles(graphemes: readonly string[], rng: Rng): Orde
     }
   }
   return out;
+}
+
+/**
+ * Pick the target word plus two distinct distractor pictures from the same
+ * island, then shuffle all three so the correct card position is random.
+ * Uses the island's full word pool (including unmet words) so a fresh island
+ * with 0 awakened words still has three choices.
+ */
+export function makeMatchChoices(
+  target: WordDef,
+  islandPool: readonly WordDef[],
+  rng: Rng,
+): WordDef[] {
+  const seen = new Set<string>();
+  const others: WordDef[] = [];
+  for (const word of islandPool) {
+    if (word.id === target.id || word.islandId !== target.islandId || seen.has(word.id)) continue;
+    seen.add(word.id);
+    others.push(word);
+  }
+  const distractors = shuffle(others, rng).slice(0, 2);
+  return shuffle([target, ...distractors], rng);
 }
 
 /** True when the next island after `islandId` exists. */

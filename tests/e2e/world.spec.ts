@@ -44,7 +44,7 @@ test.describe("World progression, album & adult corner", () => {
         },
       },
       {},
-      { otthon: { points: 4, modeBag: [...MODE_BAGS.traceFirst] } },
+      { otthon: { points: 4, modeBag: [...MODE_BAGS.traceLast] } },
     );
     await openApp(page);
     await wakeTitleToMap(page);

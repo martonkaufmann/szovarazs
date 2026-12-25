@@ -4,15 +4,21 @@ import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../../data/is
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
 import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey, wordSlowKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
-import { upperGrapheme } from "../../logic/textDisplay.ts";
-import { islandGoal, islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
-import { buildIslandGameRound, makeScrambledTiles, ROUND_MAX_CHALLENGES, type GameChallenge } from "../../logic/unifiedGame.ts";
+import { upperGrapheme, upperWord } from "../../logic/textDisplay.ts";
+import { islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
+import {
+  buildIslandGameRound,
+  makeMatchChoices,
+  makeScrambledTiles,
+  ROUND_MAX_CHALLENGES,
+  type GameChallenge,
+} from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
 import { TIMING } from "../timing.ts";
-import { addIconButton, hotspot, showWordBadge, txt } from "../ui.ts";
+import { addIconButton, drawCard, hotspot, showWordBadge, txt } from "../ui.ts";
 import { buildActivityBackdrop } from "./ActivityShared.ts";
 
 /**
@@ -44,6 +50,18 @@ const ORDER_TILE_H = 116;
 const ORDER_TILE_GAP = 22;
 const ORDER_SLOT_GAP = 22;
 const ORDER_DRAG_MARGIN = 14;
+
+// ── Word-to-picture matching layout (logical 1280×720 coordinates) ────────
+const MATCH_WORD = { x: 640, y: 136, h: 112, minW: 320 };
+const MATCH_CARD = { w: 292, h: 320, image: 210, radius: 32 };
+const MATCH_CARD_POSITIONS = [
+  { x: 290, y: 418 },
+  { x: 640, y: 418 },
+  { x: 990, y: 418 },
+] as const;
+/** Spoken task instruction is played once per island per browser session. */
+const matchIntroPlayed = new Set<IslandId>();
+
 /** End-zone completion grace: min(tolerance, this fraction of the stroke length). */
 const STROKE_END_GRACE_FRACTION = 0.25;
 /** Pointer-move events are interpolated in steps of this many logical px. */
@@ -88,6 +106,16 @@ interface OrderSlotVisual {
   filled: boolean;
 }
 
+interface MatchChoiceVisual {
+  index: number;
+  word: WordDef;
+  x: number;
+  y: number;
+  container: Phaser.GameObjects.Container;
+  bg: Phaser.GameObjects.Graphics;
+  image: Phaser.GameObjects.Image;
+}
+
 function tileWidth(g: string): number {
   return g.length >= 3 ? 164 : g.length === 2 ? 132 : 104;
 }
@@ -95,7 +123,7 @@ function tileFontSize(g: string): number {
   return g.length >= 3 ? 44 : g.length === 2 ? 54 : 64;
 }
 
-/** The unified island game: randomly chosen letter-tracing or letter-ordering word challenges. */
+/** The unified island game: randomly chosen letter-tracing, letter-ordering or word-to-picture challenges. */
 export class IslandGameScene extends Phaser.Scene {
   private islandId: IslandId = "otthon";
   private challenges: GameChallenge[] = [];
@@ -171,6 +199,17 @@ export class IslandGameScene extends Phaser.Scene {
   private orderHintGhost: Phaser.GameObjects.Container | null = null;
   private orderWrongTries = 0;
 
+  // Word-to-picture matching state
+  private matchOptions: MatchChoiceVisual[] = [];
+  private matchWordCard: Phaser.GameObjects.Container | null = null;
+  private matchWordBg: Phaser.GameObjects.Graphics | null = null;
+  private matchWordW = MATCH_WORD.minW;
+  private matchLocked = false;
+  private matchWrongTries = 0;
+  private matchHintG: Phaser.GameObjects.Graphics | null = null;
+  private matchHintTweens: Phaser.Tweens.Tween[] = [];
+  private matchHintActive = false;
+
   private hintTimer: Phaser.Time.TimerEvent | null = null;
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
   private nextArrow: Phaser.GameObjects.Container | null = null;
@@ -208,6 +247,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.pipsG = this.add.graphics().setDepth(32);
 
     gameState.audio.preload([
+      "ui:intro_kincskereso",
       ...PHONEME_CLIPS.map((c) => c.key),
       ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
@@ -227,6 +267,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.clearTimers();
       this.stopTraceTweens();
       this.stopOrderHintVisuals();
+      this.stopMatchHintVisuals();
       gameState.audio.stopPhonemes(20);
       gameState.audio.stopVoice(20);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
@@ -282,13 +323,14 @@ export class IslandGameScene extends Phaser.Scene {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
-  // ── Challenge setup (trace or order) ────────────────────────────────────
+  // ── Challenge setup (trace, order or match) ─────────────────────────────
   private setupChallenge(index: number): void {
     const token = ++this.runToken;
     this.hintEpoch += 1;
     this.clearTimers();
     this.stopTraceTweens();
     this.stopOrderHintVisuals();
+    this.stopMatchHintVisuals();
     gameState.audio.stopVoice(25);
     gameState.audio.stopPhonemes(25);
 
@@ -343,10 +385,21 @@ export class IslandGameScene extends Phaser.Scene {
     this.orderHintGhost = null;
     this.orderWrongTries = 0;
 
+    // Reset per-challenge word-to-picture match state.
+    this.matchOptions = [];
+    this.matchWordCard = null;
+    this.matchWordBg = null;
+    this.matchWordW = MATCH_WORD.minW;
+    this.matchLocked = false;
+    this.matchWrongTries = 0;
+    this.matchHintG = null;
+    this.matchHintActive = false;
+
     this.drawPointPips();
 
     if (this.mode === "trace") this.setupTraceChallenge(token, word);
-    else this.setupOrderChallenge(token, word);
+    else if (this.mode === "order") this.setupOrderChallenge(token, word);
+    else this.setupMatchChallenge(token, word);
 
     this.syncSnapshot();
     this.scheduleHint(token);
@@ -991,6 +1044,250 @@ export class IslandGameScene extends Phaser.Scene {
     }
   }
 
+  // ── Word-to-picture matching challenge ──────────────────────────────────
+  private setupMatchChallenge(token: number, word: WordDef): void {
+    const layer = this.layer;
+
+    // Uppercase written word card with a tappable speaker icon for audio help.
+    const card = this.add.container(MATCH_WORD.x, MATCH_WORD.y);
+    const g = this.add.graphics();
+    const labelText = upperWord(word.text);
+    const fontSize = labelText.length >= 7 ? 64 : 72;
+    const label = txt(this, 0, -2, labelText, fontSize, "#3D2C20");
+    const cardW = Math.max(MATCH_WORD.minW, label.width + 196);
+    label.setPosition(-38, -2);
+    const speaker = this.add.image(cardW / 2 - 54, 0, "ui:speaker").setDisplaySize(64, 64);
+    card.add([g, label, speaker]);
+    layer.add(card);
+    this.matchWordCard = card;
+    this.matchWordBg = g;
+    this.matchWordW = cardW;
+    this.drawMatchWordCard(false);
+    // No setSize(): hit shape stays centered on the card.
+    card.setInteractive(new Phaser.Geom.Rectangle(-cardW / 2, -MATCH_WORD.h / 2, cardW, MATCH_WORD.h), Phaser.Geom.Rectangle.Contains);
+    card.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.onMatchWordTap(token));
+    card.setAlpha(0.35);
+    this.tweens.add({ targets: card, alpha: 1, duration: 220, ease: "Sine.Out" });
+    this.addHotspot({
+      id: "match-word",
+      x: MATCH_WORD.x - 38,
+      y: MATCH_WORD.y,
+      r: 90,
+      meta: { wordId: word.id },
+    });
+    this.addHotspot({
+      id: "match-speaker",
+      x: MATCH_WORD.x + cardW / 2 - 54,
+      y: MATCH_WORD.y,
+      r: 44,
+      meta: { wordId: word.id },
+    });
+
+    // Three picture choices from the island's full word pool, shuffled.
+    const rng = createRng((Date.now() ^ (0x51ab3e2d + (this.index + 1) * 2654435761)) >>> 0);
+    const choices = makeMatchChoices(word, ISLAND_WORDS[this.islandId], rng);
+    this.matchOptions = choices.map((choice, idx) => {
+      const pos = MATCH_CARD_POSITIONS[idx] ?? MATCH_CARD_POSITIONS[MATCH_CARD_POSITIONS.length - 1]!;
+      const container = this.add.container(pos.x, pos.y);
+      const bg = this.add.graphics();
+      const image = this.add.image(0, -4, `wordimg:${choice.id}`).setDisplaySize(MATCH_CARD.image, MATCH_CARD.image);
+      container.add([bg, image]);
+      layer.add(container);
+      const option: MatchChoiceVisual = {
+        index: idx,
+        word: choice,
+        x: pos.x,
+        y: pos.y,
+        container,
+        bg,
+        image,
+      };
+      this.drawMatchCard(option, "idle");
+      container.setInteractive(
+        new Phaser.Geom.Rectangle(-MATCH_CARD.w / 2, -MATCH_CARD.h / 2, MATCH_CARD.w, MATCH_CARD.h),
+        Phaser.Geom.Rectangle.Contains,
+      );
+      container.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.handleMatchChoice(idx, token));
+      // Gentle alpha entrance keeps the hit shape full-size from frame 1.
+      container.setAlpha(0);
+      this.tweens.add({ targets: container, alpha: 1, duration: 240, delay: idx * 70, ease: "Sine.Out" });
+      this.addHotspot({
+        id: `match-choice:${choice.id}`,
+        x: pos.x,
+        y: pos.y,
+        r: 128,
+        meta: { wordId: choice.id, index: idx },
+      });
+      return option;
+    });
+
+    if (!matchIntroPlayed.has(this.islandId)) {
+      matchIntroPlayed.add(this.islandId);
+      this.time.delayedCall(300, () => {
+        if (token !== this.runToken || !this.scene.isActive() || this.completed) return;
+        void gameState.audio.playVoice("ui:intro_kincskereso", { interrupt: true });
+      });
+    }
+  }
+
+  private drawMatchWordCard(highlighted: boolean): void {
+    const g = this.matchWordBg;
+    if (!g) return;
+    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+    g.clear();
+    drawCard(g, this.matchWordW, MATCH_WORD.h, {
+      radius: 30,
+      fill: 0xfffdf8,
+      stroke: highlighted ? 0xffc93c : islandColor,
+      strokeWidth: highlighted ? 9 : 6,
+    });
+  }
+
+  private drawMatchCard(option: MatchChoiceVisual, state: "idle" | "correct" | "wrong"): void {
+    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+    const stroke = state === "correct" ? 0xffc93c : state === "wrong" ? 0xf08a7a : 0xead4bb;
+    option.bg.clear();
+    drawCard(option.bg, MATCH_CARD.w, MATCH_CARD.h, {
+      radius: MATCH_CARD.radius,
+      fill: 0xfffdf8,
+      stroke,
+      strokeWidth: state === "correct" ? 8 : 6,
+    });
+    if (state === "correct") {
+      option.bg.lineStyle(4, islandColor, 0.9);
+      option.bg.strokeRoundedRect(
+        -MATCH_CARD.w / 2 + 10,
+        -MATCH_CARD.h / 2 + 10,
+        MATCH_CARD.w - 20,
+        MATCH_CARD.h - 20,
+        MATCH_CARD.radius - 6,
+      );
+    }
+  }
+
+  private onMatchWordTap(token: number): void {
+    if (token !== this.runToken || !this.scene.isActive() || this.mode !== "match" || this.completed || this.matchLocked) return;
+    const word = this.currentWord;
+    if (!word) return;
+    this.wordHadHint = true;
+    this.hintsShown += 1;
+    this.stopMatchHintVisuals();
+    gameState.audio.stopPhonemes(25);
+    void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
+    if (this.matchWordCard) {
+      this.tweens.add({ targets: this.matchWordCard, scaleX: 1.05, scaleY: 1.05, duration: 110, yoyo: true, ease: "Sine.InOut" });
+    }
+    this.syncSnapshot();
+    this.scheduleHint(token);
+  }
+
+  private handleMatchChoice(idx: number, token: number): void {
+    if (token !== this.runToken || !this.scene.isActive() || this.mode !== "match") return;
+    const option = this.matchOptions[idx];
+    if (!option) return;
+    if (this.completed) {
+      if (option.word.id === this.currentWord.id) {
+        gameState.audio.playSfx(option.word.sfx, 0.8);
+        void gameState.audio.playVoice(wordNormalKey(option.word.id), { interrupt: true });
+        this.tweens.add({ targets: option.container, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
+      }
+      return;
+    }
+    if (this.matchLocked) return;
+
+    if (option.word.id === this.currentWord.id) {
+      this.matchLocked = true;
+      this.clearHintTimer();
+      this.stopMatchHintVisuals();
+      this.drawMatchCard(option, "correct");
+      this.drawMatchWordCard(true);
+      gameState.audio.playSfx("ui_correct", 0.8);
+      this.mascot.cheer();
+      this.tweens.add({ targets: option.container, scaleX: 1.09, scaleY: 0.92, duration: 110, yoyo: true, ease: "Sine.InOut" });
+      this.awardChallenge(token);
+      this.completeWord(token);
+      return;
+    }
+
+    // Wrong picture: soft non-verbal feedback, then retry for full credit.
+    this.matchLocked = true;
+    this.matchWrongTries += 1;
+    this.clearHintTimer();
+    this.stopMatchHintVisuals();
+    this.drawMatchCard(option, "wrong");
+    gameState.audio.playSfx("ui_oops", 0.42);
+    this.syncSnapshot();
+    this.tweens.add({
+      targets: option.container,
+      angle: 6,
+      duration: 55,
+      yoyo: true,
+      repeat: 2,
+      ease: "Sine.InOut",
+      onComplete: () => {
+        if (token !== this.runToken || !this.scene.isActive()) return;
+        option.container.setAngle(0);
+        option.container.setScale(1);
+        this.drawMatchCard(option, "idle");
+        this.matchLocked = false;
+        this.scheduleHint(token);
+        this.syncSnapshot();
+      },
+    });
+  }
+
+  private stopMatchHintVisuals(): void {
+    for (const tw of this.matchHintTweens) tw.remove();
+    this.matchHintTweens = [];
+    if (this.matchHintG && this.matchHintG.active) this.matchHintG.destroy();
+    this.matchHintG = null;
+    this.matchHintActive = false;
+    if (this.matchWordCard && this.matchWordCard.active) this.matchWordCard.setScale(1);
+  }
+
+  private buildMatchHintVisuals(): void {
+    this.stopMatchHintVisuals();
+    const correct = this.matchOptions.find((o) => o.word.id === this.currentWord.id);
+    if (!correct) return;
+    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
+    const g = this.add.graphics();
+    this.matchHintG = g;
+    this.layer.add(g);
+    g.lineStyle(6, islandColor, 1);
+    g.strokeRoundedRect(
+      correct.x - MATCH_CARD.w / 2 - 8,
+      correct.y - MATCH_CARD.h / 2 - 8,
+      MATCH_CARD.w + 16,
+      MATCH_CARD.h + 16,
+      MATCH_CARD.radius + 6,
+    );
+    g.lineStyle(3, 0xffc93c, 0.9);
+    g.strokeRoundedRect(
+      correct.x - MATCH_CARD.w / 2 - 16,
+      correct.y - MATCH_CARD.h / 2 - 16,
+      MATCH_CARD.w + 32,
+      MATCH_CARD.h + 32,
+      MATCH_CARD.radius + 10,
+    );
+    this.matchHintActive = true;
+    this.matchHintTweens.push(
+      this.tweens.add({ targets: g, alpha: { from: 0.3, to: 1 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.InOut" }),
+    );
+    if (this.matchWordCard) {
+      this.matchHintTweens.push(
+        this.tweens.add({
+          targets: this.matchWordCard,
+          scaleX: 1.03,
+          scaleY: 1.03,
+          duration: 520,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.InOut",
+        }),
+      );
+    }
+  }
+
   private pointPipPosition(index: number): { x: number; y: number } {
     const gap = 30;
     const start = 1112 - ((ISLAND_POINTS_NEEDED - 1) * gap) / 2;
@@ -1303,6 +1600,7 @@ export class IslandGameScene extends Phaser.Scene {
   // ── Pointer tracing (strict: start at star, follow forward) ──────────────
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     if (this.completed) return;
+    if (this.mode === "match") return;
     if (this.mode === "order") {
       this.onOrderPointerDown(pointer);
       return;
@@ -1342,6 +1640,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    if (this.mode === "match") return;
     if (this.mode === "order") {
       this.onOrderPointerMove(pointer);
       return;
@@ -1372,6 +1671,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private onPointerUp(_pointer: Phaser.Input.Pointer): void {
+    if (this.mode === "match") return;
     if (this.mode === "order") {
       this.onOrderPointerUp(_pointer);
       return;
@@ -1520,11 +1820,13 @@ export class IslandGameScene extends Phaser.Scene {
     this.completed = true;
     this.letterLocked = true;
     this.orderLocked = true;
+    this.matchLocked = true;
     this.orderDragging = null;
     this.tracing = false;
     this.clearHintTimer();
     this.stopTraceTweens();
     this.stopOrderHintVisuals();
+    this.stopMatchHintVisuals();
     this.fillG?.clear();
     this.syncSnapshot();
     void this.runWordCompletion(token);
@@ -1532,7 +1834,8 @@ export class IslandGameScene extends Phaser.Scene {
 
   private async runWordCompletion(token: number): Promise<void> {
     if (this.mode === "trace") await this.runTraceWordCompletion(token);
-    else await this.runOrderWordCompletion(token);
+    else if (this.mode === "order") await this.runOrderWordCompletion(token);
+    else await this.runMatchWordCompletion(token);
   }
 
   private async runTraceWordCompletion(token: number): Promise<void> {
@@ -1650,6 +1953,52 @@ export class IslandGameScene extends Phaser.Scene {
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
+  private async runMatchWordCompletion(token: number): Promise<void> {
+    const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
+    const word = this.currentWord;
+    const chosen = this.matchOptions.find((o) => o.word.id === word.id);
+    const others = this.matchOptions.filter((o) => o.word.id !== word.id);
+    for (const option of others) {
+      this.tweens.add({ targets: option.container, alpha: 0.28, scaleX: 0.94, scaleY: 0.94, duration: 260, ease: "Sine.Out" });
+    }
+    if (chosen) {
+      this.drawMatchCard(chosen, "correct");
+      this.drawMatchWordCard(true);
+    }
+
+    // Stretched blend → crisp word, with the chosen picture cheering in place.
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!isCurrent()) return;
+
+    gameState.audio.playSfx("ui_pop", 0.7);
+    const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
+    await this.wait(70);
+    if (!isCurrent()) return;
+
+    gameState.audio.playSfx("ui_hatch");
+    if (chosen) {
+      burstStars(this, chosen.x, chosen.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
+      this.tweens.add({ targets: chosen.container, scaleX: 1.13, scaleY: 0.88, duration: 140, yoyo: true, ease: "Sine.InOut" });
+      this.tweens.add({
+        targets: chosen.container,
+        angle: { from: -3, to: 3 },
+        duration: 120,
+        yoyo: true,
+        repeat: 3,
+        ease: "Sine.InOut",
+        onComplete: () => chosen.container.setAngle(0),
+      });
+      if (this.matchWordCard) {
+        this.tweens.add({ targets: this.matchWordCard, scaleX: 1.04, scaleY: 1.04, duration: 140, yoyo: true, ease: "Sine.InOut" });
+      }
+      this.addHotspot({ id: "object-hatched", x: chosen.x, y: chosen.y, meta: { wordId: word.id }, r: 100 });
+    }
+
+    await normalPromise;
+    if (!isCurrent()) return;
+    await this.finishPhraseAndPrompt(token, isCurrent);
+  }
+
   private async finishPhraseAndPrompt(token: number, isCurrent: () => boolean): Promise<void> {
     const word = this.currentWord;
     gameState.audio.playSfx(word.sfx, 0.85);
@@ -1699,9 +2048,18 @@ export class IslandGameScene extends Phaser.Scene {
   // ── Gentle hints (silent demo only — NEVER plays the letter sound early) ─
   private scheduleHint(token: number): void {
     this.clearHintTimer();
-    if (this.completed || this.letterLocked || this.orderLocked) return;
+    if (this.completed || this.letterLocked || this.orderLocked || this.matchLocked) return;
     this.hintTimer = this.time.delayedCall(TIMING.varazsHintMs, () => {
-      if (token !== this.runToken || this.completed || this.letterLocked || this.orderLocked || !this.scene.isActive()) return;
+      if (
+        token !== this.runToken ||
+        this.completed ||
+        this.letterLocked ||
+        this.orderLocked ||
+        this.matchLocked ||
+        !this.scene.isActive()
+      ) {
+        return;
+      }
       this.showHint(token);
     });
   }
@@ -1723,6 +2081,16 @@ export class IslandGameScene extends Phaser.Scene {
 
   private showHint(token: number): void {
     if (this.completed || this.letterLocked || token !== this.runToken || !this.scene.isActive()) return;
+    if (this.mode === "match") {
+      if (this.matchLocked) return;
+      this.hintEpoch += 1;
+      this.wordHadHint = true;
+      this.hintsShown += 1;
+      this.buildMatchHintVisuals();
+      this.syncSnapshot();
+      this.scheduleHint(token);
+      return;
+    }
     if (this.mode === "order") {
       if (this.orderLocked || this.orderDragging) return;
       this.hintEpoch += 1;
@@ -1817,6 +2185,15 @@ export class IslandGameScene extends Phaser.Scene {
       orderIcon: this.mode === "order" ? { x: ORDER_ICON.x, y: ORDER_ICON.y } : null,
       trayBounds: { x: ORDER_TRAY.x, y: ORDER_TRAY.y, w: ORDER_TRAY.w, h: ORDER_TRAY.h },
       slotBounds: { x: ORDER_SLOTS.x, y: ORDER_SLOTS.y, w: ORDER_SLOTS.w, h: ORDER_SLOTS.h },
+      matchChoices:
+        this.mode === "match"
+          ? this.matchOptions.map((o) => ({ id: o.word.id, wordId: o.word.id, x: o.x, y: o.y }))
+          : [],
+      matchWord:
+        this.mode === "match" ? { x: MATCH_WORD.x, y: MATCH_WORD.y, w: this.matchWordW } : null,
+      matchLocked: this.mode === "match" ? this.matchLocked : false,
+      matchWrongTries: this.mode === "match" ? this.matchWrongTries : 0,
+      matchHintActive: this.mode === "match" ? this.matchHintActive : false,
       mascot: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
       freshWords: [...this.freshWords],
     });

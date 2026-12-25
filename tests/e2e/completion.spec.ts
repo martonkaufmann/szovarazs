@@ -1,17 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
-  MODE_BAGS,
   clearAudioLog,
-  dragCurrentOrderWord,
   enterIsland,
   enterIslandGame,
   expectAudioContains,
   getState,
   openApp,
+  pickCorrectMatchImage,
+  playCurrentChallenge,
   seedProgress,
   snap,
   tapHotspot,
-  traceWord,
   waitScene,
   wakeTitleToMap,
 } from "./helpers.ts";
@@ -28,7 +27,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
     const errors = trackErrors(page);
 
     // Four awakened words + 4 points on Otthon; fifth unseen word "hal",
-    // fifth bag card is tracing so the milestone round is one tracing challenge.
+    // fifth bag card is word-to-picture matching so the milestone round is one match challenge.
     await seedProgress(
       page,
       {
@@ -40,7 +39,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
         },
       },
       {},
-      { otthon: { points: 4, modeBag: [...MODE_BAGS.traceFirst] } },
+      { otthon: { points: 4, modeBag: ["trace", "order", "trace", "order", "match"] } },
     );
     await openApp(page);
     await wakeTitleToMap(page);
@@ -52,19 +51,21 @@ test.describe("Island 5-point completion milestone & practice", () => {
     await enterIslandGame(page);
     st = await getState(page);
     expect(st.scene).toMatchObject({
-      mode: "trace",
+      mode: "match",
       index: 0,
       roundLength: 1,
       roundStartPoints: 4,
       points: 4,
       practiceRound: false,
       roundIds: ["hal"],
-      roundModes: ["trace"],
+      roundModes: ["match"],
       wordId: "hal",
     });
+    expect(st.scene.matchChoices).toHaveLength(3);
+    expect((st.scene.matchChoices as any[]).map((c) => c.wordId)).toContain("hal");
 
     await clearAudioLog(page);
-    await traceWord(page);
+    await pickCorrectMatchImage(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
     st = await getState(page);
     expect(st.scene.points).toBe(5);
@@ -119,7 +120,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
       roundIds: ["kefe", "fog", "nap"],
     });
     expect(st.scene.roundModes).toHaveLength(3);
-    for (const m of st.scene.roundModes) expect(["trace", "order"]).toContain(m);
+    for (const m of st.scene.roundModes) expect(["trace", "order", "match"]).toContain(m);
 
     for (let i = 0; i < 3; i += 1) {
       await page.waitForFunction((idx) => {
@@ -127,8 +128,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
         return s.index === idx && !s.completed;
       }, i, { timeout: 10_000 });
       st = await getState(page);
-      if (st.scene.mode === "trace") await traceWord(page);
-      else await dragCurrentOrderWord(page);
+      await playCurrentChallenge(page);
       await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
       st = await getState(page);
       expect(st.scene.points).toBe(5); // practice never changes the 5/5 meter

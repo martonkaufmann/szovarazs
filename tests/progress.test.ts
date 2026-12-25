@@ -52,9 +52,9 @@ describe("progress rules (v2)", () => {
     for (const island of ISLANDS) {
       const bag = islandGoal(state, island.id).modeBag;
       expect(bag).toHaveLength(5);
-      const traces = bag.filter((m) => m === "trace").length;
-      expect([2, 3]).toContain(traces);
-      expect(bag.every((m) => m === "trace" || m === "order")).toBe(true);
+      const counts = ["trace", "order", "match"].map((m) => bag.filter((v) => v === m).length).sort();
+      expect(counts).toEqual([1, 2, 2]);
+      expect(bag.every((m) => m === "trace" || m === "order" || m === "match")).toBe(true);
     }
     // Deterministic fresh defaults keep round-trip equality stable.
     expect(createFreshProgress()).toEqual(createFreshProgress());
@@ -153,13 +153,13 @@ describe("progress rules (v2)", () => {
     const merged = normalizeProgress({
       schemaVersion: 2,
       islands: { otthon: { mama: { met: true, summoned: 2 } } },
-      islandGoals: { otthon: { points: 99, modeBag: ["trace", "order", "trace", "order", "trace"] } },
+      islandGoals: { otthon: { points: 99, modeBag: ["trace", "order", "match", "trace", "order"] } },
       settings: { voiceVolume: 0.5 },
     });
     expect(merged.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 0 });
     expect(merged.islands.otthon["apa"]?.met).toBe(false);
     expect(merged.islandGoals.otthon.points).toBe(5);
-    expect(merged.islandGoals.otthon.modeBag).toEqual(["trace", "order", "trace", "order", "trace"]);
+    expect(merged.islandGoals.otthon.modeBag).toEqual(["trace", "order", "match", "trace", "order"]);
     expect(merged.settings.voiceVolume).toBe(0.5);
     expect(normalizeProgress(null)).toEqual(createFreshProgress());
 
@@ -167,7 +167,50 @@ describe("progress rules (v2)", () => {
     const badBag = normalizeProgress({ islandGoals: { otthon: { points: 2, modeBag: ["trace", "trace", "trace", "trace", "order"] } } });
     const bag = badBag.islandGoals.otthon.modeBag;
     expect(bag).toHaveLength(5);
-    expect([2, 3]).toContain(bag.filter((m) => m === "trace").length);
+    expect(new Set(bag)).toEqual(new Set(["trace", "order", "match"]));
+    // Unknown modes and wrong-length bags also fall back.
+    for (const modeBag of [
+      ["trace", "order", "melyik", "trace", "order"],
+      ["trace", "order", "match", "trace"],
+      ["match", "match", "match", "match", "match"],
+    ]) {
+      const fallback = normalizeProgress({ islandGoals: { otthon: { points: 2, modeBag } } }).islandGoals.otthon.modeBag;
+      expect(fallback).toHaveLength(5);
+      expect(new Set(fallback)).toEqual(new Set(["trace", "order", "match"]));
+    }
+  });
+
+  it("migrates legacy two-mode bags to a valid three-mode bag without losing points or awakened words", () => {
+    const state = normalizeProgress({
+      schemaVersion: 2,
+      islands: { otthon: { mama: { met: true, summoned: 2, hinted: 1 } } },
+      islandGoals: { otthon: { points: 3, modeBag: ["trace", "order", "trace", "order", "trace"] } },
+      settings: { musicVolume: 0.2 },
+      stats: { roundsCompleted: 4 },
+    });
+    expect(state.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
+    expect(state.islandGoals.otthon.points).toBe(3);
+    expect(state.islandGoals.otthon.modeBag).toHaveLength(5);
+    expect(new Set(state.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
+    expect(state.settings.musicVolume).toBe(0.2);
+    expect(state.stats.roundsCompleted).toBe(4);
+
+    // Same behavior through a real saved v2 payload.
+    const storage = memoryStorage();
+    storage.setItem(
+      PROGRESS_KEY,
+      JSON.stringify({
+        schemaVersion: 2,
+        islands: { otthon: { mama: { met: true, summoned: 1 } } },
+        islandGoals: { otthon: { points: 4, modeBag: ["trace", "order", "trace", "order", "trace"] } },
+        settings: {},
+        stats: { roundsCompleted: 1 },
+      }),
+    );
+    const loaded = loadProgress(storage);
+    expect(loaded.islands.otthon["mama"]?.met).toBe(true);
+    expect(loaded.islandGoals.otthon.points).toBe(4);
+    expect(new Set(loaded.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
   });
 });
 
@@ -185,13 +228,17 @@ describe("review weighting & mode bags", () => {
     expect(reviewWeight({ ...base, lastPracticedAt: null }, now)).toBeGreaterThan(reviewWeight(fresh, now));
   });
 
-  it("creates shuffled 5-card mode bags with exactly 2 or 3 tracing cards", () => {
-    for (let seed = 1; seed <= 40; seed += 1) {
+  it("creates shuffled 5-card mode bags with a 2/2/1 split covering all three modes", () => {
+    const singletonModes = new Set<string>();
+    for (let seed = 1; seed <= 60; seed += 1) {
       const bag = createModeBag(createRng(seed));
       expect(bag).toHaveLength(5);
-      const traces = bag.filter((m) => m === "trace").length;
-      expect(traces === 2 || traces === 3).toBe(true);
-      expect(bag.filter((m) => m === "order").length).toBe(5 - traces);
+      const counts = ["trace", "order", "match"].map((m) => bag.filter((v) => v === m).length);
+      expect([...counts].sort()).toEqual([1, 2, 2]);
+      expect(counts.filter((n) => n === 1)).toHaveLength(1);
+      singletonModes.add(bag.find((m) => counts[["trace", "order", "match"].indexOf(m)] === 1)!);
     }
+    // Any of the three modes can be the singleton across shuffled bags.
+    expect(singletonModes).toEqual(new Set(["trace", "order", "match"]));
   });
 });
