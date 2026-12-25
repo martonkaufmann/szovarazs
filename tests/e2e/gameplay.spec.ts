@@ -61,12 +61,20 @@ test.describe("Title, map & unified island game (tracing)", () => {
 
     await enterIsland(page, "otthon");
     st = await getState(page);
-    expect(st.scene).toMatchObject({ islandId: "otthon", metCount: 0, points: 0, targetPoints: 5, roundDone: null });
+    expect(st.scene).toMatchObject({
+      islandId: "otthon",
+      metCount: 0,
+      points: 0,
+      targetPoints: 5,
+      roundDone: null,
+      ctaPulseActive: true,
+    });
     const activities = (st.hotspots as any[]).filter((h) => h.id.startsWith("activity:"));
     expect(activities.map((h) => h.id)).toEqual(["activity:island-game"]);
     expect(activities[0].meta).toMatchObject({ available: true, points: 0, targetPoints: 5 });
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(0);
     expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(false);
+    await page.waitForTimeout(450);
     await snap(page, "03-island-sleeping");
 
     // No locked/sleeping side activities anymore.

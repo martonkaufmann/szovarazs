@@ -16,10 +16,10 @@ async function fullscreenElementId(page: Page): Promise<string | null> {
   return page.evaluate(() => document.fullscreenElement?.id ?? null);
 }
 
-test.describe("Title fullscreen button (touch)", () => {
+test.describe("Title & Map fullscreen button (touch)", () => {
   test.use({ viewport: { width: 1024, height: 600 }, hasTouch: true, isMobile: true });
 
-  test("touch toggle enters/exits fullscreen without waking the app, and fullscreen persists through gameplay", async ({ page }) => {
+  test("touch toggle enters/exits fullscreen on Title and Map without waking; fullscreen persists through gameplay", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0 } });
@@ -60,7 +60,7 @@ test.describe("Title fullscreen button (touch)", () => {
     expect(st.scene.awake).toBe(false);
     expect(st.hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({ isFullscreen: false });
 
-    // Enter fullscreen again, then wake via touch: fullscreen stays across Map → Island.
+    // Enter fullscreen again, then wake via touch: fullscreen stays on Map.
     const again = await hotspot(page, "fullscreen-toggle");
     await page.touchscreen.tap(again.sx, again.sy);
     await expect.poll(() => fullscreenElementId(page)).toBe("app");
@@ -68,24 +68,57 @@ test.describe("Title fullscreen button (touch)", () => {
     await waitScene(page, "Map", 6000);
     expect(await fullscreenElementId(page)).toBe("app");
     expect((await getState(page)).activeScene).toBe("Map");
-    // The button is Title-only: no fullscreen hotspot on other screens.
-    expect((await getState(page)).hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(false);
 
+    // Map also has the button in the same spot, showing the exit icon state.
+    const mapBtn = await hotspot(page, "fullscreen-toggle");
+    expect(mapBtn.x).toBe(1136);
+    expect(mapBtn.y).toBe(46);
+    expect(mapBtn.meta).toMatchObject({ isFullscreen: true });
+
+    // Toggling off on Map stays on Map in windowed mode; toggling on re-enters fullscreen.
+    await page.touchscreen.tap(mapBtn.sx, mapBtn.sy);
+    await expect.poll(() => fullscreenElementId(page)).toBeNull();
+    expect((await getState(page)).activeScene).toBe("Map");
+    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
+      isFullscreen: false,
+    });
+    const mapBtn2 = await hotspot(page, "fullscreen-toggle");
+    await page.touchscreen.tap(mapBtn2.sx, mapBtn2.sy);
+    await expect.poll(() => fullscreenElementId(page)).toBe("app");
+    expect((await getState(page)).activeScene).toBe("Map");
+    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
+      isFullscreen: true,
+    });
+    await snap(page, "fullscreen-02-map-fullscreen");
+
+    // Other screens do not show the button; fullscreen persists across them.
     await tapHotspotTouch(page, "island:otthon");
     await waitScene(page, "Island");
     expect(await fullscreenElementId(page)).toBe("app");
+    expect((await getState(page)).hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(false);
 
-    // External exit (Esc/browser) while on Island returns to windowed mode, scene stays Island.
+    await tapHotspotTouch(page, "album");
+    await waitScene(page, "StickerAlbum");
+    expect(await fullscreenElementId(page)).toBe("app");
+    expect((await getState(page)).hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(false);
+    await tapHotspotTouch(page, "album-back");
+    await waitScene(page, "Island");
+    await tapHotspotTouch(page, "activity:island-game");
+    await waitScene(page, "IslandGame");
+    expect(await fullscreenElementId(page)).toBe("app");
+    expect((await getState(page)).hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(false);
+
+    // External exit (Esc/browser) while in a mini-game returns to windowed mode, scene stays put.
     await page.evaluate(() => document.exitFullscreen());
     await expect.poll(() => fullscreenElementId(page)).toBeNull();
-    expect((await getState(page)).activeScene).toBe("Island");
+    expect((await getState(page)).activeScene).toBe("IslandGame");
 
-    await snap(page, "fullscreen-02-after-exit-island");
+    await snap(page, "fullscreen-03-after-exit-minigame");
     expect(errors).toEqual([]);
   });
 });
 
-test.describe("Title fullscreen button (desktop)", () => {
+test.describe("Title & Map fullscreen button (desktop)", () => {
   test("mouse click toggles fullscreen without waking; external exit resets the button state", async ({ page }) => {
     test.setTimeout(60_000);
     const errors = trackErrors(page);
@@ -117,6 +150,9 @@ test.describe("Title fullscreen button (desktop)", () => {
     await tapHotspot(page, "title-tap");
     await waitScene(page, "Map", 6000);
     expect(await fullscreenElementId(page)).toBe("app");
+    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
+      isFullscreen: true,
+    });
     expect(errors).toEqual([]);
   });
 
@@ -136,10 +172,12 @@ test.describe("Title fullscreen button (desktop)", () => {
     expect(st.hotspots.some((h: any) => h.id === "adult-gate")).toBe(true);
     expect(st.hotspots.some((h: any) => h.id === "title-tap")).toBe(true);
 
-    // Normal wake still works.
+    // Normal wake still works; the button is hidden on Map too.
     await tapHotspot(page, "title-tap");
     await waitScene(page, "Map", 5000);
-    expect((await getState(page)).activeScene).toBe("Map");
+    const mapSt = await getState(page);
+    expect(mapSt.activeScene).toBe("Map");
+    expect(mapSt.hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(false);
     expect(errors).toEqual([]);
   });
 });

@@ -5,6 +5,17 @@ import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
 import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey, wordSlowKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
 import { upperGrapheme, upperWord } from "../../logic/textDisplay.ts";
+import {
+  canChainStrokes,
+  computeTraceAdvance,
+  cumulativeArc,
+  hasMinDragTravel,
+  pointAtSample,
+  sampleArc,
+  traceCorridorRadius,
+  traceFinishGrace,
+  traceStartTouchRadius,
+} from "../../logic/traceMath.ts";
 import { islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
 import {
   buildIslandGameRound,
@@ -62,14 +73,8 @@ const MATCH_CARD_POSITIONS = [
 /** Spoken task instruction is played once per island per browser session. */
 const matchIntroPlayed = new Set<IslandId>();
 
-/** End-zone completion grace: min(tolerance, this fraction of the stroke length). */
-const STROKE_END_GRACE_FRACTION = 0.25;
-/** Pointer-move events are interpolated in steps of this many logical px. */
+/** Pointer-move events are interpolated in steps of this many trace-stage data px. */
 const POINTER_STEP_PX = 4;
-/** Max sample indices progress may advance per interpolated pointer step. */
-const MAX_ADVANCE_SAMPLES = 3;
-/** How many stroke segments ahead of the frontier to search when projecting. */
-const FORWARD_WINDOW_SEGMENTS = 8;
 
 interface WordSlot {
   index: number;
@@ -93,6 +98,8 @@ interface OrderTileVisual {
   state: "tray" | "dragging" | "returning" | "placed";
   x: number;
   y: number;
+  posTween: Phaser.Tweens.Tween | null;
+  wiggleTween: Phaser.Tweens.Tween | null;
 }
 
 interface OrderSlotVisual {
@@ -160,8 +167,12 @@ export class IslandGameScene extends Phaser.Scene {
   private lastCoverageDecile = -1;
   private tracing = false;
   private lastPointer: { x: number; y: number } | null = null;
+  /** Straight-line finger travel from touch-down must pass a small threshold before ink starts. */
+  private strokeMoved = false;
+  private downPoint: { x: number; y: number } | null = null;
   /** Current position of the small guiding star in stage-local coords. */
   private starPos: { x: number; y: number } | null = null;
+  private startHalo: Phaser.GameObjects.Graphics | null = null;
 
   private traceLayer: Phaser.GameObjects.Container | null = null;
   private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
@@ -571,6 +582,8 @@ export class IslandGameScene extends Phaser.Scene {
         state: "tray",
         x: 0,
         y: ORDER_TRAY.y,
+        posTween: null,
+        wiggleTween: null,
       };
       this.drawOrderTile(tile, false);
       return tile;
@@ -752,43 +765,63 @@ export class IslandGameScene extends Phaser.Scene {
     return map;
   }
 
-  private reflowOrderTray(animate: boolean, doneTile?: OrderTileVisual, doneCb?: () => void): void {
+  /**
+   * Layout tray tiles without blocking input: dragged tiles are never moved,
+   * wiggling wrong tiles finish their bounce first, and every tile's previous
+   * position tween is replaced cleanly. Returning tiles become pickable again
+   * as soon as their latest position tween lands in the tray.
+   */
+  private reflowOrderTray(animate: boolean): void {
     const positions = this.orderTrayTargets();
-    let doneCalled = false;
+    const token = this.runToken;
     for (const id of this.trayOrder) {
       const tile = this.getOrderTile(id);
       const pos = positions.get(id);
       if (!tile || !pos) continue;
+      if (tile.state === "dragging") continue;
+      if (tile.state === "returning" && tile.wiggleTween) continue;
       tile.x = pos.x;
       tile.y = pos.y;
       gameState.updateHotspot(`order-tile:${id}`, { x: pos.x, y: pos.y });
+      if (tile.posTween) {
+        tile.posTween.remove();
+        tile.posTween = null;
+      }
       const needsMove = Math.abs(tile.container.x - pos.x) > 0.5 || Math.abs(tile.container.y - pos.y) > 0.5;
       if (animate && needsMove) {
-        this.tweens.add({
+        tile.posTween = this.tweens.add({
           targets: tile.container,
           x: pos.x,
           y: pos.y,
-          duration: 170,
+          duration: 160,
           ease: "Sine.Out",
           onComplete: () => {
-            if (tile === doneTile && !doneCalled) {
-              doneCalled = true;
-              doneCb?.();
-            }
+            tile.posTween = null;
+            this.onOrderTileArrived(tile, token);
           },
         });
       } else {
         tile.container.setPosition(pos.x, pos.y);
-        if (tile === doneTile && !doneCalled) {
-          doneCalled = true;
-          doneCb?.();
-        }
+        this.onOrderTileArrived(tile, token);
       }
     }
-    if (doneTile && !doneCalled) {
-      doneCalled = true;
-      doneCb?.();
+  }
+
+  /** State-driven, idempotent return completion: `returning` → `tray` once. */
+  private onOrderTileArrived(tile: OrderTileVisual, token: number): void {
+    if (token !== this.runToken || !this.scene.isActive()) return;
+    if (tile.state !== "returning") return;
+    if (tile.wiggleTween) {
+      tile.wiggleTween.remove();
+      tile.wiggleTween = null;
     }
+    tile.container.setAngle(0);
+    tile.container.setScale(1);
+    tile.state = "tray";
+    this.drawOrderTile(tile, false);
+    this.redrawOrderSlots();
+    this.scheduleHint(token);
+    this.syncSnapshot();
   }
 
   private removeOrderTileHotspot(id: string): void {
@@ -809,7 +842,9 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private onOrderPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (this.completed || this.orderLocked || this.orderDragging) return;
+    // Input is never globally locked mid-word: only the actively dragged tile
+    // or a specific returning tile is unavailable (checked via `tile.state`).
+    if (this.completed || this.orderDragging) return;
     if (pointer.rightButtonDown()) return;
     const tile = this.orderTileAt(pointer.x, pointer.y);
     if (!tile || tile.state !== "tray") return;
@@ -862,8 +897,15 @@ export class IslandGameScene extends Phaser.Scene {
 
   private orderPlaceCorrect(tile: OrderTileVisual, token: number): void {
     if (token !== this.runToken) return;
-    this.orderLocked = true;
     this.stopOrderHintVisuals();
+    if (tile.posTween) {
+      tile.posTween.remove();
+      tile.posTween = null;
+    }
+    if (tile.wiggleTween) {
+      tile.wiggleTween.remove();
+      tile.wiggleTween = null;
+    }
     this.trayOrder = this.trayOrder.filter((id) => id !== tile.id);
     tile.state = "placed";
     this.removeOrderTileHotspot(tile.id);
@@ -881,36 +923,41 @@ export class IslandGameScene extends Phaser.Scene {
     this.reflowOrderTray(true);
 
     const isLast = this.filledCount >= this.currentWord.graphemes.length;
-    if (isLast) this.awardChallenge(token);
-    else this.syncSnapshot();
-
-    void (async () => {
-      await gameState.audio.playPhonemeFull(tile.value, { interrupt: true });
-      if (token !== this.runToken || !this.scene.isActive()) return;
-      if (isLast) {
-        await this.wait(190);
+    if (isLast) {
+      // No next letter remains: lock only for word completion, save the point
+      // and awakened word immediately, and let the final phoneme ring out cleanly
+      // before starting the word blend.
+      this.orderLocked = true;
+      this.redrawOrderSlots();
+      this.awardChallenge(token);
+      this.syncSnapshot();
+      void (async () => {
+        await gameState.audio.playPhonemeFull(tile.value, { interrupt: true });
+        if (token !== this.runToken || !this.scene.isActive()) return;
+        await this.wait(120);
         if (token !== this.runToken || !this.scene.isActive()) return;
         this.completeWord(token);
-        return;
-      }
-      await this.wait(70);
-      if (token !== this.runToken || !this.scene.isActive()) return;
-      this.orderLocked = false;
-      this.redrawOrderSlots();
-      this.scheduleHint(token);
-      this.syncSnapshot();
-    })();
+      })();
+      return;
+    }
+
+    // Next letter is immediately placeable; the phoneme plays non-blocking
+    // (crossfading if the child already placed the next letter).
+    gameState.audio.playPhonemeSweep(tile.value);
+    this.scheduleHint(token);
+    this.syncSnapshot();
   }
 
   private orderWrongDrop(tile: OrderTileVisual, token: number): void {
-    this.orderLocked = true;
     this.orderWrongTries += 1;
     tile.state = "returning";
     tile.container.setScale(1);
     this.drawOrderTile(tile, false);
     gameState.audio.playSfx("ui_oops", 0.42);
     this.syncSnapshot();
-    this.tweens.add({
+    // Only this tile is unavailable while it wiggles/returns; every other tray
+    // tile stays immediately draggable.
+    tile.wiggleTween = this.tweens.add({
       targets: tile.container,
       angle: 7,
       duration: 55,
@@ -918,34 +965,20 @@ export class IslandGameScene extends Phaser.Scene {
       repeat: 2,
       ease: "Sine.InOut",
       onComplete: () => {
+        tile.wiggleTween = null;
         if (token !== this.runToken || !this.scene.isActive()) return;
         tile.container.setAngle(0);
-        this.reflowOrderTray(true, tile, () => {
-          if (token !== this.runToken || !this.scene.isActive()) return;
-          tile.state = "tray";
-          this.orderLocked = false;
-          this.redrawOrderSlots();
-          this.scheduleHint(token);
-          this.syncSnapshot();
-        });
+        this.reflowOrderTray(true);
       },
     });
   }
 
-  private orderQuietReturn(tile: OrderTileVisual, token: number): void {
-    this.orderLocked = true;
+  private orderQuietReturn(tile: OrderTileVisual, _token: number): void {
     tile.state = "returning";
     tile.container.setScale(1);
     this.drawOrderTile(tile, false);
     this.syncSnapshot();
-    this.reflowOrderTray(true, tile, () => {
-      if (token !== this.runToken || !this.scene.isActive()) return;
-      tile.state = "tray";
-      this.orderLocked = false;
-      this.redrawOrderSlots();
-      this.scheduleHint(token);
-      this.syncSnapshot();
-    });
+    this.reflowOrderTray(true);
   }
 
   private onOrderIconTap(token: number): void {
@@ -1319,6 +1352,8 @@ export class IslandGameScene extends Phaser.Scene {
     this.letterIndex = idx;
     this.letterLocked = false;
     this.tracing = false;
+    this.strokeMoved = false;
+    this.downPoint = null;
     this.lastPointer = null;
     this.strokeProgress = 0;
     this.starPos = null;
@@ -1360,8 +1395,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private tolerance(): number {
-    const sw = this.glyph?.strokeWidth ?? 30;
-    return Math.max(25, sw * 1.02);
+    return traceCorridorRadius(this.glyph?.strokeWidth ?? 30);
   }
 
   private clearHighlightAndMarkers(): void {
@@ -1378,6 +1412,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.markersLayer?.removeAll(true);
     this.highlightImg = null;
     this.startMarker = null;
+    this.startHalo = null;
     this.demoBead = null;
   }
 
@@ -1385,11 +1420,13 @@ export class IslandGameScene extends Phaser.Scene {
     this.clearHighlightAndMarkers();
   }
 
-  private setupStroke(token: number): void {
+  private setupStroke(token: number, continueFinger?: { x: number; y: number }): void {
     if (token !== this.runToken || !this.glyph) return;
     this.clearHighlightAndMarkers();
     this.fillG?.clear();
     this.tracing = false;
+    this.strokeMoved = false;
+    this.downPoint = null;
     this.lastPointer = null;
     this.strokeProgress = 0;
     this.starPos = null;
@@ -1399,10 +1436,7 @@ export class IslandGameScene extends Phaser.Scene {
     const grapheme = this.glyphKey;
     const points = this.strokePoints[this.strokeIndex];
     if (!points || points.length === 0) return;
-    this.strokeCum = [0];
-    for (let i = 1; i < points.length; i += 1) {
-      this.strokeCum.push(this.strokeCum[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]));
-    }
+    this.strokeCum = cumulativeArc(points);
 
     // Softly pulsing "trace me now" stroke overlay.
     const hl = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${grapheme}:s${this.strokeIndex}`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
@@ -1418,15 +1452,20 @@ export class IslandGameScene extends Phaser.Scene {
       ease: "Sine.InOut",
     });
 
+    // Generous visible start halo showing where touching the stroke works.
+    const halo = this.add.graphics();
+    this.markersLayer?.add(halo);
+    this.startHalo = halo;
+
     // Pulsing start star.
     const p0 = points[0]!;
-    const start = this.add.image(p0[0], p0[1], "fx:star4").setScale(0.46).setAlpha(0.96);
+    const start = this.add.image(p0[0], p0[1], "fx:star4").setScale(0.54).setAlpha(0.96);
     this.markersLayer?.add(start);
     this.startMarker = start;
     this.startTween = this.tweens.add({
       targets: start,
-      scaleX: 0.6,
-      scaleY: 0.6,
+      scaleX: 0.66,
+      scaleY: 0.66,
       alpha: 0.55,
       duration: 620,
       yoyo: true,
@@ -1441,6 +1480,20 @@ export class IslandGameScene extends Phaser.Scene {
     this.demoBead = bead;
     this.startDemo();
 
+    if (continueFinger) {
+      // Finger stayed down across a shared vertex: keep tracing the next
+      // stroke immediately without requiring a lift/tap on its start star.
+      this.tracing = true;
+      this.strokeMoved = true;
+      this.downPoint = { x: continueFinger.x, y: continueFinger.y };
+      this.lastPointer = { x: continueFinger.x, y: continueFinger.y };
+      this.stopDemoTween();
+      this.startMarker?.setVisible(false);
+      this.startHalo?.setVisible(false);
+      this.setStar(p0[0], p0[1], true);
+      if (this.highlightImg) this.highlightImg.setAlpha(0.76);
+    }
+
     this.syncSnapshot();
   }
 
@@ -1453,6 +1506,15 @@ export class IslandGameScene extends Phaser.Scene {
     // Start marker sits at the required touch point (stroke start, or the
     // resumable frontier after a lift) and the star demos forward from there.
     this.startMarker?.setPosition(startPt.x, startPt.y).setVisible(true);
+    if (this.startHalo) {
+      const r = this.startTouchRadius();
+      this.startHalo.clear();
+      this.startHalo.fillStyle(0xffc93c, 0.12);
+      this.startHalo.fillCircle(0, 0, r);
+      this.startHalo.lineStyle(3, 0xffc93c, 0.42);
+      this.startHalo.strokeCircle(0, 0, r);
+      this.startHalo.setPosition(startPt.x, startPt.y).setVisible(true);
+    }
     bead.setVisible(true).setScale(0.56).setAlpha(0.94).setPosition(startPt.x, startPt.y);
     this.starPos = { x: startPt.x, y: startPt.y };
     if (pts.length === 1) {
@@ -1522,27 +1584,15 @@ export class IslandGameScene extends Phaser.Scene {
     pts: Array<[number, number]>,
     progress: number,
   ): { x: number; y: number } {
-    const n = pts.length;
-    if (n === 1) return { x: pts[0]![0], y: pts[0]![1] };
-    const s = Phaser.Math.Clamp(progress, 0, n - 1);
-    const i = Math.min(n - 2, Math.floor(s));
-    const t = s - i;
-    const a = pts[i]!;
-    const b = pts[i + 1]!;
-    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t };
+    return pointAtSample(pts, progress);
   }
 
-  /** Arc length (logical px) along the current stroke at a fractional sample index. */
+  /** Arc length (data px) along the current stroke at a fractional sample index. */
   private arcAtSample(progress: number): number {
-    const pts = this.strokePoints[this.strokeIndex];
-    const n = pts?.length ?? 0;
-    if (n <= 1 || this.strokeCum.length !== n) return 0;
-    const s = Phaser.Math.Clamp(progress, 0, n - 1);
-    const i = Math.min(n - 2, Math.floor(s));
-    return this.strokeCum[i]! + (this.strokeCum[i + 1]! - this.strokeCum[i]!) * (s - i);
+    return sampleArc(this.strokeCum, progress);
   }
 
-  /** Total arc length (logical px) of the current stroke. */
+  /** Total arc length (data px) of the current stroke. */
   private strokeTotalArc(): number {
     return this.strokeCum.length > 0 ? this.strokeCum[this.strokeCum.length - 1]! : 0;
   }
@@ -1552,49 +1602,20 @@ export class IslandGameScene extends Phaser.Scene {
     return Math.max(0, this.strokeTotalArc() - this.arcAtSample(this.strokeProgress));
   }
 
-  /** Forgiving end zone: a finger-width from the end, capped for short strokes. */
+  /** Forgiving end zone with a floor for short accent strokes. */
   private strokeFinishGrace(): number {
-    return Math.min(this.tolerance(), this.strokeTotalArc() * STROKE_END_GRACE_FRACTION);
-  }
-
-  /** Radius around the required start point within which a stroke may begin. */
-  private startRadius(): number {
-    const sw = this.glyph?.strokeWidth ?? 30;
-    return Math.max(30, sw * 0.85);
+    return traceFinishGrace(this.strokeTotalArc(), this.glyph?.strokeWidth ?? 30);
   }
 
   /**
-   * Project a point onto the *forward* part of the stroke only, starting at
-   * the current progress and looking a few samples ahead. This makes the
-   * tracing rule directional: points behind the frontier are never offered.
+   * Start touch radius around the pulsing star/halo. Normal strokes get a
+   * generous target; single-point accent dots get a smaller capped radius so
+   * twin dots (Ö/Ü) never overlap.
    */
-  private projectForward(
-    pts: Array<[number, number]>,
-    x: number,
-    y: number,
-    fromProgress: number,
-  ): { dist: number; x: number; y: number; sampleIndex: number } {
-    if (pts.length === 1) {
-      const p = pts[0]!;
-      return { dist: Math.hypot(x - p[0], y - p[1]), x: p[0], y: p[1], sampleIndex: 0 };
-    }
-    const n = pts.length;
-    const fromSeg = Math.min(n - 2, Math.max(0, Math.floor(fromProgress)));
-    const toSeg = Math.min(n - 2, fromSeg + FORWARD_WINDOW_SEGMENTS);
-    let best = { dist: Number.POSITIVE_INFINITY, x: 0, y: 0, sampleIndex: fromProgress };
-    for (let i = fromSeg; i <= toSeg; i += 1) {
-      const a = pts[i]!;
-      const b = pts[i + 1]!;
-      const vx = b[0] - a[0];
-      const vy = b[1] - a[1];
-      const len2 = vx * vx + vy * vy;
-      const t = len2 > 0 ? Phaser.Math.Clamp(((x - a[0]) * vx + (y - a[1]) * vy) / len2, 0, 1) : 0;
-      const px = a[0] + vx * t;
-      const py = a[1] + vy * t;
-      const dist = Math.hypot(x - px, y - py);
-      if (dist < best.dist) best = { dist, x: px, y: py, sampleIndex: i + t };
-    }
-    return best;
+  private startTouchRadius(): number {
+    const sw = this.glyph?.strokeWidth ?? 30;
+    const singlePoint = this.strokePoints[this.strokeIndex]?.length === 1;
+    return traceStartTouchRadius(sw, singlePoint);
   }
 
   // ── Pointer tracing (strict: start at star, follow forward) ──────────────
@@ -1611,9 +1632,9 @@ export class IslandGameScene extends Phaser.Scene {
     const lx = (pointer.x - STAGE_LEFT) / TRACE_SCALE;
     const ly = (pointer.y - STAGE_TOP) / TRACE_SCALE;
     const frontier = this.frontierPoint(pts, this.strokeProgress);
-    // Strict rule: every stroke must begin on the pulsing star (the stroke's
-    // start, or the resumable frontier after lifting the finger).
-    if (Math.hypot(lx - frontier.x, ly - frontier.y) > this.startRadius()) return;
+    // Every stroke must begin inside the pulsing star's generous halo (the
+    // stroke's start, or the resumable frontier after lifting the finger).
+    if (Math.hypot(lx - frontier.x, ly - frontier.y) > this.startTouchRadius()) return;
 
     if (this.hintTimer) {
       this.clearHintTimer();
@@ -1622,17 +1643,21 @@ export class IslandGameScene extends Phaser.Scene {
     const token = this.runToken;
     this.stopDemoTween();
     this.startMarker?.setVisible(false);
+    this.startHalo?.setVisible(false);
     if (this.highlightImg) this.highlightImg.setAlpha(0.76);
 
     // Single-point strokes (the dots on Ö/Ü) are traced by touching the dot.
+    // Taps never auto-chain into the next dot.
     if (pts.length === 1) {
       this.setStar(frontier.x, frontier.y, true);
-      this.completeStroke(token);
+      this.completeStroke(token, { stillDown: false });
       this.syncSnapshot();
       return;
     }
 
     this.tracing = true;
+    this.strokeMoved = false;
+    this.downPoint = { x: lx, y: ly };
     this.lastPointer = { x: lx, y: ly };
     // The guiding star sits on the required start point; no ink yet.
     this.setStar(frontier.x, frontier.y, true);
@@ -1654,16 +1679,23 @@ export class IslandGameScene extends Phaser.Scene {
     const dy = ly - last.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.35) return;
+
+    if (!this.strokeMoved) {
+      const down = this.downPoint ?? last;
+      if (!hasMinDragTravel(down.x, down.y, lx, ly, false)) {
+        // Stationary tap / tiny jitter near the star: draw no ink.
+        this.lastPointer = { x: lx, y: ly };
+        return;
+      }
+      this.strokeMoved = true;
+    }
+
     const token = this.runToken;
     const steps = Math.max(1, Math.ceil(dist / POINTER_STEP_PX));
-    let prevX = last.x;
-    let prevY = last.y;
     for (let i = 1; i <= steps; i += 1) {
       const px = last.x + (dx * i) / steps;
       const py = last.y + (dy * i) / steps;
-      this.traceMoveAt(prevX, prevY, px, py, token);
-      prevX = px;
-      prevY = py;
+      this.traceMoveAt(px, py, token);
       if (!this.tracing || this.letterLocked) break;
     }
     this.lastPointer = { x: lx, y: ly };
@@ -1678,6 +1710,8 @@ export class IslandGameScene extends Phaser.Scene {
     }
     if (!this.tracing) return;
     this.tracing = false;
+    this.strokeMoved = false;
+    this.downPoint = null;
     this.lastPointer = null;
     if (this.completed || this.letterLocked) return;
     if (this.highlightImg) this.highlightImg.setAlpha(0.52);
@@ -1691,49 +1725,32 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   /**
-   * Advance strict forward tracing for one interpolated pointer segment.
-   * Ink only grows as a forward prefix from the start star: the finger must
-   * stay inside the stroke corridor and move forward along the stroke at a
-   * plausible pace (so dragging backwards, cutting across a corner to a far
-   * point, or starting elsewhere can never jump progress ahead). The small
-   * star follows the finger's valid forward projection; otherwise it waits at
-   * the last frontier point.
+   * Advance forward tracing one interpolated finger position at a time. Ink
+   * only grows as a forward prefix of the stroke: the finger must be inside
+   * the forgiving corridor and move forward along the path within a bounded
+   * arc lookahead (no backward progress, no teleporting across loops), while
+   * briefly drifting off the line never deadlocks catch-up. The small star
+   * follows the finger's valid forward projection; otherwise it waits at the
+   * last frontier point.
    */
-  private traceMoveAt(prevX: number, prevY: number, x: number, y: number, token: number): void {
-    if (token !== this.runToken || !this.glyph || !this.tracing) return;
+  private traceMoveAt(x: number, y: number, token: number): void {
+    if (token !== this.runToken || !this.glyph || !this.tracing || !this.strokeMoved) return;
     const pts = this.strokePoints[this.strokeIndex];
     const cov = this.covered[this.strokeIndex];
     const g = this.fillG;
     if (!pts || !cov || !g) return;
     const n = pts.length;
     if (n <= 1) return;
-    const stepLen = Math.hypot(x - prevX, y - prevY);
-    if (stepLen < 0.05) return;
 
-    const fromProgress = this.strokeProgress;
-    const proj = this.projectForward(pts, x, y, fromProgress);
-    if (proj.dist > this.tolerance()) return; // off the highlighted stroke
-    const cand = proj.sampleIndex;
-    const advArc = this.arcAtSample(cand) - this.arcAtSample(fromProgress);
-    if (advArc <= 0.05) return; // stationary or backwards: the star waits
-    // A 4px finger step may legitimately traverse a little more path on a
-    // tight corner chord, but never a distant segment (which would let a
-    // backwards/cross-corner drag leap ahead).
-    if (advArc > stepLen * 6 + 1.5) return;
-    // Movement direction must agree with the forward path direction.
-    const fp = this.frontierPoint(pts, fromProgress);
-    const chordX = proj.x - fp.x;
-    const chordY = proj.y - fp.y;
-    const chordLen = Math.hypot(chordX, chordY);
-    if (chordLen > 0.5) {
-      const dot = ((x - prevX) * chordX + (y - prevY) * chordY) / (stepLen * chordLen);
-      if (dot < 0.7) return;
-    }
+    const advance = computeTraceAdvance(pts, this.strokeCum, x, y, this.strokeProgress, this.glyph.strokeWidth);
+    if (!advance) return; // off corridor, stationary or backwards: the star waits
 
-    this.strokeProgress = cand;
-    this.setStar(proj.x, proj.y, true);
+    this.lastPointer = { x, y };
+    this.strokeProgress = advance.sampleIndex;
+    this.setStar(advance.x, advance.y, true);
 
-    // Ink the newly reached prefix of the stroke.
+    // Ink every uncovered prefix sample up to the new frontier, so small
+    // initial leads / catch-ups always render continuous ink from the star.
     const newly: number[] = [];
     const upTo = Math.min(n - 1, Math.floor(this.strokeProgress));
     for (let i = 0; i <= upTo; i += 1) {
@@ -1753,12 +1770,17 @@ export class IslandGameScene extends Phaser.Scene {
       this.lastCoverageDecile = decile;
       this.syncSnapshot();
     }
-    if (this.strokeRemainingArc() <= this.strokeFinishGrace()) this.completeStroke(token);
+    if (this.strokeRemainingArc() <= this.strokeFinishGrace()) {
+      this.completeStroke(token, { stillDown: true, x, y });
+    }
   }
 
-  private completeStroke(token: number): void {
+  private completeStroke(token: number, opts: { stillDown?: boolean; x?: number; y?: number } = {}): void {
     if (token !== this.runToken || this.letterLocked) return;
+    const finger = opts.x !== undefined && opts.y !== undefined ? { x: opts.x, y: opts.y } : this.lastPointer;
     this.tracing = false;
+    this.strokeMoved = false;
+    this.downPoint = null;
     this.lastPointer = null;
     this.strokeProgress = 0;
     this.fillG?.clear();
@@ -1776,6 +1798,13 @@ export class IslandGameScene extends Phaser.Scene {
     this.strokeCoverage = 1;
     if (this.strokeIndex >= this.strokePoints.length) {
       this.letterComplete(token);
+      return;
+    }
+    const nextPts = this.strokePoints[this.strokeIndex];
+    if (opts.stillDown === true && finger && canChainStrokes(pts, nextPts)) {
+      // Finger stayed down across a shared vertex (e.g. A's two legs, V, Z):
+      // continue directly into the next stroke without lifting or re-tapping.
+      this.setupStroke(token, finger);
       return;
     }
     this.setupStroke(token);

@@ -4,7 +4,7 @@ import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND, type IslandDef } from 
 import { islandPoints, isIslandUnlocked, metCount } from "../../logic/progress.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars } from "../fx.ts";
-import { addIconButton, drawDots, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
+import { addFullscreenButton, addIconButton, drawDots, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
 export class MapScene extends Phaser.Scene {
   private mascot!: Mascot;
@@ -68,6 +68,7 @@ export class MapScene extends Phaser.Scene {
       hotspot: "adult-gate",
       onClick: () => gameState.openAdultGate(),
     });
+    addFullscreenButton(this, { x: 1136, y: 46, size: 64, hotspot: "fullscreen-toggle" });
 
     // Unlocked-island celebration (e.g. after the 5th word on the previous island)
     if (celebrating) {

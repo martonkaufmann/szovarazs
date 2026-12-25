@@ -89,6 +89,7 @@ export class IslandScene extends Phaser.Scene {
       freshWords: [...freshWords],
       panelVisible: false,
       hatchSequence: [],
+      ctaPulseActive: true,
     });
     setPageBackdrop(island.skyColor, island.softColor);
     gameState.audio.setMusic(this.islandId);
@@ -215,7 +216,34 @@ export class IslandScene extends Phaser.Scene {
 
   private createMainGameButton(islandColor: number, points: number): void {
     const x = 640;
-    const y = 646;
+    // Slightly above the bottom edge so the whole button and its ripple stay visible.
+    const y = 632;
+
+    // Always-on breathing halo + expanding ripple rings make the main CTA obvious.
+    const halo = this.add.circle(x, y, 86, 0, 0).setStrokeStyle(7, 0xffffff, 0.95).setDepth(39);
+    this.tweens.add({
+      targets: halo,
+      scale: { from: 1, to: 1.07 },
+      alpha: { from: 0.95, to: 0.3 },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    for (let i = 0; i < 2; i += 1) {
+      const ripple = this.add.circle(x, y, 80, 0, 0).setStrokeStyle(6, i === 0 ? islandColor : 0xffd23f, 0.85).setDepth(39);
+      ripple.setScale(0.96).setAlpha(0.8);
+      this.tweens.add({
+        targets: ripple,
+        scale: 1.28,
+        alpha: 0,
+        duration: 1800,
+        delay: i * 900,
+        repeat: -1,
+        ease: "Sine.Out",
+      });
+    }
+
     const c = this.add.container(x, y).setDepth(40);
     const g = this.add.graphics();
     g.fillStyle(0x4a3728, 0.16);
@@ -227,13 +255,6 @@ export class IslandScene extends Phaser.Scene {
     c.add(g);
     const img = this.add.image(0, -2, "ui:island_game").setDisplaySize(142, 142);
     c.add(img);
-    if (points === 0) {
-      const glow = this.add.graphics();
-      glow.lineStyle(6, 0xffffff, 0.95);
-      glow.strokeCircle(0, 0, 84);
-      c.addAt(glow, 0);
-      this.tweens.add({ targets: glow, alpha: 0.2, scaleX: 1.06, scaleY: 1.06, duration: 820, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    }
 
     c.setInteractive(new Phaser.Geom.Circle(0, 0, 76), Phaser.Geom.Circle.Contains);
     c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
