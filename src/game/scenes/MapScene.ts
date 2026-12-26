@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandDef, type IslandId } from "../../data/islands.ts";
-import { islandPoints, isIslandUnlocked, metCount } from "../../logic/progress.ts";
+import { islandPoints, isIslandBarren, isIslandUnlocked, metCount } from "../../logic/progress.ts";
 import {
   MAP_ISLAND_HIT_RADIUS,
   MAP_REFERENCE_HEIGHT,
@@ -383,7 +383,9 @@ export class MapScene extends Phaser.Scene {
           gameState.audio.playSfx("ui_button");
           pressBounce(this, c);
           this.time.delayedCall(110, () => {
-            if (this.scene.isActive()) this.scene.start("Island", { islandId: island.id });
+            if (!this.scene.isActive()) return;
+            // Barren islands (0 points) jump straight into play instead of an empty hub.
+            this.scene.start(isIslandBarren(points) ? "IslandGame" : "Island", { islandId: island.id });
           });
         } else {
           gameState.audio.playSfx("ui_zzz");

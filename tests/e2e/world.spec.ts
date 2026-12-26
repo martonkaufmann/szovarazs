@@ -50,7 +50,8 @@ test.describe("World progression, album & adult corner", () => {
     await wakeTitleToMap(page);
     await enterIsland(page, "otthon");
     let st = await getState(page);
-    expect(st.scene).toMatchObject({ metCount: 4, points: 4, targetPoints: 5, islandComplete: false });
+    expect(st.scene).toMatchObject({ metCount: 4, points: 4, targetPoints: 5, islandComplete: false, ctaPulseActive: true });
+    expect(st.hotspots.find((h: any) => h.id === "activity:island-game")?.meta).toMatchObject({ available: true, points: 4 });
     expect(st.hotspots.find((h: any) => h.id === "island:allatok")).toBeUndefined();
     await snap(page, "18-island-4points-4words");
 
@@ -98,26 +99,22 @@ test.describe("World progression, album & adult corner", () => {
     await page.waitForTimeout(650);
     await snap(page, "21-map-new-island-unlocked");
 
-    // Play the freshly unlocked island (0 points, no awakened objects, still one main game).
+    // Freshly unlocked barren island (0 points): tapping it on the map jumps straight
+    // into its unified game — first round introduces its first 3 unmet words — with
+    // no empty hub screen or bottom start button in between.
     await page.waitForTimeout(1000);
-    await enterIsland(page, "allatok");
-    st = await getState(page);
-    expect(st.scene).toMatchObject({ islandId: "allatok", metCount: 0, points: 0, islandComplete: false });
-    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(true);
-    expect(st.hotspots.filter((h: any) => h.id.startsWith("object:"))).toHaveLength(0);
+    await tapHotspot(page, "island:allatok");
+    await waitScene(page, "IslandGame");
     await page.waitForTimeout(400);
-    await snap(page, "22-island-allatok-asleep");
-
-    // Enter its unified game: first round introduces its first 3 unmet words.
-    await enterIslandGame(page);
     st = await getState(page);
-    expect(st.scene).toMatchObject({ roundIds: ["lo", "lud", "beka"], index: 0, points: 0 });
+    expect(st.scene).toMatchObject({ islandId: "allatok", roundIds: ["lo", "lud", "beka"], index: 0, points: 0 });
     expect(st.scene.roundModes).toHaveLength(3);
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
+    await snap(page, "22-island-allatok-direct-game");
 
+    // While still barren (0 points), mini-game back returns straight to the map.
     // Map celebration is one-shot and progress persists in localStorage v2.
     await tapHotspot(page, "back-to-island");
-    await waitScene(page, "Island");
-    await tapHotspot(page, "back-map");
     await waitScene(page, "Map");
     await page.waitForTimeout(500);
     st = await getState(page);

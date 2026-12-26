@@ -16,7 +16,7 @@ import {
   traceFinishGrace,
   traceStartTouchRadius,
 } from "../../logic/traceMath.ts";
-import { islandPoints, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
+import { islandPoints, isIslandBarren, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
 import {
   buildIslandGameRound,
   makeMatchChoices,
@@ -2092,6 +2092,11 @@ export class IslandGameScene extends Phaser.Scene {
     this.stopFireworks();
     gameState.audio.stopVoice(20);
     gameState.audio.stopPhonemes(20);
+    if (isIslandBarren(islandPoints(gameState.progress, this.islandId))) {
+      // Still barren (no completed point-games yet): return to the map, not an empty hub.
+      this.scene.start("Map");
+      return;
+    }
     this.scene.start("Island", { islandId: this.islandId, freshWords: [...this.freshWords] });
   }
 

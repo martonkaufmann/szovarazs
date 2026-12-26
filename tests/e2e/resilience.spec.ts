@@ -26,7 +26,8 @@ test.describe("Title & adult-gate resilience", () => {
     expect((await getState(page)).activeScene).toBe("Map");
     // Map is interactive too (input was re-enabled / never blocked).
     await tap("island:otthon");
-    await waitScene(page, "Island", 5000);
+    // Barren (0-point) Otthon goes straight into the mini-game.
+    await waitScene(page, "IslandGame", 5000);
     expect((await getState(page)).scene.islandId).toBe("otthon");
     expect(errors).toEqual([]);
     await context.close();
@@ -104,7 +105,7 @@ test.describe("Title & adult-gate resilience", () => {
     await waitScene(page, "Map", 5000);
     expect((await getState(page)).activeScene).toBe("Map");
     await tapHotspotTouch("island:otthon");
-    await waitScene(page, "Island", 5000);
+    await waitScene(page, "IslandGame", 5000);
     expect((await getState(page)).scene.islandId).toBe("otthon");
     expect(errors).toEqual([]);
     await context.close();

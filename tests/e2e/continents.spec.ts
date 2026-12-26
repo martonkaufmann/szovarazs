@@ -189,20 +189,15 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     await page.waitForTimeout(550);
     await snap(page, "continent-04-ruhak-5points-afrika-unlocked");
 
-    // Enter Afrika: its own hub, backdrop and first 3 animal words.
+    // Afrika is barren (0 points): tapping it on the map jumps straight into its game.
     await tapHotspot(page, "island:afrika");
-    await waitScene(page, "Island", 8000);
-    st = await getState(page);
-    expect(st.scene).toMatchObject({ islandId: "afrika", points: 0, metCount: 0, islandComplete: false });
-    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(true);
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(0);
-    expect(await backdropPlate(page)).toContain("bg/afrika_awake.png");
-    await page.waitForTimeout(450);
-    await snap(page, "continent-05-afrika-hub");
-
-    await enterIslandGame(page);
+    await waitScene(page, "IslandGame", 8000);
+    await page.waitForTimeout(650);
     st = await getState(page);
     expect(st.scene.islandId).toBe("afrika");
+    expect(st.scene.points).toBe(0);
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
+    expect(await backdropPlate(page)).toContain("bg/afrika_awake.png");
     expect(st.scene.roundIds).toEqual(["zsiraf", "zebra", "gepard"]);
     expect(st.scene.wordId).toBe("zsiraf");
     expect(st.scene.graphemes).toEqual(["zs", "i", "r", "á", "f"]);

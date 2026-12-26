@@ -61,26 +61,26 @@ test.describe("Title, map & unified island game (tracing)", () => {
     await expectAudioContains(page, "voice:ui:locked_island");
     await snap(page, "02-map");
 
-    await enterIsland(page, "otthon");
+    // Starting a barren (0-point) island from the map jumps straight into the game,
+    // skipping the empty hub and its bottom start button.
+    await tapHotspot(page, "island:otthon");
+    await waitScene(page, "IslandGame");
+    await page.waitForTimeout(450);
     st = await getState(page);
-    expect(st.scene).toMatchObject({
-      islandId: "otthon",
-      metCount: 0,
-      points: 0,
-      targetPoints: 5,
-      roundDone: null,
-      ctaPulseActive: true,
-    });
-    const activities = (st.hotspots as any[]).filter((h) => h.id.startsWith("activity:"));
-    expect(activities.map((h) => h.id)).toEqual(["activity:island-game"]);
-    expect(activities[0].meta).toMatchObject({ available: true, points: 0, targetPoints: 5 });
+    expect(st.scene).toMatchObject({ islandId: "otthon", points: 0 });
+    expect(["trace", "order", "match"]).toContain(st.scene.mode);
+    expect(st.scene.wordId).toBeTruthy();
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
+    expect(st.hotspots.some((h: any) => h.id === "back-map")).toBe(false);
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(0);
     expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(false);
-    await page.waitForTimeout(450);
-    await snap(page, "03-island-sleeping");
+    expect(st.hotspots.some((h: any) => h.id.startsWith("activity:"))).toBe(false);
+    await snap(page, "03-barren-island-direct-game");
 
-    // No locked/sleeping side activities anymore.
-    expect(st.hotspots.some((h: any) => h.id.startsWith("activity:melyik") || h.id.startsWith("activity:kincskereso"))).toBe(false);
+    // Leaving the still-barren game via back returns to the map, not the empty hub.
+    await tapHotspot(page, "back-to-island");
+    await waitScene(page, "Map");
+    expect((await getState(page)).activeScene).toBe("Map");
     expect(errors).toEqual([]);
   });
 

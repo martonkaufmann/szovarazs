@@ -11,6 +11,7 @@ import {
   islandComplete,
   islandGoal,
   islandPoints,
+  isIslandBarren,
   isIslandUnlocked,
   loadProgress,
   memoryStorage,
@@ -58,6 +59,12 @@ describe("progress rules (v2)", () => {
     }
     // Deterministic fresh defaults keep round-trip equality stable.
     expect(createFreshProgress()).toEqual(createFreshProgress());
+  });
+
+  it("treats 0-point islands as barren so map taps skip the empty hub", () => {
+    expect(isIslandBarren(0)).toBe(true);
+    expect(isIslandBarren(-1)).toBe(true);
+    for (const p of [1, 2, 3, 4, 5]) expect(isIslandBarren(p)).toBe(false);
   });
 
   it("awards island points independently of met words; 5 points unlocks the next island", () => {

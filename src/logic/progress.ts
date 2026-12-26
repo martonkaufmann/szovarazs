@@ -185,6 +185,11 @@ export function islandPoints(state: ProgressState, islandId: IslandId): number {
   return clampInt(islandGoal(state, islandId).points, 0, ISLAND_POINTS_NEEDED);
 }
 
+/** Barren islands (0 island points, desert stage 0) skip the empty island hub. */
+export function isIslandBarren(points: number): boolean {
+  return points <= 0;
+}
+
 export function islandComplete(state: ProgressState, islandId: IslandId): boolean {
   return islandPoints(state, islandId) >= ISLAND_POINTS_NEEDED;
 }

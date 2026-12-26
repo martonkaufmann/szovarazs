@@ -186,25 +186,22 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await expect(overlay).toBeHidden();
     await snap(page, "30-phone-map-fullscreen");
     await tapHotspot(page, "island:otthon");
-    await waitScene(page, "Island");
+    // Barren Otthon goes straight into the game on the standard 16:9 viewport.
+    await waitScene(page, "IslandGame");
     const st = await getState(page);
     expect(st.scene.islandId).toBe("otthon");
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
     // Leaving the map restores the standard centered 16:9 viewport for other scenes.
     const islandBox = (await canvas.boundingBox())!;
     expect(islandBox.width / islandBox.height).toBeCloseTo(16 / 9, 2);
     expect(islandBox.height).toBeLessThanOrEqual(390 + 1);
     expect(islandBox.width).toBeLessThanOrEqual(844 + 1);
     await expectBackdropPlate(page, "otthon_awake");
-    await snap(page, "30-phone-island-backdrop");
-
-    // The island artwork continues behind mini-games and the album on wide screens.
-    await enterIslandGame(page);
-    await waitScene(page, "IslandGame");
-    await page.waitForTimeout(300);
-    await expectBackdropPlate(page, "otthon_awake");
     await snap(page, "31-phone-game-backdrop");
+
+    // Still barren after no completed games: back returns to the map, then album.
     await tapHotspot(page, "back-to-island");
-    await waitScene(page, "Island");
+    await waitScene(page, "Map");
     await tapHotspot(page, "album");
     await waitScene(page, "StickerAlbum");
     await expectBackdropPlate(page, "otthon_awake");

@@ -364,18 +364,29 @@ export async function wakeTitleToMap(page: Page): Promise<void> {
 
 export async function enterIsland(page: Page, islandId = "otthon"): Promise<void> {
   await tapHotspot(page, `island:${islandId}`);
-  await waitScene(page, "Island");
+  // Barren (0-point) islands go straight into IslandGame; non-barren islands open the hub.
   await page.waitForFunction(
     (id) => {
       const st = (window as any).__szovarazs.getState();
-      return st.scene.scene === "Island" && st.scene.islandId === id;
+      const sceneKey = st.scene?.scene;
+      return (
+        st.scene?.islandId === id &&
+        ((st.activeScene === "Island" && sceneKey === "Island") ||
+          (st.activeScene === "IslandGame" && sceneKey === "IslandGame"))
+      );
     },
     islandId,
     { timeout: 10_000 },
   );
+  await page.waitForTimeout(250);
 }
 
 export async function enterIslandGame(page: Page): Promise<void> {
+  const st = await getState(page);
+  if (st.activeScene === "IslandGame" && st.scene?.islandId && st.scene?.mode) {
+    await page.waitForTimeout(350); // already in the game (e.g. entered from a barren map island)
+    return;
+  }
   await tapHotspot(page, "activity:island-game");
   await waitScene(page, "IslandGame");
   await page.waitForTimeout(650); // cached audio preload + UI settle

@@ -26,7 +26,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
   test("touch toggle enters/exits fullscreen on Title and Map without waking; fullscreen persists through gameplay", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
-    await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0 } });
+    await seedProgress(page, { otthon: { mama: { met: true, summoned: 1 } } }, {}, { otthon: { points: 1 } });
     await openApp(page);
     expect((await getState(page)).activeScene).toBe("Title");
     expect(await backdropImage(page)).toContain("/bg/title.png");
