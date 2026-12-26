@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { txt } from "../ui.ts";
+import { startSceneWarm } from "../sceneNav.ts";
 
 const A = (p: string): string => `./assets/${p}`;
 
@@ -47,6 +48,6 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.scene.start("Title");
+    startSceneWarm(this, "Title");
   }
 }

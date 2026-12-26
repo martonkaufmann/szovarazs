@@ -6,7 +6,7 @@ import { wordNormalKey } from "../../data/clipScript.ts";
 import { islandComplete, islandPoints, metCount, wordProgress, type RoundActivity } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { queueMissingImages } from "../assetLoader.ts";
+import { startSceneWarm } from "../sceneNav.ts";
 import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
 
@@ -64,18 +64,6 @@ export class IslandScene extends Phaser.Scene {
     this.dataIn = data;
     this.islandId = data.islandId;
     this.panelVisible = false;
-  }
-
-  preload(): void {
-    const island = ISLAND_BY_ID[this.islandId];
-    const words = ISLAND_WORDS[this.islandId];
-    queueMissingImages(this, [
-      { key: `bg:${this.islandId}_awake`, url: `./assets/bg/${this.islandId}_awake.png` },
-      { key: `bg:${this.islandId}_sleeping`, url: `./assets/bg/${this.islandId}_sleeping.png` },
-      { key: `island:${island.icon}`, url: `./assets/flaticon/islands/${island.icon}.png` },
-      ...words.map((w) => ({ key: `wordimg:${w.id}`, url: `./assets/flaticon/words/${w.id}.png` })),
-      ...words.map((w) => ({ key: `patch:${w.id}`, url: `./assets/sprites/patches/${w.id}.png` })),
-    ]);
   }
 
   create(): void {
@@ -180,7 +168,7 @@ export class IslandScene extends Phaser.Scene {
       hotspot: "back-map",
       onClick: () => {
         if (this.panelVisible) return;
-        this.scene.start("Map");
+        startSceneWarm(this, "Map");
       },
     });
 
@@ -211,7 +199,7 @@ export class IslandScene extends Phaser.Scene {
       hotspot: "album",
       onClick: () => {
         if (this.panelVisible) return;
-        this.scene.start("StickerAlbum", { returnTo: "Island", islandId: this.islandId, page: this.islandId });
+        startSceneWarm(this, "StickerAlbum", { returnTo: "Island", islandId: this.islandId, page: this.islandId });
       },
     });
 
@@ -275,7 +263,7 @@ export class IslandScene extends Phaser.Scene {
       gameState.audio.playSfx("ui_button");
       pressBounce(this, c);
       this.time.delayedCall(90, () => {
-        if (this.scene.isActive()) this.scene.start("IslandGame", { islandId: this.islandId });
+        if (this.scene.isActive()) startSceneWarm(this, "IslandGame", { islandId: this.islandId });
       });
     });
 
@@ -343,10 +331,10 @@ export class IslandScene extends Phaser.Scene {
         if (islandDone) {
           // At 5/5 points the island goal is complete: return to the awakened
           // hub (practice rounds remain available from the main game button).
-          this.scene.start("Island", { islandId: this.islandId });
+          startSceneWarm(this, "Island", { islandId: this.islandId });
           return;
         }
-        this.scene.start("IslandGame", { islandId: this.islandId });
+        startSceneWarm(this, "IslandGame", { islandId: this.islandId });
       },
     });
     continueBtn.setScale(0.6);
@@ -361,7 +349,7 @@ export class IslandScene extends Phaser.Scene {
       hotspot: "round-map",
       onClick: () => {
         if (!this.scene.isActive()) return;
-        this.scene.start("Map");
+        startSceneWarm(this, "Map");
       },
     });
     mapBtn.setScale(0.6);

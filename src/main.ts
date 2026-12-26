@@ -13,6 +13,7 @@ import { createAdultCorner } from "./ui/adultCorner.ts";
 import { initInstallPrompt } from "./pwa/installPrompt.ts";
 import { installNavigationLock } from "./pwa/navigationLock.ts";
 import { initServiceWorker } from "./pwa/registerSW.ts";
+import { restartSceneWarm } from "./game/sceneNav.ts";
 
 function assetUrl(path: string): string {
   return new URL(`./${path}`, document.baseURI).href;
@@ -113,7 +114,7 @@ async function boot(): Promise<void> {
       const key = active.scene.key;
       if (key === "Map" || key === "Island" || key === "StickerAlbum") {
         const data = { ...gameState.sceneContext.data };
-        active.scene.restart(data);
+        restartSceneWarm(active, key, data);
       }
     };
 

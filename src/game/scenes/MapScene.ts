@@ -12,7 +12,7 @@ import {
   mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { queueMissingImages } from "../assetLoader.ts";
+import { prefetchPlayableIslands, startSceneWarm } from "../sceneNav.ts";
 import { burstStars } from "../fx.ts";
 import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
@@ -84,16 +84,6 @@ export class MapScene extends Phaser.Scene {
     super({ key: "Map" });
   }
 
-  preload(): void {
-    queueMissingImages(this, [
-      { key: "bg:map", url: "./assets/bg/map.png" },
-      ...(gameState.art?.mapSprites ?? []).map((s) => ({
-        key: `mapArt:${s.name}`,
-        url: `./assets/sprites/map/${s.name}.png`,
-      })),
-    ]);
-  }
-
   init(data: MapSceneData = {}): void {
     this.dataIn = data;
     this.celebrating = false;
@@ -161,7 +151,7 @@ export class MapScene extends Phaser.Scene {
       hotspot: "album",
       pulse: true,
       onClick: () => {
-        this.scene.start("StickerAlbum", { returnTo: "Map" });
+        startSceneWarm(this, "StickerAlbum", { returnTo: "Map" });
       },
     });
 
@@ -199,6 +189,9 @@ export class MapScene extends Phaser.Scene {
     this.buildClouds();
     this.layoutMap();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
+
+    // Playable islands' hub/game textures load in the background while the map is open.
+    prefetchPlayableIslands(this.textures, gameState.progress);
 
     if (celebrationTarget) {
       this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null);
@@ -601,7 +594,7 @@ export class MapScene extends Phaser.Scene {
           this.time.delayedCall(110, () => {
             if (!this.scene.isActive()) return;
             // Barren islands (0 points) jump straight into play instead of an empty hub.
-            this.scene.start(isIslandBarren(points) ? "IslandGame" : "Island", { islandId: island.id });
+            startSceneWarm(this, isIslandBarren(points) ? "IslandGame" : "Island", { islandId: island.id });
           });
         } else {
           gameState.audio.playSfx("ui_zzz");

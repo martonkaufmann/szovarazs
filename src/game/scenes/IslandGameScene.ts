@@ -27,7 +27,8 @@ import {
 import { createRng } from "../../logic/rng.ts";
 import { orderCellWidth, orderTileFontSize } from "../../logic/orderLayout.ts";
 import { phonemeSlug } from "../../logic/tokenizer.ts";
-import { ensureImages, queueMissingImages } from "../assetLoader.ts";
+import { ensureImages, preloadInBackground } from "../assetLoader.ts";
+import { startSceneWarm } from "../sceneNav.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
@@ -180,7 +181,8 @@ export class IslandGameScene extends Phaser.Scene {
   private startHalo: Phaser.GameObjects.Graphics | null = null;
 
   private traceLayer: Phaser.GameObjects.Container | null = null;
-  private loadedTraceKeys: string[] = [];
+  private traceKeyGroups: string[][] = [];
+  private traceLoadingIndicator: Phaser.GameObjects.Container | null = null;
   private cancelTraceLoad: (() => void) | null = null;
   private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
   private highlightLayer: Phaser.GameObjects.Container | null = null;
@@ -242,16 +244,6 @@ export class IslandGameScene extends Phaser.Scene {
 
   init(data: { islandId?: IslandId }): void {
     this.islandId = data.islandId ?? "otthon";
-  }
-
-  preload(): void {
-    queueMissingImages(this, [
-      { key: `bg:${this.islandId}_awake`, url: `./assets/bg/${this.islandId}_awake.png` },
-      ...ISLAND_WORDS[this.islandId].map((w) => ({
-        key: `wordimg:${w.id}`,
-        url: `./assets/flaticon/words/${w.id}.png`,
-      })),
-    ]);
   }
 
   create(): void {
@@ -360,13 +352,16 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   // ── Challenge setup (trace, order or match) ─────────────────────────────
-  private clearTraceTextures(): void {
+  private clearTraceTextures(keepWindow = false): void {
     if (this.traceLayer?.active) this.traceLayer.destroy(true);
     this.traceLayer = null;
-    for (const key of this.loadedTraceKeys) {
-      if (this.textures.exists(key)) this.textures.remove(key);
+    if (this.traceLoadingIndicator?.active) this.traceLoadingIndicator.destroy(true);
+    this.traceLoadingIndicator = null;
+    if (keepWindow) return;
+    for (const group of this.traceKeyGroups) {
+      for (const key of group) if (this.textures.exists(key)) this.textures.remove(key);
     }
-    this.loadedTraceKeys = [];
+    this.traceKeyGroups = [];
   }
 
   private setupChallenge(index: number): void {
@@ -388,7 +383,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.nextArrow.destroy(true);
       this.nextArrow = null;
     }
-    this.clearTraceTextures();
+    this.clearTraceTextures(true);
     if (this.layer) this.layer.destroy(true);
     this.layer = this.add.container(0, 0);
 
@@ -1412,17 +1407,31 @@ export class IslandGameScene extends Phaser.Scene {
         url: `./assets/trace/${slug}_s${i}.png`,
       })),
     ];
-    const needed = new Set(entries.map((e) => e.key));
+    // Visible in-card placeholder while trace textures load on a cold cache (never a blank card).
+    const loadingC = this.add.container(STAGE.x, STAGE.y);
+    const loadBee = this.add.image(0, 0, "mascot:bee").setDisplaySize(96, 96).setAlpha(0.85);
+    loadingC.add(loadBee);
+    this.layer.add(loadingC);
+    this.traceLoadingIndicator = loadingC;
+    this.tweens.add({ targets: loadBee, scale: loadBee.scaleX * 1.12, duration: 320, yoyo: true, repeat: -1, ease: "Sine.InOut" });
 
     this.cancelTraceLoad = ensureImages(this, entries, () => {
       this.cancelTraceLoad = null;
-      if (token !== this.runToken || !this.scene.isActive() || this.letterIndex !== idx) return;
-
-      // Drop previous letters' textures so only the current glyph stays in memory.
-      for (const oldKey of this.loadedTraceKeys) {
-        if (!needed.has(oldKey) && this.textures.exists(oldKey)) this.textures.remove(oldKey);
+      if (token !== this.runToken || !this.scene.isActive() || this.letterIndex !== idx) {
+        if (loadingC.active) loadingC.destroy(true);
+        return;
       }
-      this.loadedTraceKeys = entries.map((e) => e.key);
+      this.traceLoadingIndicator = null;
+
+      // Keep a small rolling window of recent letter texture groups (bounded memory, instant repeats).
+      this.traceKeyGroups.push(entries.map((e) => e.key));
+      while (this.traceKeyGroups.length > 4) {
+        const oldGroup = this.traceKeyGroups.shift()!;
+        for (const oldKey of oldGroup) {
+          const stillUsed = this.traceKeyGroups.some((g) => g.includes(oldKey));
+          if (!stillUsed && this.textures.exists(oldKey)) this.textures.remove(oldKey);
+        }
+      }
 
       const traceLayer = this.add.container(STAGE_LEFT, STAGE_TOP).setScale(TRACE_SCALE);
       this.traceLayer = traceLayer;
@@ -1446,6 +1455,24 @@ export class IslandGameScene extends Phaser.Scene {
       this.syncSnapshot();
       this.scheduleHint(token);
     });
+
+    // Prefetch the next letter's trace glyph in the background while the child traces this one.
+    let nextGrapheme: string | null = null;
+    if (idx + 1 < this.currentWord.graphemes.length) {
+      nextGrapheme = this.currentWord.graphemes[idx + 1]!;
+    } else if (this.index + 1 < this.challenges.length && this.challenges[this.index + 1]!.mode === "trace") {
+      nextGrapheme = this.challenges[this.index + 1]!.word.graphemes[0] ?? null;
+    }
+    if (nextGrapheme) {
+      const nextGlyph = TRACE_GLYPHS[nextGrapheme];
+      if (nextGlyph) {
+        const nextSlug = phonemeSlug(nextGrapheme);
+        preloadInBackground(this.textures, [
+          { key: `trace:${nextGrapheme}:ghost`, url: `./assets/trace/${nextSlug}_ghost.png` },
+          ...nextGlyph.strokes.map((_, i) => ({ key: `trace:${nextGrapheme}:s${i}`, url: `./assets/trace/${nextSlug}_s${i}.png` })),
+        ], { concurrency: 3 });
+      }
+    }
   }
 
   private tolerance(): number {
@@ -2128,10 +2155,10 @@ export class IslandGameScene extends Phaser.Scene {
     if (milestone) {
       // Reaching the 5-point goal goes straight to the islands map: the newly
       // unlocked next island celebrates there and every map button stays active.
-      this.scene.start("Map", { celebrateIslandId: this.islandId });
+      startSceneWarm(this, "Map", { celebrateIslandId: this.islandId });
       return;
     }
-    this.scene.start("Island", {
+    startSceneWarm(this, "Island", {
       islandId: this.islandId,
       roundDone: { activity: "island-game", freshWords: [...this.freshWords], milestone },
     });
@@ -2144,10 +2171,10 @@ export class IslandGameScene extends Phaser.Scene {
     gameState.audio.stopPhonemes(20);
     if (isIslandBarren(islandPoints(gameState.progress, this.islandId))) {
       // Still barren (no completed point-games yet): return to the map, not an empty hub.
-      this.scene.start("Map");
+      startSceneWarm(this, "Map");
       return;
     }
-    this.scene.start("Island", { islandId: this.islandId, freshWords: [...this.freshWords] });
+    startSceneWarm(this, "Island", { islandId: this.islandId, freshWords: [...this.freshWords] });
   }
 
   // ── Gentle hints (silent demo only — NEVER plays the letter sound early) ─

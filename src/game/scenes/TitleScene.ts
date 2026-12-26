@@ -4,6 +4,7 @@ import { Mascot } from "../actors/Mascot.ts";
 import { burstStars } from "../fx.ts";
 import { TIMING } from "../timing.ts";
 import { addFullscreenButton, addIconButton, hotspot, setPageBackdrop, txt } from "../ui.ts";
+import { prefetchMapAndIslandIcons, startSceneWarm } from "../sceneNav.ts";
 import { UI_CLIPS } from "../../data/clipScript.ts";
 
 /** Title / first-tap screen: waking Szikra unlocks Web Audio & persistent storage. */
@@ -16,10 +17,6 @@ export class TitleScene extends Phaser.Scene {
 
   constructor() {
     super({ key: "Title" });
-  }
-
-  preload(): void {
-    if (!this.textures.exists("bg:title")) this.load.image("bg:title", "./assets/bg/title.png");
   }
 
   create(): void {
@@ -110,6 +107,10 @@ export class TitleScene extends Phaser.Scene {
     document.body.dataset.ready = "true";
     const loader = document.getElementById("boot-loader");
     if (loader) loader.remove();
+
+    // Main screen is on screen now: prefetch island/map overview assets in the background
+    // so waking to the islands map never hits a cold download gap.
+    prefetchMapAndIslandIcons(this.textures);
   }
 
   private wakeUp(): void {
@@ -149,7 +150,7 @@ export class TitleScene extends Phaser.Scene {
       if (this.scene.isActive()) this.mascot.cheer();
     });
     this.time.delayedCall(TIMING.wakeMs, () => {
-      this.scene.start("Map");
+      startSceneWarm(this, "Map");
     });
   }
 }

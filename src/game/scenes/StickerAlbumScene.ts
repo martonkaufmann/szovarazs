@@ -6,7 +6,8 @@ import { wordNormalKey } from "../../data/clipScript.ts";
 import { upperWord } from "../../logic/textDisplay.ts";
 import { wordProgress } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
-import { ensureImages, queueMissingImages } from "../assetLoader.ts";
+import { ensureImages } from "../assetLoader.ts";
+import { startSceneWarm } from "../sceneNav.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, setPageBackdrop, txt } from "../ui.ts";
 
@@ -61,13 +62,6 @@ export class StickerAlbumScene extends Phaser.Scene {
         url: `./assets/flaticon/words/${w.id}.png`,
       })),
     ];
-  }
-
-  preload(): void {
-    queueMissingImages(this, [
-      ...this.pageImages(this.page),
-      ...ISLANDS.map((i) => ({ key: `island:${i.icon}`, url: `./assets/flaticon/islands/${i.icon}.png` })),
-    ]);
   }
 
   create(): void {
@@ -159,9 +153,9 @@ export class StickerAlbumScene extends Phaser.Scene {
   private goBack(): void {
     gameState.audio.stopVoice(20);
     if (this.returnTo === "Island" && this.returnIslandId) {
-      this.scene.start("Island", { islandId: this.returnIslandId });
+      startSceneWarm(this, "Island", { islandId: this.returnIslandId });
     } else {
-      this.scene.start("Map");
+      startSceneWarm(this, "Map");
     }
   }
 
