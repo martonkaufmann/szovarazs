@@ -5,11 +5,13 @@ import {
   clearAudioLog,
   enterIsland,
   enterIslandGame,
+  expectAudioContains,
   getState,
   openApp,
   seedProgress,
   snap,
   tapHotspot,
+  traceCurrentLetter,
   waitScene,
   wakeTitleToMap,
 } from "./helpers.ts";
@@ -230,6 +232,105 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     st = await getState(page);
     expect(st.scene.grapheme).toBe("p");
     expect(st.scene.completed).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test("O loop is traced counterclockwise from the top (clockwise arc does not advance), then top-to-bottom acute completes Ó", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      {},
+      {},
+      {
+        otthon: { points: 5 },
+        allatok: { points: 0, modeBag: ["trace", "trace", "order", "match", "order"] },
+      },
+    );
+    await openApp(page);
+    await wakeTitleToMap(page);
+    await enterIsland(page, "allatok");
+    await enterIslandGame(page);
+
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "trace", wordId: "lo", grapheme: "l" });
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ completedLetters: 1, grapheme: "ó", display: "Ó" });
+
+    // Attempt a clockwise arc from the top toward the right side of the O loop.
+    const stroke = TRACE_GLYPHS["ó"]!.strokes[0]!;
+    const xs = stroke.map((p) => p[0]);
+    const ys = stroke.map((p) => p[1]);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const rx = (maxX - minX) / 2;
+    const ry = (maxY - minY) / 2;
+    const cwPts: Pt[] = Array.from({ length: 13 }, (_, i) => {
+      const a = ((-90 + i * 10) * Math.PI) / 180;
+      return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry] as const;
+    });
+    const meta = await currentStageMeta(page);
+    await clearAudioLog(page);
+    await dragAlongStroke(page, meta, cwPts);
+    await page.waitForTimeout(150);
+
+    st = await getState(page);
+    expect(st.scene.completedLetters).toBe(1);
+    expect(st.scene.grapheme).toBe("ó");
+    // At most a tiny lookahead-bounded creep; clockwise motion never completes O.
+    expect(Number(st.scene.strokeProgress)).toBeLessThan(stroke.length * 0.4);
+    expect((st.audio.log as string[]).filter((l) => l === "ph:ó")).toEqual([]);
+
+    // Counterclockwise loop + top-to-bottom acute accent completes Ó and fires its phoneme once.
+    await traceCurrentLetter(page);
+    await expectAudioContains(page, "ph:ó");
+    st = await getState(page);
+    expect(st.scene.completed).toBe(true);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ó"]);
+    await snap(page, "trace-o-counterclockwise-lo");
+    expect(errors).toEqual([]);
+  });
+
+  test("Ő traces counterclockwise loop plus two top-to-bottom double-acute strokes (left then right) in gőz", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackErrors(page);
+    const metFirstSeven = Object.fromEntries(
+      ["alma", "korte", "malna", "suto", "viz", "cukor", "tok"].map((id) => [id, { met: true, summoned: 1 }]),
+    );
+    await seedProgress(
+      page,
+      { finomsagok: metFirstSeven },
+      {},
+      {
+        otthon: { points: 5 },
+        allatok: { points: 5 },
+        finomsagok: { points: 0, modeBag: ["trace", "trace", "order", "match", "order"] },
+      },
+    );
+    await openApp(page);
+    await wakeTitleToMap(page);
+    await enterIsland(page, "finomsagok");
+    await enterIslandGame(page);
+
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "trace", wordId: "goz", graphemes: ["g", "ő", "z"], grapheme: "g" });
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ completedLetters: 1, grapheme: "ő", display: "Ő" });
+
+    await clearAudioLog(page);
+    await traceCurrentLetter(page);
+    await expectAudioContains(page, "ph:ő");
+    st = await getState(page);
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene).toMatchObject({ completedLetters: 2, grapheme: "z", letterLocked: false });
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ő"]);
+    await snap(page, "trace-double-acute-goz");
     expect(errors).toEqual([]);
   });
 });

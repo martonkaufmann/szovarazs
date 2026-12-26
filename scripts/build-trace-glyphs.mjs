@@ -44,7 +44,8 @@ function arc(cx, cy, rx, ry, a0, a1, steps = null) {
 }
 
 function ellipse(cx, cy, rx, ry) {
-  return arc(cx, cy, rx, ry, -90, 270, 52);
+  // Counterclockwise from the top star (-90°): left (-180°), bottom (-270°), right (-360°), top (-450°).
+  return arc(cx, cy, rx, ry, -90, -450, 52);
 }
 
 function bez(p0, c1, c2, p1, n = 10) {
@@ -110,8 +111,10 @@ const BASE_LETTERS = {
 };
 
 const ACCENTS = {
-  acute: [line(102, 42, 128, 6)],
-  doubleAcute: [line(70, 42, 92, 6), line(104, 42, 126, 6)],
+  // Slanted accents are traced from top to bottom (smaller y → larger y); double acute left then right.
+  acute: [line(128, 6, 102, 42)],
+  doubleAcute: [line(92, 6, 70, 42), line(126, 6, 104, 42)],
+  // Round dots (ö, ü) are completed by tapping the dot itself.
   dots: [dot(64, 24), dot(116, 24)],
   // Dots and acute marks attach to the last base glyph (starter 'U'/'O' etc.).
 };
