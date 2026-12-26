@@ -41,7 +41,7 @@ if (art) {
     mustExist(`assets/sprites/patches/${word.id}.png`, 400);
   }
   for (const layer of art.pod.layers) mustExist(`assets/sprites/pod/${layer}.png`, 400);
-  for (const name of ["map", "map_continents", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])]) {
+  for (const name of ["map", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])]) {
     mustExist(`assets/bg/${name}.png`, 4000);
   }
   for (const icon of art.uiIcons) mustExist(`assets/sprites/ui/${icon}.png`, 400);

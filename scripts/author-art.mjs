@@ -11,7 +11,7 @@ import * as A from "./art-lib.mjs";
 const {
   OUT, SW, SKIN, SKIN_2, svg, circ, ell, rrect, pth, ln, dot, ovalFill, flip, star4, star5,
   eyes, eyesAt, bigEye, openSmile, cheeks, freckles, flower, grassTufts, butterfly,
-  backgroundSvg, mapBackgroundSvg, continentMapBackgroundSvg, titleBackgroundSvg, podLayers, patchSvg, starFx,
+  backgroundSvg, mapBackgroundSvg, titleBackgroundSvg, podLayers, patchSvg, starFx,
   iconSvg, islandIconSvg, appIconSvg, dressObjectLayerSvg,
 } = A;
 
@@ -1283,9 +1283,8 @@ for (const island of ISLANDS) {
   }
 }
 writeSvg("backgrounds/map.svg", mapBackgroundSvg());
-writeSvg("backgrounds/map_continents.svg", continentMapBackgroundSvg());
 writeSvg("backgrounds/title.svg", titleBackgroundSvg());
-source.backgrounds.push("map", "map_continents", "title");
+source.backgrounds.push("map", "title");
 
 // Icons
 for (const icon of ["varazsszo", "island_game", "melyik", "kincskereso", "album", "speaker", "back_map", "play_again", "home", "adult", "install", "locked_island", "refresh"]) {

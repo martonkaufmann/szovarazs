@@ -80,11 +80,15 @@ test.describe("Island 5-point completion milestone & practice", () => {
     await waitScene(page, "Map", 25_000);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.celebratingIsland === "allatok", null, { timeout: 6000 });
     st = await getState(page);
-    expect(st.scene).toMatchObject({ celebratingIsland: "allatok", mapPage: 0, mapPageCount: 2 });
+    expect(st.scene).toMatchObject({ celebratingIsland: "allatok" });
+    expect(st.scene.mapPage).toBeUndefined();
     expect(st.progress.stats.roundsCompleted).toBe(1);
-    expect(st.hotspots.map((h: any) => h.id)).toEqual(
-      expect.arrayContaining(["island:otthon", "island:allatok", "album", "adult-gate", "fullscreen-toggle", "map-page-next"]),
+    const mapHotspotIds = st.hotspots.map((h: any) => h.id);
+    expect(mapHotspotIds).toEqual(
+      expect.arrayContaining(["island:otthon", "island:allatok", "album", "adult-gate", "fullscreen-toggle"]),
     );
+    expect(mapHotspotIds.filter((id: string) => id.startsWith("island:"))).toHaveLength(10);
+    expect(mapHotspotIds.some((id: string) => id.startsWith("map-page-"))).toBe(false);
     expect(st.hotspots.some((h: any) => h.id === "round-continue" || h.id === "round-map")).toBe(false);
     expect(st.hotspots.find((h: any) => h.id === "island:allatok").meta).toMatchObject({ unlocked: true, points: 0 });
     await expectAudioContains(page, "sfx:ui_island");

@@ -48,9 +48,10 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(st.scene.scene).toBe("Map");
 
     const islandHotspots = (st.hotspots as any[]).filter((h) => h.id.startsWith("island:"));
-    expect(islandHotspots).toHaveLength(6);
+    expect(islandHotspots).toHaveLength(10);
     expect(islandHotspots.find((h) => h.id === "island:otthon").meta).toMatchObject({ unlocked: true, points: 0 });
     expect(islandHotspots.find((h) => h.id === "island:allatok").meta.unlocked).toBe(false);
+    expect(islandHotspots.find((h) => h.id === "island:afrika").meta.unlocked).toBe(false);
 
     // Locked island: gentle refusal, stay on map, spoken Hungarian hint.
     await clearAudioLog(page);

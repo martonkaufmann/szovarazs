@@ -139,6 +139,9 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     await tapHotspot(page, "fullscreen-toggle");
     await expect.poll(() => fullscreenElementId(page)).toBe("app");
     expect(await backdropImage(page)).toContain("/bg/title.png");
+    await expect
+      .poll(async () => (await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta.isFullscreen)
+      .toBe(true);
     let st = await getState(page);
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);

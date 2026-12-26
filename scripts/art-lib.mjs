@@ -549,15 +549,8 @@ export function mapBackgroundSvg() {
     const y = 250 + i * 58;
     body.push(`<path d="M ${40 + (i % 2) * 70} ${y} q 36 -16 72 0 t 72 0 t 72 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.4"/>`);
   }
-  // winding dotted sail path between the 6 islands
-  const pts = [[215, 425], [470, 268], [715, 430], [955, 262], [1080, 470], [540, 580]];
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const [x1, y1] = pts[i];
-    const [x2, y2] = pts[i + 1];
-    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.18;
-    const my = (y1 + y2) / 2 - (x2 - x1) * 0.18;
-    body.push(`<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22" opacity="0.85"/>`);
-  }
+  // The dotted route between islands is drawn dynamically in MapScene so it
+  // adapts to the full-viewport layout on every screen shape.
   // sand shores bottom corners
   body.push(`<path d="M 0 640 Q 120 606 260 652 Q 380 692 540 720 L 0 720 Z" fill="url(#shore)"/>`);
   body.push(`<path d="M 1280 650 Q 1160 612 1020 660 Q 910 700 800 720 L 1280 720 Z" fill="url(#shore)"/>`);
@@ -567,36 +560,6 @@ export function mapBackgroundSvg() {
   body.push(star5(112, 676, 20, "#FFB199", "none", 0, 12), star5(1180, 678, 18, "#FFD23F", "none", 0, -8));
   // seagulls
   body.push(`<path d="M 520 190 q 18 -16 36 0 q 18 -16 36 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M 880 150 q 14 -12 28 0 q 14 -12 28 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`);
-  return svg(W, H, `<defs>${defs}</defs>${body.join("")}`);
-}
-
-/** Second islands-map page for the four continent animal islands. */
-export function continentMapBackgroundSvg() {
-  const defs =
-    linearGradient("sea", 0, 0, 0, 1, [[0, "#C6F1EE"], [0.55, "#93DDE4"], [1, "#68C5D5"]]) +
-    linearGradient("shore", 0, 0, 0, 1, [[0, "#FFE9BE"], [1, "#FFD38A"]]);
-  const body = [];
-  body.push(`<rect width="${W}" height="${H}" fill="url(#sea)"/>`);
-  body.push(circ(170, 108, 68, "#FFE27A", "none", 0), ovalFill(170, 108, 122, 122, "#FFF6C4", 0.35));
-  body.push(cloud(520, 88, 0.85, "#FFFFFF", "#D5F3F5"), cloud(980, 66, 0.68, "#FFFFFF", "#D5F3F5"));
-  for (let i = 0; i < 8; i += 1) {
-    const y = 250 + i * 58;
-    body.push(`<path d="M ${40 + (i % 2) * 70} ${y} q 36 -16 72 0 t 72 0 t 72 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.4"/>`);
-  }
-  // Dotted route through the four continent islands (Afrika → Dél-Amerika → Ázsia → Ausztrália).
-  const pts = [[245, 410], [510, 265], [770, 420], [1035, 275]];
-  for (let i = 0; i < pts.length - 1; i += 1) {
-    const [x1, y1] = pts[i];
-    const [x2, y2] = pts[i + 1];
-    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.18;
-    const my = (y1 + y2) / 2 - (x2 - x1) * 0.18;
-    body.push(`<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22" opacity="0.85"/>`);
-  }
-  body.push(`<path d="M 0 640 Q 120 606 260 652 Q 380 692 540 720 L 0 720 Z" fill="url(#shore)"/>`);
-  body.push(`<path d="M 1280 650 Q 1160 612 1020 660 Q 910 700 800 720 L 1280 720 Z" fill="url(#shore)"/>`);
-  body.push(`<g transform="translate(1160 470)"><path d="M -34 16 L 34 16 L 22 42 L -22 42 Z" fill="#E9856E"/><rect x="-3" y="-46" width="6" height="62" rx="3" fill="#8B5A2B"/><path d="M 4 -44 Q 42 -18 8 10 Z" fill="#FFFFFF"/><path d="M -4 -32 Q -32 -12 -8 8 Z" fill="#FFD23F"/></g>`);
-  body.push(star5(112, 676, 20, "#FFB199", "none", 0, 12), star5(1180, 678, 18, "#FFD23F", "none", 0, -8));
-  body.push(`<path d="M 420 190 q 18 -16 36 0 q 18 -16 36 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M 820 150 q 14 -12 28 0 q 14 -12 28 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`);
   return svg(W, H, `<defs>${defs}</defs>${body.join("")}`);
 }
 

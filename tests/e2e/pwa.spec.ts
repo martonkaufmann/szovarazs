@@ -158,24 +158,42 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     expect(Math.abs(tabletBox.y + tabletBox.height / 2 - 384)).toBeLessThan(3);
     await expectBackdropPlate(page, "title");
     await snap(page, "28-tablet-title");
-    // Hotspot mapping works at non-1280×720 canvas sizes.
+    // Hotspot mapping works at non-1280×720 canvas sizes. The islands map
+    // expands edge-to-edge instead of letterboxing.
     await tapHotspot(page, "title-tap");
     await waitScene(page, "Map");
     await page.waitForTimeout(450);
     await expectBackdropPlate(page, "map");
+    const tabletMapBox = (await canvas.boundingBox())!;
+    expect(Math.abs(tabletMapBox.width - 1024)).toBeLessThan(2);
+    expect(Math.abs(tabletMapBox.height - 768)).toBeLessThan(2);
     await snap(page, "29-tablet-map");
 
-    // Phone landscape (tall 19.5:9): fills height, letterboxed horizontally, map still interactive.
+    // Phone landscape (tall 19.5:9): the map fills the whole 844×390 viewport
+    // with its logical canvas expanded to the same aspect ratio.
     await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(450);
     const phoneBox = (await canvas.boundingBox())!;
+    expect(Math.abs(phoneBox.width - 844)).toBeLessThan(2);
     expect(Math.abs(phoneBox.height - 390)).toBeLessThan(2);
-    expect(phoneBox.width / phoneBox.height).toBeCloseTo(16 / 9, 2);
+    const phoneLogical = await page.evaluate(() => {
+      const c = document.querySelector("#game-root canvas") as HTMLCanvasElement;
+      return { lw: c.width, lh: c.height };
+    });
+    expect(phoneLogical.lw / phoneLogical.lh).toBeCloseTo(844 / 390, 2);
+    expect(phoneLogical.lw).toBeGreaterThanOrEqual(1280);
+    expect(phoneLogical.lh).toBeGreaterThanOrEqual(720);
     await expect(overlay).toBeHidden();
+    await snap(page, "30-phone-map-fullscreen");
     await tapHotspot(page, "island:otthon");
     await waitScene(page, "Island");
     const st = await getState(page);
     expect(st.scene.islandId).toBe("otthon");
+    // Leaving the map restores the standard centered 16:9 viewport for other scenes.
+    const islandBox = (await canvas.boundingBox())!;
+    expect(islandBox.width / islandBox.height).toBeCloseTo(16 / 9, 2);
+    expect(islandBox.height).toBeLessThanOrEqual(390 + 1);
+    expect(islandBox.width).toBeLessThanOrEqual(844 + 1);
     await expectBackdropPlate(page, "otthon_awake");
     await snap(page, "30-phone-island-backdrop");
 

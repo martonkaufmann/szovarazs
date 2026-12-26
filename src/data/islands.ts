@@ -1,3 +1,5 @@
+import { mapReferencePosition } from "../logic/mapLayout.ts";
+
 export type IslandId =
   | "otthon"
   | "allatok"
@@ -56,7 +58,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#FFB454",
     softColor: "#FFE7C2",
     skyColor: "#FFF4DE",
-    mapPos: { x: 215, y: 425 },
+    mapPos: mapReferencePosition(0),
     spots: spots(8, 0),
   },
   {
@@ -67,7 +69,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#8CCF62",
     softColor: "#DDF4C8",
     skyColor: "#EFFAE1",
-    mapPos: { x: 470, y: 268 },
+    mapPos: mapReferencePosition(1),
     spots: spots(4, 10),
   },
   {
@@ -78,7 +80,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#FF8674",
     softColor: "#FFD9D1",
     skyColor: "#FFF0E8",
-    mapPos: { x: 715, y: 430 },
+    mapPos: mapReferencePosition(2),
     spots: spots(10, 0),
   },
   {
@@ -89,7 +91,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#5FC8BC",
     softColor: "#CDEFEA",
     skyColor: "#E8F8F5",
-    mapPos: { x: 955, y: 262 },
+    mapPos: mapReferencePosition(3),
     spots: spots(2, 10),
   },
   {
@@ -100,7 +102,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#7BA8FF",
     softColor: "#D4E2FF",
     skyColor: "#EEF3FF",
-    mapPos: { x: 1080, y: 470 },
+    mapPos: mapReferencePosition(4),
     spots: spots(8, 0),
   },
   {
@@ -111,7 +113,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#F195CE",
     softColor: "#FBD9EF",
     skyColor: "#FDF0F8",
-    mapPos: { x: 540, y: 580 },
+    mapPos: mapReferencePosition(5),
     spots: spots(2, 0),
   },
   {
@@ -122,7 +124,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#F2A93B",
     softColor: "#FCE8BC",
     skyColor: "#FFF4DC",
-    mapPos: { x: 245, y: 410 },
+    mapPos: mapReferencePosition(6),
     spots: spots(8, 0),
   },
   {
@@ -133,7 +135,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#46B886",
     softColor: "#CCF1E1",
     skyColor: "#EAFBF3",
-    mapPos: { x: 510, y: 265 },
+    mapPos: mapReferencePosition(7),
     spots: spots(4, 10),
   },
   {
@@ -144,7 +146,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#E8758A",
     softColor: "#FAD6DF",
     skyColor: "#FFF0F4",
-    mapPos: { x: 770, y: 420 },
+    mapPos: mapReferencePosition(8),
     spots: spots(10, 0),
   },
   {
@@ -155,7 +157,7 @@ export const ISLANDS: readonly IslandDef[] = [
     color: "#E9884F",
     softColor: "#FCE0CE",
     skyColor: "#FFF2EA",
-    mapPos: { x: 1035, y: 275 },
+    mapPos: mapReferencePosition(9),
     spots: spots(2, 10),
   },
 ];

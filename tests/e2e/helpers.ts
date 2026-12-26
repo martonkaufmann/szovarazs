@@ -33,12 +33,19 @@ export async function clearAudioLog(page: Page): Promise<void> {
 }
 
 export async function screenPoint(page: Page, lx: number, ly: number): Promise<{ x: number; y: number; box: any }> {
-  const box = await page.locator("#game-root canvas").boundingBox();
-  if (!box) throw new Error("Canvas bounding box unavailable");
+  const info = await page.evaluate(() => {
+    const el = document.querySelector("#game-root canvas") as HTMLCanvasElement | null;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, width: r.width, height: r.height, lw: el.width, lh: el.height };
+  });
+  if (!info || info.width <= 0 || info.height <= 0) throw new Error("Canvas bounding box unavailable");
   return {
-    x: box.x + (lx / 1280) * box.width,
-    y: box.y + (ly / 720) * box.height,
-    box,
+    // Use the canvas's actual logical dimensions so the expanded full-screen map
+    // (which has a larger logical viewport than 1280×720) maps clicks accurately.
+    x: info.x + (lx / info.lw) * info.width,
+    y: info.y + (ly / info.lh) * info.height,
+    box: info,
   };
 }
 

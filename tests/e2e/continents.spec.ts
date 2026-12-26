@@ -33,62 +33,66 @@ async function backdropPlate(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--scene-bg-image").trim());
 }
 
-test.describe("Continent animal islands & two-page islands map", () => {
-  test("Islands map switches between the original 6 and 4 continent islands; album shows 10 tabs", async ({ page }) => {
+test.describe("Continent animal islands & single-screen islands map", () => {
+  test("Single-screen islands map shows all 10 islands at once without pagination; album shows 10 tabs", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await openApp(page);
     await wakeTitleToMap(page);
 
     let st = await getState(page);
-    expect(st.scene).toMatchObject({ mapPage: 0, mapPageCount: 2, celebratingIsland: null });
-    const page1Hotspots = (st.hotspots as any[]).map((h) => h.id);
-    expect(page1Hotspots).toEqual(
-      expect.arrayContaining([
-        "island:otthon",
-        "island:allatok",
-        "island:finomsagok",
-        "island:termeszet",
-        "island:jatekok",
-        "island:ruhak",
-        "map-page-next",
-      ]),
-    );
-    expect(page1Hotspots).not.toContain("island:afrika");
-    expect(st.hotspots.find((h: any) => h.id === "map-page-prev").meta).toMatchObject({ page: 0, disabled: true });
-    expect(st.hotspots.find((h: any) => h.id === "map-page-next").meta).toMatchObject({ page: 0, disabled: false });
-    expect(await backdropPlate(page)).toContain("bg/map.png");
-    await snap(page, "continent-01-map-page1");
-
-    // Go to the continent animal page.
-    await tapHotspot(page, "map-page-next");
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.mapPage === 1, null, { timeout: 4000 });
-    st = await getState(page);
-    const page2Hotspots = (st.hotspots as any[]).map((h) => h.id);
-    expect(page2Hotspots).toEqual(expect.arrayContaining(["island:afrika", "island:damerika", "island:azsia", "island:ausztralia"]));
-    expect(page2Hotspots).not.toContain("island:otthon");
+    expect(st.scene).toMatchObject({ celebratingIsland: null });
+    expect(st.scene.mapPage).toBeUndefined();
+    const ids = (st.hotspots as any[]).map((h) => h.id);
+    const islandIds = [
+      "otthon",
+      "allatok",
+      "finomsagok",
+      "termeszet",
+      "jatekok",
+      "ruhak",
+      "afrika",
+      "damerika",
+      "azsia",
+      "ausztralia",
+    ];
+    expect(ids).toEqual(expect.arrayContaining(islandIds.map((id) => `island:${id}`)));
+    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(10);
+    expect(ids).not.toContain("map-page-prev");
+    expect(ids).not.toContain("map-page-next");
     for (const id of ["afrika", "damerika", "azsia", "ausztralia"]) {
-      expect(st.hotspots.find((h: any) => h.id === `island:${id}`).meta).toMatchObject({ unlocked: false, page: 1 });
+      expect(st.hotspots.find((h: any) => h.id === `island:${id}`).meta).toMatchObject({ unlocked: false });
     }
-    expect(st.hotspots.find((h: any) => h.id === "map-page-prev").meta).toMatchObject({ page: 1, disabled: false });
-    expect(st.hotspots.find((h: any) => h.id === "map-page-next").meta).toMatchObject({ page: 1, disabled: true });
-    expect(await backdropPlate(page)).toContain("bg/map_continents.png");
-    await snap(page, "continent-02-map-page2-locked");
+    expect(await backdropPlate(page)).toContain("bg/map.png");
 
-    // Tapping a locked continent island only plays the gentle locked feedback.
+    // All 10 bubbles fit inside the logical viewport without overlapping hit areas.
+    const canvasInfo = await page.evaluate(() => {
+      const c = document.querySelector("#game-root canvas") as HTMLCanvasElement;
+      const r = c.getBoundingClientRect();
+      return { lw: c.width, lh: c.height, cssW: r.width, cssH: r.height, vw: window.innerWidth, vh: window.innerHeight };
+    });
+    expect(Math.abs(canvasInfo.cssW - canvasInfo.vw)).toBeLessThan(2);
+    expect(Math.abs(canvasInfo.cssH - canvasInfo.vh)).toBeLessThan(2);
+    expect(Math.abs(canvasInfo.lw / canvasInfo.lh - canvasInfo.vw / canvasInfo.vh)).toBeLessThan(0.02);
+    const islands = (st.hotspots as any[]).filter((h) => h.id.startsWith("island:"));
+    for (const h of islands) {
+      expect(h.x).toBeGreaterThan(0);
+      expect(h.x).toBeLessThan(canvasInfo.lw);
+      expect(h.y).toBeGreaterThan(0);
+      expect(h.y).toBeLessThan(canvasInfo.lh);
+      for (const other of islands) {
+        if (other.id === h.id) continue;
+        expect(Math.hypot(h.x - other.x, h.y - other.y)).toBeGreaterThanOrEqual(h.r + other.r);
+      }
+    }
+    await snap(page, "continent-01-map-single-screen");
+
+    // Tapping a locked continent island on the same screen plays only the gentle locked feedback.
     await clearAudioLog(page);
     await tapHotspot(page, "island:afrika");
     await expectAudioContains(page, "voice:ui:locked_island");
     st = await getState(page);
     expect(st.activeScene).toBe("Map");
-    expect(st.scene.mapPage).toBe(1);
-
-    await tapHotspot(page, "map-page-prev");
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.mapPage === 0, null, { timeout: 4000 });
-    st = await getState(page);
-    expect((st.hotspots as any[]).some((h) => h.id === "island:afrika")).toBe(false);
-    expect((st.hotspots as any[]).some((h) => h.id === "island:otthon")).toBe(true);
-    expect(await backdropPlate(page)).toContain("bg/map.png");
 
     // Sticker album shows all 10 island tabs in one non-overlapping row.
     await tapHotspot(page, "album");
@@ -114,7 +118,7 @@ test.describe("Continent animal islands & two-page islands map", () => {
     for (let i = 1; i < tabs.length; i += 1) {
       expect(tabs[i]!.x - tabs[i - 1]!.x).toBeGreaterThanOrEqual(80);
     }
-    await snap(page, "continent-03-album-10-tabs");
+    await snap(page, "continent-02-album-10-tabs");
 
     await tapHotspot(page, "tab:afrika");
     await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "sticker:zsiraf"), null, { timeout: 4000 });
@@ -124,11 +128,11 @@ test.describe("Continent animal islands & two-page islands map", () => {
     expect(afrikaStickers.map((h) => h.id)).toEqual(expect.arrayContaining(["sticker:zsiraf", "sticker:zebra", "sticker:gorilla"]));
     expect(await backdropPlate(page)).toContain("bg/afrika_awake.png");
     await page.waitForTimeout(300);
-    await snap(page, "continent-04-album-afrika-page");
+    await snap(page, "continent-03-album-afrika-page");
     expect(errors).toEqual([]);
   });
 
-  test("Completing Ruhák's 5th point goes straight to map page 2, celebrates Afrika and opens its game", async ({ page }) => {
+  test("Completing Ruhák's 5th point goes straight to the single-screen map, celebrates Afrika and opens its game", async ({ page }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
     await seedProgress(
@@ -164,20 +168,22 @@ test.describe("Continent animal islands & two-page islands map", () => {
     expect(st.progress.islands.ruhak.points).toBe(5);
     expect(st.recentlyUnlocked).toBe("afrika");
 
-    // The milestone goes directly to the islands map, auto-opened on the continent page.
+    // The milestone goes directly to the single-screen islands map with Afrika unlocked.
     await waitScene(page, "Map", 25_000);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.celebratingIsland === "afrika", null, { timeout: 6000 });
     st = await getState(page);
-    expect(st.scene).toMatchObject({ celebratingIsland: "afrika", mapPage: 1, mapPageCount: 2 });
+    expect(st.scene).toMatchObject({ celebratingIsland: "afrika" });
+    expect(st.scene.mapPage).toBeUndefined();
     expect(st.hotspots.some((h: any) => h.id === "round-continue" || h.id === "round-map")).toBe(false);
     expect(st.hotspots.find((h: any) => h.id === "island:afrika").meta).toMatchObject({ unlocked: true, points: 0 });
     expect(st.hotspots.find((h: any) => h.id === "island:damerika").meta).toMatchObject({ unlocked: false, points: 0 });
-    expect(st.hotspots.some((h: any) => h.id === "island:otthon")).toBe(false);
+    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(10);
+    expect(st.hotspots.some((h: any) => h.id === "island:otthon")).toBe(true);
     await expectAudioContains(page, "sfx:ui_island");
     await expectAudioContains(page, "voice:ui:new_island");
-    expect(await backdropPlate(page)).toContain("bg/map_continents.png");
+    expect(await backdropPlate(page)).toContain("bg/map.png");
     await page.waitForTimeout(550);
-    await snap(page, "continent-05-ruhak-5points-afrika-unlocked");
+    await snap(page, "continent-04-ruhak-5points-afrika-unlocked");
 
     // Enter Afrika: its own hub, backdrop and first 3 animal words.
     await tapHotspot(page, "island:afrika");
@@ -188,7 +194,7 @@ test.describe("Continent animal islands & two-page islands map", () => {
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(0);
     expect(await backdropPlate(page)).toContain("bg/afrika_awake.png");
     await page.waitForTimeout(450);
-    await snap(page, "continent-06-afrika-hub");
+    await snap(page, "continent-05-afrika-hub");
 
     await enterIslandGame(page);
     st = await getState(page);
@@ -197,7 +203,7 @@ test.describe("Continent animal islands & two-page islands map", () => {
     expect(st.scene.wordId).toBe("zsiraf");
     expect(st.scene.graphemes).toEqual(["zs", "i", "r", "á", "f"]);
     await page.waitForTimeout(350);
-    await snap(page, "continent-07-afrika-game-zsiraf");
+    await snap(page, "continent-06-afrika-game-zsiraf");
     expect(errors).toEqual([]);
   });
 
@@ -216,8 +222,6 @@ test.describe("Continent animal islands & two-page islands map", () => {
     );
     await openApp(page);
     await wakeTitleToMap(page);
-    await tapHotspot(page, "map-page-next");
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.mapPage === 1, null, { timeout: 4000 });
     await enterIsland(page, "afrika");
     await enterIslandGame(page);
     let st = await getState(page);
@@ -234,7 +238,7 @@ test.describe("Continent animal islands & two-page islands map", () => {
     expect(st.scene.grapheme).toBe("i");
     expect(st.scene.display).toBe("I");
     expect((st.audio.log as string[]).filter((l) => l === "ph:zs")).toEqual(["ph:zs"]);
-    await snap(page, "continent-08-zs-tile-traced");
+    await snap(page, "continent-07-zs-tile-traced");
     expect(errors).toEqual([]);
   });
 });
