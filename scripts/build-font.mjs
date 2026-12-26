@@ -40,7 +40,7 @@ for (const weight of WEIGHTS) {
 @font-face {
   font-family: "Baloo 2";
   font-style: normal;
-  font-display: swap;
+  font-display: block;
   font-weight: ${weight};
   src: url("../assets/fonts/baloo2-${weight}-${subset}.woff2") format("woff2");
   unicode-range: ${ranges[subset]};

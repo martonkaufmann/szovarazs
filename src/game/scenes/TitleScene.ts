@@ -102,11 +102,16 @@ export class TitleScene extends Phaser.Scene {
       gameState.clearHotspots("Title");
     });
 
-    const w = window as unknown as { __szovarazsReady?: boolean };
-    w.__szovarazsReady = true;
-    document.body.dataset.ready = "true";
-    const loader = document.getElementById("boot-loader");
-    if (loader) loader.remove();
+    // Remove opaque HTML boot loader only after Phaser has painted Title's first
+    // complete frame, and signal readiness atomically so tests/users never see a gap.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("boot-loader")?.remove();
+        const w = window as unknown as { __szovarazsReady?: boolean };
+        w.__szovarazsReady = true;
+        document.body.dataset.ready = "true";
+      });
+    });
 
     // Main screen is on screen now: prefetch island/map overview assets in the background
     // so waking to the islands map never hits a cold download gap.
