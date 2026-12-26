@@ -37,6 +37,7 @@ export interface ArtManifest {
   islandIcons: string[];
   fx: string[];
   patches: string[];
+  mapSprites: Array<{ name: string; w: number; h: number }>;
 }
 
 export interface Hotspot {

@@ -541,13 +541,12 @@ export function mapBackgroundSvg() {
     linearGradient("shore", 0, 0, 0, 1, [[0, "#FFE8B8"], [1, "#FFD58C"]]);
   const body = [];
   body.push(`<rect width="${W}" height="${H}" fill="url(#sea)"/>`);
-  // soft sun glow and clouds
-  body.push(circ(1110, 112, 74, "#FFE27A", "none", 0), ovalFill(1110, 112, 130, 130, "#FFF6C4", 0.35));
-  body.push(cloud(210, 90, 0.9, "#FFFFFF", "#D5F3F5"), cloud(680, 66, 0.65, "#FFFFFF", "#D5F3F5"));
-  // wavy sea lines
+  // clouds (the lively animated smiling sun sprite sits in the top-left sky via MapScene)
+  body.push(cloud(380, 84, 0.85, "#FFFFFF", "#D5F3F5"), cloud(760, 66, 0.65, "#FFFFFF", "#D5F3F5"));
+  // faint base sea lines (animated wave ribbons provide the visible motion)
   for (let i = 0; i < 8; i += 1) {
     const y = 250 + i * 58;
-    body.push(`<path d="M ${40 + (i % 2) * 70} ${y} q 36 -16 72 0 t 72 0 t 72 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.4"/>`);
+    body.push(`<path d="M ${40 + (i % 2) * 70} ${y} q 36 -16 72 0 t 72 0 t 72 0" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.12"/>`);
   }
   // The dotted route between islands is drawn dynamically in MapScene so it
   // adapts to the full-viewport layout on every screen shape.

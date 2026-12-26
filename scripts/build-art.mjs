@@ -35,6 +35,7 @@ const FX_SIZES = { star4: [64, 64], star5: [64, 64], dot: [48, 48], sparkle: [48
 for (const fx of source.fx) addJob(`fx/${fx}.svg`, join(SPRITES, "fx", `${fx}.png`), ...FX_SIZES[fx]);
 for (const id of source.patches) addJob(`patches/${id}.svg`, join(SPRITES, "patches", `${id}.png`), 256, 256);
 for (const bg of source.backgrounds) addJob(`backgrounds/${bg}.svg`, join(BG, `${bg}.png`), 1280, 720);
+for (const s of source.mapSprites ?? []) addJob(`map/${s.name}.svg`, join(SPRITES, "map", `${s.name}.png`), s.w, s.h);
 
 async function runJob(job) {
   if (!existsSync(job.svg)) throw new Error(`Missing SVG: ${job.svg}`);
@@ -65,6 +66,7 @@ const manifest = {
   islandIcons: source.islandIcons,
   fx: source.fx,
   patches: source.patches,
+  mapSprites: source.mapSprites ?? [],
 };
 writeFileSync(join(root, "public/assets/art-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 

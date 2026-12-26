@@ -3,37 +3,58 @@ import { gameState } from "../GameContext.ts";
 import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandDef, type IslandId } from "../../data/islands.ts";
 import { islandPoints, isIslandUnlocked, metCount } from "../../logic/progress.ts";
 import {
-  MAP_BUBBLE_DOT_OFFSET_Y,
-  MAP_BUBBLE_HIT_RADIUS,
-  MAP_BUBBLE_RADIUS,
-  MAP_DOT_GAP,
-  MAP_DOT_RADIUS,
+  MAP_ISLAND_HIT_RADIUS,
   MAP_REFERENCE_HEIGHT,
   MAP_REFERENCE_WIDTH,
-  mapBubblePosition,
+  hasGoldenAura,
   mapHudLayout,
+  mapLushStage,
+  mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars } from "../fx.ts";
-import { addFullscreenButton, addIconButton, drawDots, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
+import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
 export interface MapSceneData {
   celebrateIslandId?: IslandId;
 }
 
-interface IslandBubble {
+interface MapIslandView {
   readonly island: IslandDef;
   readonly container: Phaser.GameObjects.Container;
+  readonly landmass: Phaser.GameObjects.Image;
   readonly meta: Record<string, unknown>;
 }
 
+interface WaveBand {
+  readonly tile: Phaser.GameObjects.TileSprite;
+  readonly yRatio: number;
+  readonly speed: number;
+  readonly phase: number;
+}
+
+interface DriftCloud {
+  readonly img: Phaser.GameObjects.Image;
+  u: number;
+  readonly yRatio: number;
+  readonly speed: number;
+  readonly sizeScale: number;
+}
+
+const CLOUD_SPAN_PAD = 560;
+const WAVE_EXTRA_WIDTH = 640;
+
 export class MapScene extends Phaser.Scene {
   private mascot!: Mascot;
+  private sunGroup!: Phaser.GameObjects.Container;
   private bgMap!: Phaser.GameObjects.Image;
   private routeG!: Phaser.GameObjects.Graphics;
-  private bubbleLayer!: Phaser.GameObjects.Container;
-  private bubbleObjs: IslandBubble[] = [];
-  private bubblePositions: Partial<Record<IslandId, { x: number; y: number }>> = {};
+  private islandLayer!: Phaser.GameObjects.Container;
+  private islandViews: MapIslandView[] = [];
+  private islandPositions: Partial<Record<IslandId, { x: number; y: number }>> = {};
+  private waves: WaveBand[] = [];
+  private clouds: DriftCloud[] = [];
+  private elapsedSeconds = 0;
   private albumBtn!: Phaser.GameObjects.Container;
   private adultBtn!: Phaser.GameObjects.Container;
   private fullscreenBtn: Phaser.GameObjects.Container | null = null;
@@ -43,9 +64,6 @@ export class MapScene extends Phaser.Scene {
   private celebrating = false;
   private readonly handleScaleResize = (): void => {
     if (!this.scene.isActive()) return;
-    this.logicalW = this.scale.width;
-    this.logicalH = this.scale.height;
-    this.cameras.main.setSize(this.logicalW, this.logicalH);
     this.layoutMap();
   };
 
@@ -56,8 +74,11 @@ export class MapScene extends Phaser.Scene {
   init(data: MapSceneData = {}): void {
     this.dataIn = data;
     this.celebrating = false;
-    this.bubbleObjs = [];
-    this.bubblePositions = {};
+    this.islandViews = [];
+    this.islandPositions = {};
+    this.waves = [];
+    this.clouds = [];
+    this.elapsedSeconds = 0;
   }
 
   create(): void {
@@ -70,8 +91,7 @@ export class MapScene extends Phaser.Scene {
     gameState.setSnapshot("Map", { celebratingIsland: celebrationTarget });
     gameState.audio.setMusic(null);
 
-    // Fill the whole viewport (including fullscreen mobile) with the map only.
-    // Other scenes stay on the standard centered 16:9 FIT viewport.
+    // Map-only full-viewport scaling (other scenes stay on centered 16:9 FIT).
     this.scale.scaleMode = Phaser.Scale.EXPAND;
     this.scale.displaySize.setAspectMode(Phaser.Scale.NONE);
     this.scale.setGameSize(MAP_REFERENCE_WIDTH, MAP_REFERENCE_HEIGHT);
@@ -81,15 +101,19 @@ export class MapScene extends Phaser.Scene {
 
     setPageBackdrop("#7FD4E4", "#FFD58C", "map");
     this.bgMap = this.add.image(this.logicalW / 2, this.logicalH / 2, "bg:map").setDepth(-20);
-    this.routeG = this.add.graphics().setDepth(-10);
-    this.bubbleLayer = this.add.container(0, 0).setDepth(10);
+    this.buildSun();
+    this.buildWaves();
+    this.routeG = this.add.graphics().setDepth(-8);
+    this.islandLayer = this.add.container(0, 0).setDepth(10);
+    this.buildIslandViews();
 
-    // Sticker album (bottom-left)
+    // Album button (above clouds)
     this.albumBtn = addIconButton(this, {
       x: 82,
       y: this.logicalH - 68,
       icon: "album",
       size: 132,
+      depth: 40,
       hotspot: "album",
       pulse: true,
       onClick: () => {
@@ -97,7 +121,7 @@ export class MapScene extends Phaser.Scene {
       },
     });
 
-    this.mascot = new Mascot(this, this.logicalW - 102, this.logicalH - 80, 0.5);
+    this.mascot = new Mascot(this, this.logicalW - 80, this.logicalH - 68, 0.5);
     this.mascot.setDepth(30);
 
     this.adultBtn = addIconButton(this, {
@@ -105,6 +129,7 @@ export class MapScene extends Phaser.Scene {
       y: 46,
       icon: "adult",
       size: 66,
+      depth: 40,
       alpha: 0.82,
       sound: false,
       hotspot: "adult-gate",
@@ -114,10 +139,12 @@ export class MapScene extends Phaser.Scene {
       x: this.logicalW - 144,
       y: 46,
       size: 64,
+      depth: 40,
       hotspot: "fullscreen-toggle",
     });
+    this.fullscreenBtn?.setDepth(40);
 
-    this.buildIslandBubbles();
+    this.buildClouds();
     this.layoutMap();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
 
@@ -139,14 +166,112 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
-  /** Restore the standard centered 16:9 FIT viewport for all other scenes. */
+  override update(_time: number, delta: number): void {
+    const dt = Math.min(Math.max(delta, 0), 100) / 1000;
+    if (dt <= 0 || !this.scene.isActive()) return;
+    this.elapsedSeconds += dt;
+
+    for (const w of this.waves) {
+      w.tile.tilePositionX += w.speed * dt;
+      w.tile.tilePositionY = Math.sin(this.elapsedSeconds * 0.8 + w.phase) * 2.5;
+    }
+
+    const span = this.logicalW + CLOUD_SPAN_PAD;
+    for (const c of this.clouds) {
+      c.u = (c.u + (c.speed * dt) / span) % 1;
+      this.placeCloudPosition(c, span);
+    }
+  }
+
   private restoreFixedViewport(): void {
     this.scale.scaleMode = Phaser.Scale.FIT;
     this.scale.displaySize.setAspectMode(Phaser.Scale.FIT);
     this.scale.setGameSize(MAP_REFERENCE_WIDTH, MAP_REFERENCE_HEIGHT);
   }
 
-  private buildIslandBubbles(): void {
+  private buildSun(): void {
+    const group = this.add.container(0, 0).setDepth(-12);
+    const glow = this.add.image(0, 0, "mapArt:glow").setDisplaySize(272, 272).setAlpha(0.5);
+    group.add(glow);
+    this.tweens.add({
+      targets: glow,
+      alpha: { from: 0.3, to: 0.64 },
+      duration: 2300,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+
+    const rays = this.add.image(0, 0, "mapArt:sun-rays").setDisplaySize(216, 216);
+    rays.disableInteractive();
+    group.add(rays);
+    this.tweens.add({ targets: rays, angle: 360, duration: 80_000, repeat: -1, ease: "Linear" });
+
+    const core = this.add.image(0, 0, "mapArt:sun-core").setDisplaySize(164, 164);
+    core.disableInteractive();
+    group.add(core);
+    const csx = core.scaleX;
+    const csy = core.scaleY;
+    this.tweens.add({
+      targets: core,
+      scaleX: csx * 1.045,
+      scaleY: csy * 1.045,
+      duration: 1750,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+
+    this.sunGroup = group;
+  }
+
+  private buildWaves(): void {
+    const specs = [
+      { yRatio: 0.24, speed: 20, alpha: 0.24, phase: 0, offset: 0 },
+      { yRatio: 0.39, speed: -15, alpha: 0.2, phase: 1.4, offset: 170 },
+      { yRatio: 0.57, speed: 25, alpha: 0.25, phase: 2.3, offset: 85 },
+      { yRatio: 0.77, speed: -17, alpha: 0.2, phase: 0.8, offset: 260 },
+    ];
+    for (const s of specs) {
+      const tile = this.add
+        .tileSprite(this.logicalW / 2, this.logicalH * s.yRatio, this.logicalW + WAVE_EXTRA_WIDTH, 96, "mapArt:wave-strip")
+        .setDepth(-15)
+        .setAlpha(s.alpha);
+      tile.tilePositionX = s.offset;
+      tile.disableInteractive();
+      this.waves.push({ tile, yRatio: s.yRatio, speed: s.speed, phase: s.phase });
+    }
+  }
+
+  private buildClouds(): void {
+    const specs = [
+      { u: 0.06, yRatio: 0.2, speed: 32, sizeScale: 0.85, alpha: 0.36 },
+      { u: 0.26, yRatio: 0.35, speed: 44, sizeScale: 1.05, alpha: 0.34 },
+      { u: 0.48, yRatio: 0.52, speed: 28, sizeScale: 1.2, alpha: 0.38 },
+      { u: 0.7, yRatio: 0.67, speed: 38, sizeScale: 0.95, alpha: 0.35 },
+      { u: 0.9, yRatio: 0.27, speed: 50, sizeScale: 0.78, alpha: 0.32 },
+    ];
+    for (const s of specs) {
+      const img = this.add.image(0, 0, "mapArt:cloud").setDepth(20).setAlpha(s.alpha);
+      img.disableInteractive();
+      const c: DriftCloud = { img, u: s.u, yRatio: s.yRatio, speed: s.speed, sizeScale: s.sizeScale };
+      this.clouds.push(c);
+      this.layoutCloudSize(c);
+      this.placeCloudPosition(c, this.logicalW + CLOUD_SPAN_PAD);
+    }
+  }
+
+  private layoutCloudSize(c: DriftCloud): void {
+    const w = 280 * c.sizeScale;
+    c.img.setDisplaySize(w, (w * 170) / 320);
+  }
+
+  private placeCloudPosition(c: DriftCloud, span: number): void {
+    const x = -(CLOUD_SPAN_PAD / 2) + c.u * span;
+    c.img.setPosition(x, this.logicalH * c.yRatio);
+  }
+
+  private buildIslandViews(): void {
     const state = gameState.progress;
     let suggestedId: IslandId | null = null;
     for (const island of ISLANDS) {
@@ -159,20 +284,152 @@ export class MapScene extends Phaser.Scene {
     if (!suggestedId) {
       suggestedId = ISLANDS.find((i) => islandPoints(state, i.id) < ISLAND_POINTS_NEEDED)?.id ?? null;
     }
-    for (const island of ISLANDS) this.createIslandButton(island, suggestedId);
+
+    for (const island of ISLANDS) {
+      const pos = mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
+      const unlocked = isIslandUnlocked(state, island.id);
+      const points = islandPoints(state, island.id);
+      const met = metCount(state, island.id);
+      const stage = unlocked ? mapLushStage(points) : 0;
+      const golden = !unlocked ? false : hasGoldenAura(met);
+
+      const c = this.add.container(pos.x, pos.y);
+      this.islandLayer.add(c);
+
+      // Suggested halo or all-8-words golden aura behind the landmass (soft glows, never badges).
+      if (golden) {
+        const aura = this.add.image(0, 0, "mapArt:glow").setDisplaySize(260, 200).setAlpha(0.7);
+        c.add(aura);
+        this.tweens.add({
+          targets: aura,
+          scaleX: aura.scaleX * 1.14,
+          scaleY: aura.scaleY * 1.14,
+          alpha: { from: 0.5, to: 0.88 },
+          duration: 1500,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.InOut",
+        });
+      } else if (suggestedId === island.id) {
+        const halo = this.add.image(0, 0, "mapArt:glow").setTint(0xdff8ff).setDisplaySize(236, 180).setAlpha(0.35);
+        c.add(halo);
+        this.tweens.add({
+          targets: halo,
+          alpha: { from: 0.22, to: 0.52 },
+          duration: 1150,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.InOut",
+        });
+      }
+
+      // Pure illustrated island landmass (no icon, lock or progress-dot badges).
+      const textureKey = unlocked ? `mapArt:${island.id}_s${stage}` : `mapArt:${island.id}_locked`;
+      const landmass = this.add.image(0, 0, textureKey).setDisplaySize(208, 156).setAlpha(unlocked ? 1 : 0.94);
+      c.add(landmass);
+      this.tweens.add({
+        targets: landmass,
+        y: { from: -2.5, to: 2.5 },
+        duration: 2200 + (island.index % 5) * 230,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.InOut",
+      });
+
+      if (golden) {
+        for (let i = 0; i < 5; i += 1) {
+          const angle = (Math.PI * 2 * i) / 5 + island.index * 0.4;
+          const sp = this.add
+            .image(Math.cos(angle) * 96, Math.sin(angle) * 62 - 8, "fx:sparkle")
+            .setScale(0.28 + (i % 2) * 0.08)
+            .setTint(i % 2 === 0 ? 0xffd23f : 0xfff2b2)
+            .setAlpha(0.8);
+          c.add(sp);
+          this.tweens.add({
+            targets: sp,
+            alpha: { from: 0.2, to: 0.95 },
+            duration: 1100 + i * 170,
+            yoyo: true,
+            repeat: -1,
+            ease: "Sine.InOut",
+          });
+        }
+      }
+
+      if (!unlocked) {
+        for (let i = 0; i < 3; i += 1) {
+          const baseY = -44 - i * 16;
+          const z = this.add
+            .image(-10 + i * 18, baseY, "fx:z")
+            .setScale(0.3 + i * 0.06)
+            .setTint(0xeaf6ff)
+            .setAlpha(0.85);
+          c.add(z);
+          this.tweens.add({
+            targets: z,
+            y: baseY - 20,
+            alpha: { from: 0.85, to: 0 },
+            duration: 2400,
+            delay: i * 700,
+            repeat: -1,
+            ease: "Sine.Out",
+          });
+        }
+      }
+
+      c.setInteractive(new Phaser.Geom.Circle(0, 0, MAP_ISLAND_HIT_RADIUS), Phaser.Geom.Circle.Contains);
+      c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+        if (unlocked) {
+          gameState.audio.playSfx("ui_button");
+          pressBounce(this, c);
+          this.time.delayedCall(110, () => {
+            if (this.scene.isActive()) this.scene.start("Island", { islandId: island.id });
+          });
+        } else {
+          gameState.audio.playSfx("ui_zzz");
+          const baseX = this.islandPositions[island.id]?.x ?? pos.x;
+          this.tweens.add({
+            targets: c,
+            x: baseX + 9,
+            duration: 55,
+            yoyo: true,
+            repeat: 3,
+            ease: "Sine.InOut",
+            onComplete: () => {
+              const latest = this.islandPositions[island.id] ?? pos;
+              c.setX(latest.x);
+            },
+          });
+          void gameState.audio.playVoice("ui:locked_island");
+        }
+      });
+
+      const meta = { unlocked, points, met, stage, goldenAura: golden };
+      this.islandPositions[island.id] = pos;
+      hotspot(this, { id: `island:${island.id}`, x: pos.x, y: pos.y, r: MAP_ISLAND_HIT_RADIUS, meta });
+      this.islandViews.push({ island, container: c, landmass, meta });
+    }
   }
 
   private layoutMap(): void {
-    const W = this.logicalW;
-    const H = this.logicalH;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    this.logicalW = W;
+    this.logicalH = H;
+    this.cameras.main.setSize(W, H);
 
-    // Cover the whole map viewport with the sea/sky plate without distortion.
     const coverScale = Math.max(W / MAP_REFERENCE_WIDTH, H / MAP_REFERENCE_HEIGHT);
     this.bgMap
       .setPosition(W / 2, H / 2)
       .setDisplaySize(MAP_REFERENCE_WIDTH * coverScale, MAP_REFERENCE_HEIGHT * coverScale);
 
+    for (const w of this.waves) {
+      w.tile.setSize(W + WAVE_EXTRA_WIDTH, 96);
+      w.tile.setPosition(W / 2, H * w.yRatio);
+    }
+
     const hud = mapHudLayout(W, H);
+    this.sunGroup.setPosition(hud.sun.x, hud.sun.y);
     this.albumBtn.setPosition(hud.album.x, hud.album.y);
     this.adultBtn.setPosition(hud.adult.x, hud.adult.y);
     this.fullscreenBtn?.setPosition(hud.fullscreen.x, hud.fullscreen.y);
@@ -181,55 +438,53 @@ export class MapScene extends Phaser.Scene {
     if (this.fullscreenBtn) gameState.updateHotspot("fullscreen-toggle", { x: hud.fullscreen.x, y: hud.fullscreen.y });
     this.mascot.setHome(hud.mascot.x, hud.mascot.y);
 
-    for (const bubble of this.bubbleObjs) {
-      const pos = mapBubblePosition(bubble.island.index, W, H);
-      bubble.container.setPosition(pos.x, pos.y);
-      this.bubblePositions[bubble.island.id] = pos;
-      gameState.updateHotspot(`island:${bubble.island.id}`, { x: pos.x, y: pos.y });
+    const positions = mapScatterPositions(W, H);
+    for (const view of this.islandViews) {
+      const pos = positions[view.island.index]!;
+      view.container.setPosition(pos.x, pos.y);
+      this.islandPositions[view.island.id] = pos;
+      gameState.updateHotspot(`island:${view.island.id}`, { x: pos.x, y: pos.y });
+    }
+
+    for (const c of this.clouds) {
+      this.layoutCloudSize(c);
+      this.placeCloudPosition(c, W + CLOUD_SPAN_PAD);
     }
 
     this.drawRoute(W, H);
   }
 
-  /** Dotted sailing route through all 10 islands in curriculum unlock order. */
+  /** Soft treasure-map dotted trail in unlock order between the scattered islands. */
   private drawRoute(W: number, H: number): void {
     const g = this.routeG;
     g.clear();
-    const pts = ISLANDS.map((island) => this.bubblePositions[island.id] ?? mapBubblePosition(island.index, W, H));
-    g.fillStyle(0xffffff, 0.85);
+    const pts = ISLANDS.map((island) => this.islandPositions[island.id] ?? mapScatterPositions(W, H)[island.index]!);
+    g.fillStyle(0xffffff, 0.52);
     for (let i = 0; i < pts.length - 1; i += 1) {
       const p1 = pts[i]!;
       const p2 = pts[i + 1]!;
-      const horizontal = Math.abs(p2.x - p1.x) >= Math.abs(p2.y - p1.y);
-      const midX = (p1.x + p2.x) / 2;
-      const midY = (p1.y + p2.y) / 2;
-      let cx = midX;
-      let cy = midY;
-      if (horizontal) {
-        cy += p1.y < H / 2 ? -24 : 24;
-      } else {
-        cx += p2.y > p1.y ? 34 : -34;
-      }
-      const samples: Array<{ x: number; y: number }> = [];
-      const n = 64;
-      for (let k = 0; k <= n; k += 1) {
-        const t = k / n;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const bend = Math.min(34, len * 0.1) * (i % 2 === 0 ? 1 : -1);
+      const cx = (p1.x + p2.x) / 2 + (-dy / len) * bend;
+      const cy = (p1.y + p2.y) / 2 + (dx / len) * bend;
+      let accum = 0;
+      let prev = p1;
+      const steps = 48;
+      for (let k = 1; k <= steps; k += 1) {
+        const t = k / steps;
         const u = 1 - t;
-        samples.push({
+        const p = {
           x: u * u * p1.x + 2 * u * t * cx + t * t * p2.x,
           y: u * u * p1.y + 2 * u * t * cy + t * t * p2.y,
-        });
-      }
-      const step = 22;
-      let accum = 0;
-      for (let k = 1; k < samples.length; k += 1) {
-        const a = samples[k - 1]!;
-        const b = samples[k]!;
-        accum += Math.hypot(b.x - a.x, b.y - a.y);
-        if (accum >= step) {
+        };
+        accum += Math.hypot(p.x - prev.x, p.y - prev.y);
+        if (accum >= 20) {
           accum = 0;
-          g.fillCircle(b.x, b.y, 3.5);
+          g.fillCircle(p.x, p.y, 3);
         }
+        prev = p;
       }
     }
   }
@@ -239,12 +494,12 @@ export class MapScene extends Phaser.Scene {
       if (!this.scene.isActive()) return;
       const island = ISLAND_BY_ID[islandId];
       if (!island) return;
-      const pos = this.bubblePositions[islandId] ?? mapBubblePosition(island.index, this.logicalW, this.logicalH);
+      const pos = this.islandPositions[islandId] ?? mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
       gameState.audio.playSfx("ui_island");
       if (newlyUnlocked) void gameState.audio.playVoice("ui:new_island");
-      burstStars(this, pos.x, pos.y, { count: 24, radius: 170, life: 900, scale: 1.0 });
+      burstStars(this, pos.x, pos.y, { count: 24, radius: 175, life: 900, scale: 1.0 });
       if (newlyUnlocked) {
-        this.mascot.flyTo(pos.x + 86, pos.y - 64, 420).then(() => {
+        this.mascot.flyTo(pos.x + 104, pos.y - 74, 420).then(() => {
           if (!this.scene.isActive()) return;
           this.mascot.cheer();
           this.time.delayedCall(900, () => this.mascot.flyHome(500));
@@ -253,106 +508,10 @@ export class MapScene extends Phaser.Scene {
         this.mascot.cheer();
         this.time.delayedCall(260, () => {
           if (!this.scene.isActive()) return;
-          const latest = this.bubblePositions[islandId] ?? pos;
-          burstStars(this, latest.x, latest.y, { count: 16, radius: 125, life: 780, scale: 0.85 });
+          const latest = this.islandPositions[islandId] ?? pos;
+          burstStars(this, latest.x, latest.y, { count: 16, radius: 130, life: 780, scale: 0.85 });
         });
       }
     });
-  }
-
-  private createIslandButton(island: IslandDef, suggestedId: IslandId | null): void {
-    const state = gameState.progress;
-    const met = metCount(state, island.id);
-    const points = islandPoints(state, island.id);
-    const unlocked = isIslandUnlocked(state, island.id);
-    const color = Phaser.Display.Color.HexStringToColor(island.color).color;
-    const pos = mapBubblePosition(island.index, this.logicalW, this.logicalH);
-
-    const c = this.add.container(pos.x, pos.y);
-    this.bubbleLayer.add(c);
-    const g = this.add.graphics();
-    // soft shadow + bubble
-    g.fillStyle(0x14424f, 0.18);
-    g.fillCircle(0, 8, MAP_BUBBLE_RADIUS + 2);
-    g.fillStyle(unlocked ? color : 0xb9c6d3, 1);
-    g.fillCircle(0, 0, MAP_BUBBLE_RADIUS);
-    g.fillStyle(unlocked ? 0xfffbf3 : 0xdfe7ee, 1);
-    g.fillCircle(0, -3, 62);
-    c.add(g);
-
-    if (unlocked) {
-      const icon = this.add.image(0, -6, `island:${island.icon}`).setDisplaySize(106, 106);
-      c.add(icon);
-      if (suggestedId === island.id) {
-        const glow = this.add.graphics();
-        glow.lineStyle(6, 0xffffff, 0.95);
-        glow.strokeCircle(0, 0, MAP_BUBBLE_RADIUS + 6);
-        c.addAt(glow, 0);
-        this.tweens.add({
-          targets: glow,
-          alpha: 0.25,
-          scaleX: 1.04,
-          scaleY: 1.04,
-          duration: 850,
-          yoyo: true,
-          repeat: -1,
-          ease: "Sine.InOut",
-        });
-      }
-    } else {
-      const lock = this.add.image(0, -5, "ui:locked_island").setDisplaySize(76, 76);
-      c.add(lock);
-      const z1 = this.add.image(34, -50, "fx:z").setScale(0.34).setAlpha(0.85);
-      const z2 = this.add.image(54, -74, "fx:z").setScale(0.44).setAlpha(0.55);
-      c.add(z1);
-      c.add(z2);
-      this.tweens.add({ targets: [z1, z2], y: "-=8", alpha: 0.35, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    }
-
-    // 5-point unlock progress row
-    const dots = this.add.graphics();
-    const dotRow = this.add.container(0, MAP_BUBBLE_DOT_OFFSET_Y);
-    drawDots(dots, {
-      total: ISLAND_POINTS_NEEDED,
-      filled: points,
-      color,
-      radius: MAP_DOT_RADIUS,
-      gap: MAP_DOT_GAP,
-      stroke: 0x3d2c20,
-    });
-    dotRow.add(dots);
-    c.add(dotRow);
-
-    c.setInteractive(new Phaser.Geom.Circle(0, 0, MAP_BUBBLE_HIT_RADIUS), Phaser.Geom.Circle.Contains);
-    c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
-      if (unlocked) {
-        gameState.audio.playSfx("ui_button");
-        pressBounce(this, c);
-        this.time.delayedCall(110, () => {
-          if (this.scene.isActive()) this.scene.start("Island", { islandId: island.id });
-        });
-      } else {
-        gameState.audio.playSfx("ui_zzz");
-        const base = this.bubblePositions[island.id] ?? pos;
-        this.tweens.add({
-          targets: c,
-          x: base.x + 8,
-          duration: 55,
-          yoyo: true,
-          repeat: 3,
-          ease: "Sine.InOut",
-          onComplete: () => {
-            const latest = this.bubblePositions[island.id] ?? base;
-            c.setX(latest.x);
-          },
-        });
-        void gameState.audio.playVoice("ui:locked_island");
-      }
-    });
-
-    const meta = { unlocked, met, points };
-    this.bubblePositions[island.id] = pos;
-    hotspot(this, { id: `island:${island.id}`, x: pos.x, y: pos.y, r: MAP_BUBBLE_HIT_RADIUS, meta });
-    this.bubbleObjs.push({ island, container: c, meta });
   }
 }

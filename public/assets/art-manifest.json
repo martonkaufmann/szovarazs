@@ -1057,5 +1057,382 @@
     "balna",
     "kakadu",
     "kenguru"
+  ],
+  "mapSprites": [
+    {
+      "name": "otthon_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "otthon_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "allatok_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "finomsagok_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "termeszet_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "jatekok_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ruhak_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "afrika_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "damerika_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "azsia_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_locked",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s0",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s1",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s2",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s3",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s4",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "ausztralia_s5",
+      "w": 320,
+      "h": 240
+    },
+    {
+      "name": "cloud",
+      "w": 320,
+      "h": 170
+    },
+    {
+      "name": "wave-strip",
+      "w": 512,
+      "h": 96
+    },
+    {
+      "name": "glow",
+      "w": 256,
+      "h": 256
+    },
+    {
+      "name": "sun-rays",
+      "w": 320,
+      "h": 320
+    },
+    {
+      "name": "sun-core",
+      "w": 320,
+      "h": 320
+    }
   ]
 }

@@ -56,6 +56,7 @@ export class BootScene extends Phaser.Scene {
     }
     for (const icon of art.islandIcons) this.load.image(`island:${icon}`, A(`flaticon/islands/${icon}.png`));
     for (const fx of art.fx) this.load.image(`fx:${fx}`, A(`sprites/fx/${fx}.png`));
+    for (const s of art.mapSprites ?? []) this.load.image(`mapArt:${s.name}`, A(`sprites/map/${s.name}.png`));
     // Uppercase tracing glyphs for Varázsszó (ghost guide + one ink PNG per stroke).
     for (const [grapheme, glyph] of Object.entries(TRACE_GLYPHS)) {
       const slug = phonemeSlug(grapheme);

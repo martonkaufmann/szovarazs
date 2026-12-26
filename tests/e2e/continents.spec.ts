@@ -61,7 +61,11 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(ids).not.toContain("map-page-prev");
     expect(ids).not.toContain("map-page-next");
     for (const id of ["afrika", "damerika", "azsia", "ausztralia"]) {
-      expect(st.hotspots.find((h: any) => h.id === `island:${id}`).meta).toMatchObject({ unlocked: false });
+      expect(st.hotspots.find((h: any) => h.id === `island:${id}`).meta).toMatchObject({
+        unlocked: false,
+        stage: 0,
+        goldenAura: false,
+      });
     }
     expect(await backdropPlate(page)).toContain("bg/map.png");
 
@@ -239,6 +243,82 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(st.scene.display).toBe("I");
     expect((st.audio.log as string[]).filter((l) => l === "ph:zs")).toEqual(["ph:zs"]);
     await snap(page, "continent-07-zs-tile-traced");
+    expect(errors).toEqual([]);
+  });
+
+  test("Illustrated islands progress grey sleeping rock → desert → lush green at 5 points → golden aura for all 8 words", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    const allOtthonMet = Object.fromEntries(
+      ["mama", "apa", "baba", "cica", "hal", "kefe", "fog", "nap"].map((id) => [id, { met: true, summoned: 1 }]),
+    );
+    await seedProgress(
+      page,
+      {
+        otthon: allOtthonMet,
+        allatok: {
+          lo: { met: true, summoned: 1 },
+          lud: { met: true, summoned: 1 },
+          beka: { met: true, summoned: 1 },
+          roka: { met: true, summoned: 1 },
+          mokus: { met: true, summoned: 1 },
+        },
+        finomsagok: { alma: { met: true, summoned: 1 }, korte: { met: true, summoned: 1 } },
+      },
+      {},
+      {
+        otthon: { points: 5 },
+        allatok: { points: 5 },
+        finomsagok: { points: 3 },
+      },
+    );
+    await openApp(page);
+    await wakeTitleToMap(page);
+    await page.waitForTimeout(650);
+
+    const findMeta = (st: any, id: string) => st.hotspots.find((h: any) => h.id === `island:${id}`).meta;
+    let st = await getState(page);
+    expect(findMeta(st, "otthon")).toMatchObject({ unlocked: true, points: 5, met: 8, stage: 5, goldenAura: true });
+    expect(findMeta(st, "allatok")).toMatchObject({ unlocked: true, points: 5, met: 5, stage: 5, goldenAura: false });
+    expect(findMeta(st, "finomsagok")).toMatchObject({ unlocked: true, points: 3, met: 2, stage: 3, goldenAura: false });
+    expect(findMeta(st, "termeszet")).toMatchObject({ unlocked: false, points: 0, met: 0, stage: 0, goldenAura: false });
+    expect(findMeta(st, "afrika")).toMatchObject({ unlocked: false, stage: 0, goldenAura: false });
+    await snap(page, "continent-08-island-lushness-golden-aura");
+
+    // Let clouds drift across the islands — islands remain legible underneath, HUD is clear.
+    await page.waitForTimeout(1800);
+    await snap(page, "continent-09-clouds-drifting-over-islands");
+
+    // Now let the frontier island be unlocked at 0 points (desert stage 0) and verify via persisted reload.
+    await seedProgress(
+      page,
+      {
+        otthon: allOtthonMet,
+        allatok: {
+          lo: { met: true, summoned: 1 },
+          lud: { met: true, summoned: 1 },
+          beka: { met: true, summoned: 1 },
+          roka: { met: true, summoned: 1 },
+          mokus: { met: true, summoned: 1 },
+        },
+        finomsagok: { alma: { met: true, summoned: 1 }, korte: { met: true, summoned: 1 } },
+      },
+      {},
+      {
+        otthon: { points: 5 },
+        allatok: { points: 5 },
+        finomsagok: { points: 0, modeBag: ["trace", "order", "trace", "order", "match"] },
+      },
+    );
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => (window as any).__szovarazsReady === true, null, { timeout: 20_000 });
+    await wakeTitleToMap(page);
+    await page.waitForTimeout(500);
+    st = await getState(page);
+    expect(findMeta(st, "finomsagok")).toMatchObject({ unlocked: true, points: 0, stage: 0, goldenAura: false });
+    expect(findMeta(st, "allatok")).toMatchObject({ unlocked: true, points: 5, stage: 5, goldenAura: false });
+    expect(findMeta(st, "termeszet")).toMatchObject({ unlocked: false, stage: 0 });
+    await snap(page, "continent-10-unlocked-desert-island");
     expect(errors).toEqual([]);
   });
 });

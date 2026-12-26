@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { WORDS } from "../src/data/words.ts";
 import { ISLANDS } from "../src/data/islands.ts";
 import * as A from "./art-lib.mjs";
+import { buildMapArtSpecs } from "./map-art-lib.mjs";
 
 const {
   OUT, SW, SKIN, SKIN_2, svg, circ, ell, rrect, pth, ln, dot, ovalFill, flip, star4, star5,
@@ -1234,7 +1235,7 @@ const wordIds = new Set(WORDS.map((w) => w.id));
 const recipeIds = new Set(Object.keys(OBJECT_RECIPES));
 for (const id of recipeIds) if (!wordIds.has(id)) throw new Error(`Art recipe "${id}" is not a word in words.ts`);
 
-const source = { objects: {}, pod: null, backgrounds: [], icons: [], islandIcons: [], fx: [], patches: [], appIcon: null };
+const source = { objects: {}, pod: null, backgrounds: [], icons: [], islandIcons: [], fx: [], patches: [], mapSprites: [], appIcon: null };
 
 for (const word of WORDS) {
   // Expansion-pack words use Flaticon wordimg PNGs (plus a generic patch);
@@ -1304,6 +1305,12 @@ source.fx = ["star4", "star5", "dot", "sparkle", "z"];
 for (const word of WORDS) {
   writeSvg(`patches/${word.id}.svg`, patchSvg(word.color));
   source.patches.push(word.id);
+}
+
+// Single-screen map sprites: 10 × (locked grey + 6 lushness stages) + cloud, wave strip, golden glow.
+for (const spec of buildMapArtSpecs(ISLANDS)) {
+  writeSvg(`map/${spec.name}.svg`, spec.svg);
+  source.mapSprites.push({ name: spec.name, w: spec.w, h: spec.h });
 }
 
 // App icon masters
