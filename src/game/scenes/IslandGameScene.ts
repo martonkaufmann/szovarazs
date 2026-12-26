@@ -280,6 +280,7 @@ export class IslandGameScene extends Phaser.Scene {
     gameState.audio.preload([
       "ui:intro_kincskereso",
       ...PHONEME_CLIPS.map((c) => c.key),
+      ...ISLAND_WORDS[this.islandId].map((w) => wordNormalKey(w.id)),
       ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
 
@@ -1265,13 +1266,13 @@ export class IslandGameScene extends Phaser.Scene {
       return;
     }
 
-    // Wrong picture: soft non-verbal feedback, then retry for full credit.
+    // Wrong picture: wiggle and say what the tapped picture is, then retry for full credit.
     this.matchLocked = true;
     this.matchWrongTries += 1;
     this.clearHintTimer();
     this.stopMatchHintVisuals();
     this.drawMatchCard(option, "wrong");
-    gameState.audio.playSfx("ui_oops", 0.42);
+    void gameState.audio.playVoice(wordNormalKey(option.word.id), { interrupt: true });
     this.syncSnapshot();
     this.tweens.add({
       targets: option.container,

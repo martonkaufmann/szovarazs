@@ -51,10 +51,13 @@ export class MapScene extends Phaser.Scene {
   private boatGroup!: Phaser.GameObjects.Container;
   private boatSprite!: Phaser.GameObjects.Image;
   private boatTapTween: Phaser.Tweens.Tween | null = null;
-  private sunShakeTween: Phaser.Tweens.Tween | null = null;
+  private sunRays!: Phaser.GameObjects.Image;
+  private sunRaysIdleTween: Phaser.Tweens.Tween | null = null;
+  private sunSpinTween: Phaser.Tweens.Tween | null = null;
   private beeFlights = 0;
   private boatRocks = 0;
   private sunGiggles = 0;
+  private sunSpins = 0;
   private beeFlying = false;
   private lastBeeTrail = 0;
   private bgMap!: Phaser.GameObjects.Image;
@@ -105,7 +108,9 @@ export class MapScene extends Phaser.Scene {
     this.beeFlying = false;
     this.lastBeeTrail = 0;
     this.boatTapTween = null;
-    this.sunShakeTween = null;
+    this.sunRaysIdleTween = null;
+    this.sunSpinTween = null;
+    this.sunSpins = 0;
   }
 
   create(): void {
@@ -120,6 +125,11 @@ export class MapScene extends Phaser.Scene {
       beeFlights: 0,
       boatRocks: 0,
       sunGiggles: 0,
+      sunSpins: 0,
+      sunSpinning: false,
+      sunRaysAngle: 0,
+      sunGroupAngle: 0,
+      beeAngle: 0,
       beeFlying: false,
     });
     gameState.audio.setMusic(null);
@@ -224,17 +234,21 @@ export class MapScene extends Phaser.Scene {
       this.placeCloudPosition(c, span);
     }
 
-    // Tiny sparkle trail behind the bee while it flies around.
-    if (this.beeFlying && this.elapsedSeconds - this.lastBeeTrail >= 0.15) {
+    // Small golden-dot trail left behind along the bee's path while it flies.
+    if (this.beeFlying && this.elapsedSeconds - this.lastBeeTrail >= 0.05) {
       this.lastBeeTrail = this.elapsedSeconds;
-      gameState.patchSnapshot({ beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) } });
-      burstStars(this, this.mascot.x, this.mascot.y, {
-        count: 2,
-        radius: 26,
-        life: 380,
-        scale: 0.32,
-        textures: ["fx:sparkle", "fx:dot"],
-        depth: 29,
+      gameState.patchSnapshot({
+        beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+        beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10,
+      });
+      const dot = this.add.image(this.mascot.x, this.mascot.y, "fx:dot").setDepth(29).setTint(0xffd23f).setAlpha(0.85).setScale(0.24);
+      this.tweens.add({
+        targets: dot,
+        alpha: 0,
+        scale: 0.05,
+        duration: 450,
+        ease: "Sine.Out",
+        onComplete: () => dot.destroy(),
       });
     }
   }
@@ -261,7 +275,8 @@ export class MapScene extends Phaser.Scene {
     const rays = this.add.image(0, 0, "mapArt:sun-rays").setDisplaySize(216, 216);
     rays.disableInteractive();
     group.add(rays);
-    this.tweens.add({ targets: rays, angle: 360, duration: 80_000, repeat: -1, ease: "Linear" });
+    this.sunRays = rays;
+    this.startSunRaysIdle();
 
     const core = this.add.image(0, 0, "mapArt:sun-core").setDisplaySize(164, 164);
     core.disableInteractive();
@@ -331,6 +346,9 @@ export class MapScene extends Phaser.Scene {
           beeFlying: false,
           beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
         });
+        this.time.delayedCall(220, () => {
+          if (this.scene.isActive()) gameState.patchSnapshot({ beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10 });
+        });
       })
       .catch(() => {
         this.beeFlying = false;
@@ -379,29 +397,46 @@ export class MapScene extends Phaser.Scene {
     });
   }
 
+  private startSunRaysIdle(): void {
+    this.sunRaysIdleTween?.remove();
+    this.sunRaysIdleTween = null;
+    const from = this.sunRays.angle;
+    // +360° end keeps seamless wrap even on non-zero starting angles.
+    this.sunRaysIdleTween = this.tweens.add({
+      targets: this.sunRays,
+      angle: from + 360,
+      duration: 80_000,
+      repeat: -1,
+      ease: "Linear",
+    });
+  }
+
   private triggerSunGiggle(): void {
     this.sunGiggles += 1;
-    gameState.patchSnapshot({ sunGiggles: this.sunGiggles });
+    this.sunSpins += 1;
     gameState.audio.playSfx("giggle", 0.85);
-    const hud = mapHudLayout(this.logicalW, this.logicalH).sun;
-    this.sunShakeTween?.remove();
-    this.sunGroup.setPosition(hud.x, hud.y).setAngle(-12);
-    this.sunShakeTween = this.tweens.add({
-      targets: this.sunGroup,
-      angle: { from: -12, to: 13 },
-      duration: 65,
-      yoyo: true,
-      repeat: 6,
+    // Only the rays spin — the sun's face/group never shakes or tilts.
+    this.sunRaysIdleTween?.remove();
+    this.sunRaysIdleTween = null;
+    this.sunSpinTween?.remove();
+    gameState.patchSnapshot({
+      sunGiggles: this.sunGiggles,
+      sunSpins: this.sunSpins,
+      sunSpinning: true,
+      sunGroupAngle: Math.round(this.sunGroup.angle * 10) / 10,
+    });
+    this.sunSpinTween = this.tweens.add({
+      targets: this.sunRays,
+      angle: "+=360",
+      duration: 1000,
       ease: "Sine.InOut",
+      onUpdate: () => {
+        gameState.patchSnapshot({ sunRaysAngle: Math.round(this.sunRays.angle * 10) / 10, sunGroupAngle: Math.round(this.sunGroup.angle * 10) / 10 });
+      },
       onComplete: () => {
-        this.sunShakeTween = null;
-        this.tweens.add({
-          targets: this.sunGroup,
-          angle: 0,
-          duration: 90,
-          ease: "Sine.Out",
-          onComplete: () => this.sunGroup.setAngle(0).setPosition(hud.x, hud.y),
-        });
+        this.sunSpinTween = null;
+        gameState.patchSnapshot({ sunSpinning: false, sunRaysAngle: Math.round(this.sunRays.angle * 10) / 10, sunGroupAngle: Math.round(this.sunGroup.angle * 10) / 10 });
+        if (this.scene.isActive()) this.startSunRaysIdle();
       },
     });
   }

@@ -89,10 +89,11 @@ test.describe("Word-to-picture match mini-game", () => {
     await expectAudioContains(page, "voice:word:mama:normal");
     await snap(page, "match-02-word-hint");
 
-    // Wrong picture: soft non-verbal feedback only, retry available, no progress change.
+    // Wrong picture: wiggles and says what the tapped picture is, retry available, no progress change.
     const wrong = choices.find((c) => c.id !== "mama")!;
     await clearAudioLog(page);
     await tapHotspot(page, `match-choice:${wrong.id}`);
+    await expectAudioContains(page, `voice:word:${wrong.id}:normal`);
     await page.waitForFunction(
       () => {
         const s = (window as any).__szovarazs.getState().scene;
@@ -105,9 +106,15 @@ test.describe("Word-to-picture match mini-game", () => {
     expect(st.scene.completed).toBe(false);
     expect(st.scene.points).toBe(0);
     expect(st.progress.islands.otthon.words.mama.met).toBe(false);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:") || l.startsWith("voice:word:"))).toEqual([]);
-    expect(st.audio.log).toContain("sfx:ui_oops");
+    expect((st.audio.log as string[]).includes("voice:word:mama:normal")).toBe(false);
     await snap(page, "match-03-wrong-retry");
+
+    // The other wrong picture speaks its own word too.
+    const wrong2 = choices.find((c) => c.id !== "mama" && c.id !== wrong.id)!;
+    await clearAudioLog(page);
+    await tapHotspot(page, `match-choice:${wrong2.id}`);
+    await expectAudioContains(page, `voice:word:${wrong2.id}:normal`);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.matchWrongTries === 2 && !(window as any).__szovarazs.getState().scene.matchLocked, null, { timeout: 5000 });
 
     // Idle hint is silent visual only: pulses the correct card ring + word card, no auto-complete.
     const hintsBeforeIdle = st.scene.hintsShown as number;

@@ -318,7 +318,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Map bee flies around when tapped, sailboat rocks when tapped and sun giggles and shakes when tapped", async ({ page }) => {
+  test("Map bee flies facing its path with a trail, sailboat rocks and sun rays rotate on tap", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await openApp(page);
@@ -336,8 +336,11 @@ test.describe("Continent animal islands & single-screen islands map", () => {
         return s.beePos && s.mascotHome ? Math.hypot(s.beePos.x - s.mascotHome.x, s.beePos.y - s.mascotHome.y) : 0;
       })
       .toBeGreaterThan(120);
+    // Bee's head turns toward its direction of travel while flying.
+    await expect.poll(async () => Math.abs((await getState(page)).scene.beeAngle)).toBeGreaterThan(15);
     await snap(page, "map-interact-01-bee-flying-around");
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.beeFlying === false, null, { timeout: 12_000 });
+    await expect.poll(async () => Math.abs((await getState(page)).scene.beeAngle)).toBeLessThan(3);
     await expect
       .poll(async () => {
         const s = (await getState(page)).scene;
@@ -371,13 +374,18 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     await tapHotspot(page, "map-boat");
     await expect.poll(async () => (await getState(page)).scene.boatRocks).toBe(2);
 
-    // 3) Sun giggles and shakes (repeatable).
+    // 3) Sun giggles while only its rays rotate around it (no sun-body shake).
     await clearAudioLog(page);
     await tapHotspot(page, "map-sun");
     await expect.poll(async () => (await getState(page)).scene.sunGiggles).toBe(1);
     await expectAudioContains(page, "sfx:giggle");
+    await expect.poll(async () => (await getState(page)).scene.sunSpins).toBe(1);
+    const startRaysAngle = (await getState(page)).scene.sunRaysAngle as number;
+    await expect.poll(async () => Math.abs(((await getState(page)).scene.sunRaysAngle as number) - startRaysAngle)).toBeGreaterThan(30);
     await page.waitForTimeout(120);
     await snap(page, "map-interact-03-sun-giggles");
+    expect((await getState(page)).scene.sunGroupAngle).toBe(0);
+    await expect.poll(async () => (await getState(page)).scene.sunSpinning).toBe(false);
     await tapHotspot(page, "map-sun");
     await expect.poll(async () => (await getState(page)).scene.sunGiggles).toBe(2);
 
