@@ -13,6 +13,8 @@ export class Mascot extends Phaser.GameObjects.Container {
   private bob: Phaser.Tweens.Tween | null = null;
   private tiltTween: Phaser.Tweens.Tween | null = null;
   private stationary: boolean;
+  private flightToken = 0;
+  private pendingLegResolve: (() => void) | null = null;
   recentFlight: Phaser.Tweens.Tween | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number, scale = 0.44, opts: { stationary?: boolean } = {}) {
@@ -71,6 +73,50 @@ export class Mascot extends Phaser.GameObjects.Container {
     });
   }
 
+  private tweenPoint(x: number, y: number, duration: number): Promise<void> {
+    this.recentFlight?.remove();
+    this.pendingLegResolve?.();
+    this.pendingLegResolve = null;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        if (this.pendingLegResolve === finish) this.pendingLegResolve = null;
+        resolve();
+      };
+      this.pendingLegResolve = finish;
+      this.recentFlight = this.scene.tweens.add({
+        targets: this,
+        x,
+        y,
+        duration,
+        ease: "Sine.InOut",
+        onComplete: finish,
+        onStop: finish,
+      } as Phaser.Types.Tweens.TweenBuilderConfig);
+    });
+  }
+
+  /** Playful flight through a set of waypoints, then back home to baseX/baseY. */
+  flyAround(waypoints: ReadonlyArray<{ x: number; y: number }>, legDuration = 440): Promise<void> {
+    const token = ++this.flightToken;
+    this.bob?.pause();
+    const run = async (): Promise<void> => {
+      for (const wp of waypoints) {
+        if (token !== this.flightToken || !this.active) return;
+        await this.tweenPoint(wp.x, wp.y, legDuration);
+        if (token !== this.flightToken || !this.active) return;
+      }
+      await this.tweenPoint(this.baseX, this.baseY, legDuration);
+      if (token !== this.flightToken || !this.active) return;
+      this.recentFlight = null;
+      this.setPosition(this.baseX, this.baseY);
+      this.bob?.resume();
+    };
+    return run();
+  }
+
   /** Go back to the resting hover spot. */
   flyHome(duration = 380): void {
     if (this.stationary) return;
@@ -83,6 +129,9 @@ export class Mascot extends Phaser.GameObjects.Container {
   }
 
   override destroy(fromScene?: boolean): void {
+    this.flightToken += 1;
+    this.pendingLegResolve?.();
+    this.pendingLegResolve = null;
     this.recentFlight?.remove();
     this.bob?.remove();
     this.tiltTween?.remove();

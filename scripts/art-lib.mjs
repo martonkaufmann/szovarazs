@@ -553,8 +553,7 @@ export function mapBackgroundSvg() {
   // sand shores bottom corners
   body.push(`<path d="M 0 640 Q 120 606 260 652 Q 380 692 540 720 L 0 720 Z" fill="url(#shore)"/>`);
   body.push(`<path d="M 1280 650 Q 1160 612 1020 660 Q 910 700 800 720 L 1280 720 Z" fill="url(#shore)"/>`);
-  // tiny sailboat
-  body.push(`<g transform="translate(1090 300)"><path d="M -34 16 L 34 16 L 22 42 L -22 42 Z" fill="#E9856E"/><rect x="-3" y="-46" width="6" height="62" rx="3" fill="#8B5A2B"/><path d="M 4 -44 Q 42 -18 8 10 Z" fill="#FFFFFF"/><path d="M -4 -32 Q -32 -12 -8 8 Z" fill="#FFD23F"/></g>`);
+  // Sailboat is an interactive sprite in MapScene (rocks when tapped), not baked in.
   // little starfish & shells on shore
   body.push(star5(112, 676, 20, "#FFB199", "none", 0, 12), star5(1180, 678, 18, "#FFD23F", "none", 0, -8));
   // seagulls

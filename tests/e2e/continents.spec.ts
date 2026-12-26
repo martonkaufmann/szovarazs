@@ -316,4 +316,62 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     await snap(page, "continent-10-unlocked-desert-island");
     expect(errors).toEqual([]);
   });
+
+  test("Map bee flies around when tapped, sailboat rocks when tapped and sun giggles and shakes when tapped", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    await openApp(page);
+    await wakeTitleToMap(page);
+    await page.waitForTimeout(500);
+
+    // 1) Bee flies away from home around the map, then returns home and resumes hovering.
+    await tapHotspot(page, "map-bee");
+    await expect.poll(async () => (await getState(page)).scene.beeFlights).toBe(1);
+    expect((await getState(page)).scene.beeFlying).toBe(true);
+    await expectAudioContains(page, "sfx:squeak");
+    await expect
+      .poll(async () => {
+        const s = (await getState(page)).scene;
+        return s.beePos && s.mascotHome ? Math.hypot(s.beePos.x - s.mascotHome.x, s.beePos.y - s.mascotHome.y) : 0;
+      })
+      .toBeGreaterThan(120);
+    await snap(page, "map-interact-01-bee-flying-around");
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.beeFlying === false, null, { timeout: 12_000 });
+    await expect
+      .poll(async () => {
+        const s = (await getState(page)).scene;
+        return Math.hypot(s.beePos.x - s.mascotHome.x, s.beePos.y - s.mascotHome.y);
+      })
+      .toBeLessThan(12);
+
+    // 2) Boat rocks with a water sound (repeatable).
+    await clearAudioLog(page);
+    await tapHotspot(page, "map-boat");
+    await expect.poll(async () => (await getState(page)).scene.boatRocks).toBe(1);
+    await expectAudioContains(page, "sfx:bloop");
+    await page.waitForTimeout(180);
+    await snap(page, "map-interact-02-boat-rocking");
+    await tapHotspot(page, "map-boat");
+    await expect.poll(async () => (await getState(page)).scene.boatRocks).toBe(2);
+
+    // 3) Sun giggles and shakes (repeatable).
+    await clearAudioLog(page);
+    await tapHotspot(page, "map-sun");
+    await expect.poll(async () => (await getState(page)).scene.sunGiggles).toBe(1);
+    await expectAudioContains(page, "sfx:giggle");
+    await page.waitForTimeout(120);
+    await snap(page, "map-interact-03-sun-giggles");
+    await tapHotspot(page, "map-sun");
+    await expect.poll(async () => (await getState(page)).scene.sunGiggles).toBe(2);
+
+    // Works on the expanded mobile fullscreen map too (taps pass through clouds).
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(450);
+    await tapHotspot(page, "map-sun");
+    await expect.poll(async () => (await getState(page)).scene.sunGiggles).toBe(3);
+    await tapHotspot(page, "map-boat");
+    await expect.poll(async () => (await getState(page)).scene.boatRocks).toBe(3);
+
+    expect(errors).toEqual([]);
+  });
 });

@@ -59,6 +59,7 @@ describe("organic single-screen 10-island map layout", () => {
         expect(Math.hypot(p.x - hud.album.x, p.y - hud.album.y), `${label} ${i} album`).toBeGreaterThanOrEqual(150);
         expect(Math.hypot(p.x - hud.mascot.x, p.y - hud.mascot.y), `${label} ${i} mascot`).toBeGreaterThanOrEqual(158);
         expect(Math.hypot(p.x - hud.sun.x, p.y - hud.sun.y), `${label} ${i} sun`).toBeGreaterThanOrEqual(184);
+        expect(Math.hypot(p.x - hud.boat.x, p.y - hud.boat.y), `${label} ${i} boat`).toBeGreaterThanOrEqual(140);
         for (let j = i + 1; j < positions.length; j += 1) {
           const q = positions[j]!;
           const dist = Math.hypot(p.x - q.x, p.y - q.y);
@@ -87,6 +88,7 @@ describe("organic single-screen 10-island map layout", () => {
     expect(ref.album).toEqual({ x: 82, y: 652 });
     expect(ref.mascot).toEqual({ x: 1200, y: 652 });
     expect(ref.sun).toEqual({ x: 118, y: 112 });
+    expect(ref.boat).toEqual({ x: 1125, y: 302 });
 
     const wide = mapHudLayout(1558, 720);
     expect(wide.adult).toEqual({ x: 1510, y: 46 });

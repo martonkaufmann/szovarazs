@@ -437,6 +437,19 @@ export function mapGlowSvg() {
   return svg(256, 256, `<defs>${defs}</defs><rect width="256" height="256" fill="url(#glow)"/>`);
 }
 
+export function mapBoatSvg() {
+  const parts = [];
+  parts.push(ell(90, 146, 68, 12, "#BFF5FA", "none", 0).replace('fill="', 'opacity="0.65" fill="'));
+  parts.push(pth("M 26 112 L 154 112 L 135 144 Q 90 154 45 144 Z", "#E87B62", T, 5));
+  parts.push(pth("M 30 118 L 150 118", "none", "#FFF3DC", 5));
+  parts.push(circ(66, 132, 5.5, "#FFE27A", T, 2.8) + circ(90, 134, 5.5, "#FFE27A", T, 2.8) + circ(114, 132, 5.5, "#FFE27A", T, 2.8));
+  parts.push(rrect(86, 28, 8, 88, 4, "#8B5A2B", T, 3.5));
+  parts.push(pth("M 98 34 Q 150 66 108 108 Z", "#FFFFFF", T, 4.5));
+  parts.push(pth("M 80 44 Q 40 74 74 108 Z", "#FFD23F", T, 4));
+  parts.push(pth("M 90 30 L 116 20 L 114 36 Z", "#FF6B6B", T, 3));
+  return svg(180, 180, parts.join(""));
+}
+
 export function buildMapArtSpecs(islands) {
   const specs = [];
   islands.forEach((island, index) => {
@@ -450,5 +463,6 @@ export function buildMapArtSpecs(islands) {
   specs.push({ name: "glow", w: 256, h: 256, svg: mapGlowSvg() });
   specs.push({ name: "sun-rays", w: 320, h: 320, svg: mapSunRaysSvg() });
   specs.push({ name: "sun-core", w: 320, h: 320, svg: mapSunCoreSvg() });
+  specs.push({ name: "boat", w: 180, h: 180, svg: mapBoatSvg() });
   return specs;
 }

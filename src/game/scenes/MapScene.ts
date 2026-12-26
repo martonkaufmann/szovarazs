@@ -47,6 +47,15 @@ const WAVE_EXTRA_WIDTH = 640;
 export class MapScene extends Phaser.Scene {
   private mascot!: Mascot;
   private sunGroup!: Phaser.GameObjects.Container;
+  private boatGroup!: Phaser.GameObjects.Container;
+  private boatSprite!: Phaser.GameObjects.Image;
+  private boatTapTween: Phaser.Tweens.Tween | null = null;
+  private sunShakeTween: Phaser.Tweens.Tween | null = null;
+  private beeFlights = 0;
+  private boatRocks = 0;
+  private sunGiggles = 0;
+  private beeFlying = false;
+  private lastBeeTrail = 0;
   private bgMap!: Phaser.GameObjects.Image;
   private routeG!: Phaser.GameObjects.Graphics;
   private islandLayer!: Phaser.GameObjects.Container;
@@ -79,6 +88,13 @@ export class MapScene extends Phaser.Scene {
     this.waves = [];
     this.clouds = [];
     this.elapsedSeconds = 0;
+    this.beeFlights = 0;
+    this.boatRocks = 0;
+    this.sunGiggles = 0;
+    this.beeFlying = false;
+    this.lastBeeTrail = 0;
+    this.boatTapTween = null;
+    this.sunShakeTween = null;
   }
 
   create(): void {
@@ -88,7 +104,13 @@ export class MapScene extends Phaser.Scene {
     this.celebrating = newlyUnlocked !== null;
 
     gameState.sceneContext = { key: "Map", data: {} };
-    gameState.setSnapshot("Map", { celebratingIsland: celebrationTarget });
+    gameState.setSnapshot("Map", {
+      celebratingIsland: celebrationTarget,
+      beeFlights: 0,
+      boatRocks: 0,
+      sunGiggles: 0,
+      beeFlying: false,
+    });
     gameState.audio.setMusic(null);
 
     // Map-only full-viewport scaling (other scenes stay on centered 16:9 FIT).
@@ -106,6 +128,7 @@ export class MapScene extends Phaser.Scene {
     this.routeG = this.add.graphics().setDepth(-8);
     this.islandLayer = this.add.container(0, 0).setDepth(10);
     this.buildIslandViews();
+    this.buildBoat();
 
     // Album button (above clouds)
     this.albumBtn = addIconButton(this, {
@@ -123,6 +146,8 @@ export class MapScene extends Phaser.Scene {
 
     this.mascot = new Mascot(this, this.logicalW - 80, this.logicalH - 68, 0.5);
     this.mascot.setDepth(30);
+    this.mascot.setInteractive(new Phaser.Geom.Circle(0, 0, 78), Phaser.Geom.Circle.Contains);
+    this.mascot.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.triggerBeeFlight());
 
     this.adultBtn = addIconButton(this, {
       x: this.logicalW - 48,
@@ -143,6 +168,12 @@ export class MapScene extends Phaser.Scene {
       hotspot: "fullscreen-toggle",
     });
     this.fullscreenBtn?.setDepth(40);
+
+    // Test/tap reference hotspots for the three ambient interactive props.
+    const hud0 = mapHudLayout(this.logicalW, this.logicalH);
+    hotspot(this, { id: "map-bee", x: hud0.mascot.x, y: hud0.mascot.y, r: 78, meta: { prop: "bee" } });
+    hotspot(this, { id: "map-boat", x: hud0.boat.x, y: hud0.boat.y, r: 66, meta: { prop: "boat" } });
+    hotspot(this, { id: "map-sun", x: hud0.sun.x, y: hud0.sun.y, r: 88, meta: { prop: "sun" } });
 
     this.buildClouds();
     this.layoutMap();
@@ -180,6 +211,20 @@ export class MapScene extends Phaser.Scene {
     for (const c of this.clouds) {
       c.u = (c.u + (c.speed * dt) / span) % 1;
       this.placeCloudPosition(c, span);
+    }
+
+    // Tiny sparkle trail behind the bee while it flies around.
+    if (this.beeFlying && this.elapsedSeconds - this.lastBeeTrail >= 0.15) {
+      this.lastBeeTrail = this.elapsedSeconds;
+      gameState.patchSnapshot({ beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) } });
+      burstStars(this, this.mascot.x, this.mascot.y, {
+        count: 2,
+        radius: 26,
+        life: 380,
+        scale: 0.32,
+        textures: ["fx:sparkle", "fx:dot"],
+        depth: 29,
+      });
     }
   }
 
@@ -222,7 +267,132 @@ export class MapScene extends Phaser.Scene {
       ease: "Sine.InOut",
     });
 
+    group.setInteractive(new Phaser.Geom.Circle(0, 0, 96), Phaser.Geom.Circle.Contains);
+    group.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.triggerSunGiggle());
     this.sunGroup = group;
+  }
+
+  private buildBoat(): void {
+    this.boatGroup = this.add.container(0, 0).setDepth(16);
+    const idle = this.add.container(0, 0);
+    this.boatGroup.add(idle);
+    this.boatSprite = this.add.image(0, 0, "mapArt:boat").setDisplaySize(134, 134);
+    idle.add(this.boatSprite);
+    this.tweens.add({
+      targets: idle,
+      angle: { from: -3.5, to: 3.5 },
+      duration: 1500,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    this.tweens.add({
+      targets: idle,
+      y: { from: -2, to: 2 },
+      duration: 1300,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    this.boatGroup.setInteractive(new Phaser.Geom.Circle(0, 0, 66), Phaser.Geom.Circle.Contains);
+    this.boatGroup.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.triggerBoatRock());
+  }
+
+  private triggerBeeFlight(): void {
+    gameState.audio.playSfx("squeak", 0.55);
+    this.beeFlights += 1;
+    this.beeFlying = true;
+    gameState.patchSnapshot({ beeFlights: this.beeFlights, beeFlying: true });
+    const W = this.logicalW;
+    const H = this.logicalH;
+    const waypoints = [
+      { x: W * 0.3, y: H * 0.24 },
+      { x: W * 0.54, y: H * 0.15 },
+      { x: W * 0.8, y: H * 0.26 },
+      { x: W * 0.46, y: H * 0.54 },
+    ];
+    void this.mascot
+      .flyAround(waypoints, 420)
+      .then(() => {
+        if (!this.scene.isActive()) return;
+        this.beeFlying = false;
+        gameState.patchSnapshot({
+          beeFlying: false,
+          beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+        });
+      })
+      .catch(() => {
+        this.beeFlying = false;
+      });
+  }
+
+  private triggerBoatRock(): void {
+    this.boatRocks += 1;
+    gameState.patchSnapshot({ boatRocks: this.boatRocks });
+    gameState.audio.playSfx("bloop", 0.75);
+    this.boatTapTween?.remove();
+    this.boatSprite.setAngle(-14).setY(0);
+    this.boatTapTween = this.tweens.add({
+      targets: this.boatSprite,
+      angle: { from: -14, to: 15 },
+      y: { from: -4, to: 4 },
+      duration: 210,
+      yoyo: true,
+      repeat: 4,
+      ease: "Sine.InOut",
+      onComplete: () => {
+        this.boatTapTween = null;
+        this.tweens.add({
+          targets: this.boatSprite,
+          angle: 0,
+          y: 0,
+          duration: 140,
+          ease: "Sine.Out",
+          onComplete: () => this.boatSprite.setPosition(0, 0).setAngle(0),
+        });
+      },
+    });
+
+    const bx = this.boatGroup.x;
+    const by = this.boatGroup.y + 44;
+    const ring = this.add.circle(bx, by, 30, 0xffffff, 0).setStrokeStyle(3, 0xffffff, 0.85).setDepth(15);
+    ring.disableInteractive();
+    this.tweens.add({
+      targets: ring,
+      scaleX: 2.3,
+      scaleY: 1.6,
+      alpha: 0,
+      duration: 850,
+      ease: "Sine.Out",
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  private triggerSunGiggle(): void {
+    this.sunGiggles += 1;
+    gameState.patchSnapshot({ sunGiggles: this.sunGiggles });
+    gameState.audio.playSfx("giggle", 0.85);
+    const hud = mapHudLayout(this.logicalW, this.logicalH).sun;
+    this.sunShakeTween?.remove();
+    this.sunGroup.setPosition(hud.x, hud.y).setAngle(-12);
+    this.sunShakeTween = this.tweens.add({
+      targets: this.sunGroup,
+      angle: { from: -12, to: 13 },
+      duration: 65,
+      yoyo: true,
+      repeat: 6,
+      ease: "Sine.InOut",
+      onComplete: () => {
+        this.sunShakeTween = null;
+        this.tweens.add({
+          targets: this.sunGroup,
+          angle: 0,
+          duration: 90,
+          ease: "Sine.Out",
+          onComplete: () => this.sunGroup.setAngle(0).setPosition(hud.x, hud.y),
+        });
+      },
+    });
   }
 
   private buildWaves(): void {
@@ -432,13 +602,21 @@ export class MapScene extends Phaser.Scene {
 
     const hud = mapHudLayout(W, H);
     this.sunGroup.setPosition(hud.sun.x, hud.sun.y);
+    gameState.patchSnapshot({
+      mascotHome: { x: hud.mascot.x, y: hud.mascot.y },
+      beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+    });
     this.albumBtn.setPosition(hud.album.x, hud.album.y);
     this.adultBtn.setPosition(hud.adult.x, hud.adult.y);
     this.fullscreenBtn?.setPosition(hud.fullscreen.x, hud.fullscreen.y);
     gameState.updateHotspot("album", { x: hud.album.x, y: hud.album.y });
     gameState.updateHotspot("adult-gate", { x: hud.adult.x, y: hud.adult.y });
     if (this.fullscreenBtn) gameState.updateHotspot("fullscreen-toggle", { x: hud.fullscreen.x, y: hud.fullscreen.y });
+    this.boatGroup.setPosition(hud.boat.x, hud.boat.y);
     this.mascot.setHome(hud.mascot.x, hud.mascot.y);
+    gameState.updateHotspot("map-bee", { x: hud.mascot.x, y: hud.mascot.y });
+    gameState.updateHotspot("map-boat", { x: hud.boat.x, y: hud.boat.y });
+    gameState.updateHotspot("map-sun", { x: hud.sun.x, y: hud.sun.y });
 
     const positions = mapScatterPositions(W, H);
     for (const view of this.islandViews) {

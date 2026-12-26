@@ -48,8 +48,8 @@ if (art) {
   for (const icon of art.islandIcons) mustExist(`assets/sprites/islands/${icon}.png`, 400);
   for (const fx of art.fx) mustExist(`assets/sprites/fx/${fx}.png`, 200);
   const mapSprites = art.mapSprites ?? [];
-  if (mapSprites.length !== ISLANDS.length * 7 + 5) {
-    errors.push(`art manifest has ${mapSprites.length} mapSprites, expected ${ISLANDS.length * 7 + 5}`);
+  if (mapSprites.length !== ISLANDS.length * 7 + 6) {
+    errors.push(`art manifest has ${mapSprites.length} mapSprites, expected ${ISLANDS.length * 7 + 6}`);
   }
   for (const s of mapSprites) mustExist(`assets/sprites/map/${s.name}.png`, s.name === "glow" ? 500 : 1500);
   for (const f of ["icon-192.png", "icon-512.png", "icon-512-maskable.png", "apple-touch-icon.png", "favicon-32.png"]) mustExist(`icons/${f}`, 500);
