@@ -182,7 +182,6 @@ export class IslandGameScene extends Phaser.Scene {
 
   private traceLayer: Phaser.GameObjects.Container | null = null;
   private traceKeyGroups: string[][] = [];
-  private traceLoadingIndicator: Phaser.GameObjects.Container | null = null;
   private cancelTraceLoad: (() => void) | null = null;
   private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
   private highlightLayer: Phaser.GameObjects.Container | null = null;
@@ -355,8 +354,6 @@ export class IslandGameScene extends Phaser.Scene {
   private clearTraceTextures(keepWindow = false): void {
     if (this.traceLayer?.active) this.traceLayer.destroy(true);
     this.traceLayer = null;
-    if (this.traceLoadingIndicator?.active) this.traceLoadingIndicator.destroy(true);
-    this.traceLoadingIndicator = null;
     if (keepWindow) return;
     for (const group of this.traceKeyGroups) {
       for (const key of group) if (this.textures.exists(key)) this.textures.remove(key);
@@ -1407,21 +1404,13 @@ export class IslandGameScene extends Phaser.Scene {
         url: `./assets/trace/${slug}_s${i}.png`,
       })),
     ];
-    // Visible in-card placeholder while trace textures load on a cold cache (never a blank card).
-    const loadingC = this.add.container(STAGE.x, STAGE.y);
-    const loadBee = this.add.image(0, 0, "mascot:bee").setDisplaySize(96, 96).setAlpha(0.85);
-    loadingC.add(loadBee);
-    this.layer.add(loadingC);
-    this.traceLoadingIndicator = loadingC;
-    this.tweens.add({ targets: loadBee, scale: loadBee.scaleX * 1.12, duration: 320, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-
+    // Card frame and word strip are already drawn; trace PNGs arrive via prefetch.
+    // No overlay placeholder mascot — keep the stage clean until glyphs mount.
     this.cancelTraceLoad = ensureImages(this, entries, () => {
       this.cancelTraceLoad = null;
       if (token !== this.runToken || !this.scene.isActive() || this.letterIndex !== idx) {
-        if (loadingC.active) loadingC.destroy(true);
         return;
       }
-      this.traceLoadingIndicator = null;
 
       // Keep a small rolling window of recent letter texture groups (bounded memory, instant repeats).
       this.traceKeyGroups.push(entries.map((e) => e.key));

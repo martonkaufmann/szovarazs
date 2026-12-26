@@ -19,7 +19,6 @@ import {
   traceCurrentLetter,
   traceWord,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -28,24 +27,19 @@ function trackErrors(page: Page): string[] {
   return errors;
 }
 
-test.describe("Title, map & unified island game (tracing)", () => {
-  test("Title wakes Szikra, navigates map → island; only one island-game button and no pod/side activities", async ({ page }) => {
+test.describe("Islands map & unified island game (tracing)", () => {
+  test("Boots straight to islands map with no wake screen; first tap unlocks audio; locked island refusal", async ({ page }) => {
     const errors = trackErrors(page);
     await openApp(page);
     expect(await page.locator("#boot-loader").count()).toBe(0);
     let st = await getState(page);
-    expect(st.activeScene).toBe("Title");
-    expect(st.scene.mascotTexture).toBe("mascot:bee");
-    expect(st.audio.unlocked).toBe(false);
-    await snap(page, "01-title");
-
-    await tapHotspot(page, "title-tap");
-    await waitScene(page, "Map");
-    await page.waitForTimeout(450);
-    st = await getState(page);
-    expect(st.audio.unlocked).toBe(true);
-    expect(st.audio.log).toContain("voice:ui:wake");
+    expect(st.activeScene).toBe("Map");
     expect(st.scene.scene).toBe("Map");
+    expect(st.audio.unlocked).toBe(false); // no gesture yet — audio still locked until first tap
+    expect(st.hotspots.some((h: any) => h.id === "title-tap")).toBe(false);
+    expect(st.hotspots.some((h: any) => h.id === "fullscreen-toggle")).toBe(true);
+    expect(st.hotspots.some((h: any) => h.id === "adult-gate")).toBe(true);
+    await snap(page, "01-map-initial");
 
     const islandHotspots = (st.hotspots as any[]).filter((h) => h.id.startsWith("island:"));
     expect(islandHotspots).toHaveLength(10);
@@ -53,13 +47,14 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(islandHotspots.find((h) => h.id === "island:allatok").meta.unlocked).toBe(false);
     expect(islandHotspots.find((h) => h.id === "island:afrika").meta.unlocked).toBe(false);
 
-    // Locked island: gentle refusal, stay on map, spoken Hungarian hint.
+    // Very first tap on a locked island: global pointerdown unlocks audio and the
+    // locked-island Hungarian hint still plays without a wake screen.
     await clearAudioLog(page);
     await tapHotspot(page, "island:allatok");
-    await page.waitForTimeout(300);
-    expect((await getState(page)).activeScene).toBe("Map");
     await expectAudioContains(page, "voice:ui:locked_island");
-    await snap(page, "02-map");
+    await expect.poll(async () => (await getState(page)).audio.unlocked).toBe(true);
+    expect((await getState(page)).activeScene).toBe("Map");
+    await snap(page, "02-map-locked-refusal");
 
     // Starting a barren (0-point) island from the map jumps straight into the game,
     // skipping the empty hub and its bottom start button.
@@ -89,8 +84,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -312,9 +306,8 @@ test.describe("Title, map & unified island game (tracing)", () => {
   test("Idle hint is silent, does not progress, and Szikra stays still (no pod needed)", async ({ page }) => {
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
-    await openApp(page, "?test=1&wakeMs=250&varazsHintMs=500&nextDelayMs=350");
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+    await openApp(page, "?test=1&varazsHintMs=500&nextDelayMs=350");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
     await clearAudioLog(page);
     const before = await getState(page);

@@ -40,8 +40,6 @@ function islandGameRefs(islandId: IslandId): ImageAssetRef[] {
 
 function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAssetRef[] {
   switch (key) {
-    case "Title":
-      return [imageRef("bg:title", "bg/title.png")];
     case "Map":
       return mapOverviewRefs();
     case "Island": {
@@ -64,11 +62,6 @@ function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAss
     default:
       return [];
   }
-}
-
-/** Background-prefetch map/island overview assets while the opening Title screen is on screen. */
-export function prefetchMapAndIslandIcons(tm: Phaser.Textures.TextureManager): void {
-  preloadInBackground(tm, mapOverviewRefs(), { concurrency: 3 });
 }
 
 /** Background-prefetch playable islands' backgrounds, patches and word images (suggested island first). */
@@ -97,33 +90,9 @@ function warmThenRun(fromScene: Phaser.Scene, key: string, run: () => void, data
 
   const token = (navTokens.get(fromScene) ?? 0) + 1;
   navTokens.set(fromScene, token);
-  const isCurrent = (): boolean => navTokens.get(fromScene) === token && fromScene.scene.isActive();
-
-  let indicator: Phaser.GameObjects.Container | null = null;
-  let pulse: Phaser.Tweens.Tween | null = null;
-  const showTimer = fromScene.time.delayedCall(250, () => {
-    if (!isCurrent()) return;
-    const c = fromScene.add.container(640, 650).setDepth(120);
-    const bg = fromScene.add.graphics();
-    bg.fillStyle(0x4a3728, 0.16);
-    bg.fillCircle(3, 4, 44);
-    bg.fillStyle(0xfffbf3, 0.96);
-    bg.fillCircle(0, 0, 42);
-    bg.lineStyle(4, 0xffd23f, 1);
-    bg.strokeCircle(0, 0, 42);
-    const bee = fromScene.add.image(0, 0, "mascot:bee").setDisplaySize(58, 58);
-    c.add([bg, bee]);
-    indicator = c;
-    pulse = fromScene.tweens.add({ targets: c, scale: 1.1, duration: 420, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-  });
-
   void loadImages(tm, refs).then(() => {
-    showTimer.remove(false);
-    if (indicator?.active) indicator.destroy(true);
-    indicator = null;
-    pulse?.remove();
-    pulse = null;
-    if (isCurrent()) run();
+    const isCurrent = navTokens.get(fromScene) === token && fromScene.scene.isActive();
+    if (isCurrent) run();
   });
 }
 

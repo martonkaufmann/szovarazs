@@ -3,7 +3,6 @@ import Phaser from "phaser";
 import { gameState, type ArtManifest } from "./game/GameContext.ts";
 import type { AudioManifest } from "./audio/AudioEngine.ts";
 import { BootScene } from "./game/scenes/BootScene.ts";
-import { TitleScene } from "./game/scenes/TitleScene.ts";
 import { MapScene } from "./game/scenes/MapScene.ts";
 import { IslandScene } from "./game/scenes/IslandScene.ts";
 import { IslandGameScene } from "./game/scenes/IslandGameScene.ts";
@@ -13,6 +12,7 @@ import { initInstallPrompt } from "./pwa/installPrompt.ts";
 import { installNavigationLock } from "./pwa/navigationLock.ts";
 import { initServiceWorker } from "./pwa/registerSW.ts";
 import { restartSceneWarm } from "./game/sceneNav.ts";
+import { UI_CLIPS } from "./data/clipScript.ts";
 
 function assetUrl(path: string): string {
   return new URL(`./${path}`, document.baseURI).href;
@@ -87,11 +87,11 @@ async function boot(): Promise<void> {
       input: {
         activePointers: 2,
       },
-      scene: [BootScene, TitleScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene],
+      scene: [BootScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene],
     });
 
     // After an adult structural change (reset / unlock-all toggle) rebuild the
-    // currently visible scene without disturbing Title.
+    // currently visible scene.
     gameState.refreshAfterAdult = () => {
       const active = game.scene.getScenes(true)[0];
       if (!active) return;
@@ -113,12 +113,22 @@ async function boot(): Promise<void> {
 
     // Safety net: every pointer/touch gesture retries Web Audio unlock until it
     // succeeds, so audio recovers even if the first tap was unusual.
+    let storagePersistRequested = false;
     document.addEventListener(
       "pointerdown",
       () => {
+        if (!storagePersistRequested) {
+          storagePersistRequested = true;
+          try {
+            if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
+          } catch {
+            /* best-effort */
+          }
+        }
         if (gameState.audio.unlocked) return;
         void gameState.audio.unlock().then(() => {
           gameState.audio.applySettings(gameState.progress.settings);
+          gameState.audio.preload(UI_CLIPS.map((c) => c.key));
           gameState.audio.resumeMusicIfNeeded();
         });
       },

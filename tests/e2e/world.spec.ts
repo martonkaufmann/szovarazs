@@ -12,7 +12,6 @@ import {
   tapHotspot,
   traceWord,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -47,8 +46,7 @@ test.describe("World progression, album & adult corner", () => {
       { otthon: { points: 4, modeBag: [...MODE_BAGS.traceLast] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     let st = await getState(page);
     expect(st.scene).toMatchObject({ metCount: 4, points: 4, targetPoints: 5, islandComplete: false, ctaPulseActive: true });
     expect(st.hotspots.find((h: any) => h.id === "activity:island-game")?.meta).toMatchObject({ available: true, points: 4 });
@@ -144,8 +142,7 @@ test.describe("World progression, album & adult corner", () => {
       { otthon: { points: 2, modeBag: [...MODE_BAGS.orderFirst] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-
+  
     await tapHotspot(page, "adult-gate");
     const gate = page.locator("dialog.gate-dialog[open]");
     await expect(gate).toBeVisible();

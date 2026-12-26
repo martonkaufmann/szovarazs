@@ -13,8 +13,7 @@ import {
   snap,
   tapHotspot,
   waitScene,
-  waitTitleReady,
-  wakeTitleToMap,
+  waitMapReady,
 } from "./helpers.ts";
 
 async function expectBackdropPlate(page: Page, plate: string): Promise<void> {
@@ -91,11 +90,10 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await context.setOffline(true);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitTitleReady(page);
-    expect((await getState(page)).activeScene).toBe("Title");
+    await waitMapReady(page);
+    expect((await getState(page)).activeScene).toBe("Map");
 
-    // Full gameplay offline: wake → map → island → unified game tracing challenge → reveal → saved progress.
-    await wakeTitleToMap(page);
+    // Full gameplay offline: map → island → unified game tracing challenge → reveal → saved progress.
     await enterIsland(page, "otthon");
     await enterIslandGame(page);
     await clearAudioLog(page);
@@ -145,28 +143,23 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     expect((await overlay.innerText()).trim()).toBe("");
     await snap(page, "27-portrait-rotate");
 
-    // Rotate to tablet landscape (4:3): overlay hides, canvas fits 16:9 inside the viewport.
+    // Rotate to tablet landscape (4:3): app boots straight into the islands map,
+    // whose EXPAND canvas fills the whole 1024×768 viewport edge-to-edge.
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     await expect(overlay).toBeHidden();
     const canvas = page.locator("#game-root canvas");
-    const tabletBox = (await canvas.boundingBox())!;
-    expect(tabletBox.width).toBeLessThanOrEqual(1024 + 1);
-    expect(tabletBox.height).toBeLessThanOrEqual(768 + 1);
-    expect(tabletBox.width / tabletBox.height).toBeCloseTo(16 / 9, 2);
-    expect(Math.abs(tabletBox.x + tabletBox.width / 2 - 512)).toBeLessThan(3);
-    expect(Math.abs(tabletBox.y + tabletBox.height / 2 - 384)).toBeLessThan(3);
-    await expectBackdropPlate(page, "title");
-    await snap(page, "28-tablet-title");
-    // Hotspot mapping works at non-1280×720 canvas sizes. The islands map
-    // expands edge-to-edge instead of letterboxing.
-    await tapHotspot(page, "title-tap");
-    await waitScene(page, "Map");
-    await page.waitForTimeout(450);
-    await expectBackdropPlate(page, "map");
     const tabletMapBox = (await canvas.boundingBox())!;
     expect(Math.abs(tabletMapBox.width - 1024)).toBeLessThan(2);
     expect(Math.abs(tabletMapBox.height - 768)).toBeLessThan(2);
+    await expectBackdropPlate(page, "map");
+    // Hotspot mapping works on the expanded non-16:9 map canvas at tablet size.
+    await tapHotspot(page, "album");
+    await waitScene(page, "StickerAlbum");
+    await tapHotspot(page, "album-back");
+    await waitScene(page, "Map");
+    await page.waitForTimeout(350);
+    await expectBackdropPlate(page, "map");
     await snap(page, "29-tablet-map");
 
     // Phone landscape (tall 19.5:9): the map fills the whole 844×390 viewport

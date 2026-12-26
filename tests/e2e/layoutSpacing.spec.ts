@@ -10,7 +10,6 @@ import {
   seedProgress,
   snap,
   traceWord,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -37,8 +36,7 @@ test.describe("Finished word letter spacing", () => {
       { termeszet: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "termeszet");
+      await enterIsland(page, "termeszet");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -77,8 +75,7 @@ test.describe("Finished word letter spacing", () => {
       { termeszet: { points: 0, modeBag: [...MODE_BAGS.orderFirst] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "termeszet");
+      await enterIsland(page, "termeszet");
     await enterIslandGame(page);
 
     let st = await getState(page);

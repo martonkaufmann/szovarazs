@@ -74,7 +74,7 @@ export class AudioEngine {
   /**
    * Must be called from a user gesture. Creates/resumes the AudioContext.
    * NEVER throws or hangs: if audio is blocked on a device the game simply
-   * continues silently and the title screen can always advance.
+   * continues silently and gameplay/navigation always advance.
    */
   async unlock(): Promise<void> {
     try {

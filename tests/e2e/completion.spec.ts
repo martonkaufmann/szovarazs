@@ -12,7 +12,6 @@ import {
   snap,
   tapHotspot,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -42,8 +41,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
       { otthon: { points: 4, modeBag: ["trace", "order", "trace", "order", "match"] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     let st = await getState(page);
     expect(st.scene).toMatchObject({ points: 4, targetPoints: 5, metCount: 4, islandComplete: false });
     expect(st.hotspots.find((h: any) => h.id === "island:allatok")).toBeUndefined();

@@ -159,7 +159,7 @@ function drawFullscreenIcon(g: Phaser.GameObjects.Graphics, fullscreen: boolean)
 }
 
 /**
- * Toggle fullscreen button (shown on Title and Map screens). Must run its
+ * Toggle fullscreen button (shown on the islands map). Must run its
  * request synchronously in pointerup — touch browsers reject pointerdown/timer
  * requests for lacking transient user activation. Hidden when the Fullscreen
  * API is unavailable or the installed PWA is already in OS fullscreen mode.

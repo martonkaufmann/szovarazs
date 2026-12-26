@@ -193,6 +193,18 @@ export class MapScene extends Phaser.Scene {
     // Playable islands' hub/game textures load in the background while the map is open.
     prefetchPlayableIslands(this.textures, gameState.progress);
 
+    // Boot straight into the islands map (no wake screen). Remove the opaque HTML
+    // splash only after Map has painted its first complete frame, atomically with
+    // readiness flags so tests/users never see a blank gap.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("boot-loader")?.remove();
+        const w = window as unknown as { __szovarazsReady?: boolean };
+        w.__szovarazsReady = true;
+        document.body.dataset.ready = "true";
+      });
+    });
+
     if (celebrationTarget) {
       this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null);
     }

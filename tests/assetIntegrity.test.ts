@@ -32,7 +32,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     for (const word of WORDS) {
       problems.push(...fileProblems(join(pub, `assets/sprites/patches/${word.id}.png`), `patches/${word.id}.png`, 400));
     }
-    const bgs = ["map", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
+    const bgs = ["map", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
     for (const name of bgs) {
       problems.push(...fileProblems(join(pub, `assets/bg/${name}.png`), `bg/${name}.png`, 4000));
     }

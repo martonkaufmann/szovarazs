@@ -13,7 +13,6 @@ function num(name: string, fallback: number): number {
 }
 
 export const TIMING = {
-  wakeMs: num("wakeMs", 1900),
   varazsHintMs: num("varazsHintMs", 6000),
   nextDelayMs: num("nextDelayMs", 1100),
   adultHoldMs: num("holdMs", 3000),

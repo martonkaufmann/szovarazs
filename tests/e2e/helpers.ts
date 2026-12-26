@@ -311,14 +311,14 @@ export async function waitScene(page: Page, name: string, timeout = 15_000): Pro
   await page.waitForFunction((n) => (window as any).__szovarazs?.getState().activeScene === n, name, { timeout });
 }
 
-export async function waitTitleReady(page: Page, timeout = 30_000): Promise<void> {
+export async function waitMapReady(page: Page, timeout = 30_000): Promise<void> {
   await page.waitForFunction(() => (window as any).__szovarazsReady === true, null, { timeout });
-  await page.waitForFunction(() => (window as any).__szovarazs?.getState().activeScene === "Title", null, { timeout });
+  await page.waitForFunction(() => (window as any).__szovarazs?.getState().activeScene === "Map", null, { timeout });
 }
 
 export async function openApp(page: Page, query = FAST_QUERY): Promise<void> {
   await page.goto(`/${query}`, { waitUntil: "domcontentloaded" });
-  await waitTitleReady(page);
+  await waitMapReady(page);
 }
 
 export interface SeedWord {
@@ -358,12 +358,6 @@ export const MODE_BAGS = {
   matchFirst: ["match", "match", "order", "trace", "trace"],
   traceOrderTrace: ["trace", "order", "trace", "match", "order"],
 } as const;
-
-export async function wakeTitleToMap(page: Page): Promise<void> {
-  await tapHotspot(page, "title-tap");
-  await waitScene(page, "Map");
-  await page.waitForTimeout(350);
-}
 
 export async function enterIsland(page: Page, islandId = "otthon"): Promise<void> {
   await tapHotspot(page, `island:${islandId}`);

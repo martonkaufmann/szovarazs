@@ -17,7 +17,6 @@ import {
   tapHotspot,
   tapOrderIcon,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -32,8 +31,7 @@ test.describe("Letter ordering mini-game", () => {
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.orderFirst] } });
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -250,8 +248,7 @@ test.describe("Letter ordering mini-game", () => {
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.orderFirst] } });
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
     await snap(page, "order-09-no-delay-start");
 

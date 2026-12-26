@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { FAST_QUERY, openApp, waitScene } from "./helpers.ts";
+import { FAST_QUERY, getState, openApp, waitScene } from "./helpers.ts";
 
 test.describe("Inline initial shell and system fonts (instant text, zero shifting)", () => {
   test("index.html ships inlined CSS and data-URI icons with zero web font preloads or visibility gating", async ({ page }) => {
@@ -92,7 +92,7 @@ test.describe("Inline initial shell and system fonts (instant text, zero shiftin
     expect(mid.noteBox).toEqual(early.noteBox);
 
     releaseJs!();
-    await waitScene(page, "Title", 15_000);
+    await waitScene(page, "Map", 15_000);
     await page.waitForTimeout(400);
 
     const cls = await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0);
@@ -113,6 +113,7 @@ test.describe("Inline initial shell and system fonts (instant text, zero shiftin
     expect(info.bodyFont).toContain("system-ui");
     expect(info.bodyFont).not.toContain("Baloo");
     expect(info.loaderGone).toBe(true);
+    expect((await getState(page)).activeScene).toBe("Map");
     expect(info.ready).toBe(true);
   });
 });

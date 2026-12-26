@@ -13,7 +13,6 @@ import {
   tapHotspot,
   traceCurrentLetter,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -80,8 +79,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
       { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -179,8 +177,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
       { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "otthon");
+      await enterIsland(page, "otthon");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -248,8 +245,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
       },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "allatok");
+      await enterIsland(page, "allatok");
     await enterIslandGame(page);
 
     let st = await getState(page);
@@ -313,8 +309,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
       },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "finomsagok");
+      await enterIsland(page, "finomsagok");
     await enterIslandGame(page);
 
     let st = await getState(page);

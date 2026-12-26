@@ -7,8 +7,7 @@ import {
   seedProgress,
   tapHotspot,
   waitScene,
-  waitTitleReady,
-  wakeTitleToMap,
+  waitMapReady,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -51,8 +50,7 @@ test.describe("Browser back/forward lock", () => {
       appPosition: "fixed",
     });
 
-    // Normal in-app navigation: Title → Map → Island.
-    await wakeTitleToMap(page);
+    // Normal in-app navigation: Map → Island.
     await enterIsland(page, "otthon");
     expect((await getState(page)).activeScene).toBe("Island");
 
@@ -92,13 +90,10 @@ test.describe("Browser back/forward lock", () => {
     // A full reload (manual refresh / PWA update) keeps history.length stable
     // and re-installs the guard without adding entries.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitTitleReady(page);
+    await waitMapReady(page);
     const afterReload = await page.evaluate(() => ({ len: history.length, state: history.state }));
     expect(afterReload.len).toBe(startedOnTop.len);
     expect(afterReload.state).toEqual({ szGuard: 1, pos: "top" });
-    expect((await getState(page)).activeScene).toBe("Title");
-
-    await wakeTitleToMap(page);
     expect((await getState(page)).activeScene).toBe("Map");
     await browserBack(page);
     expect(page.url()).toBe(appUrl);
@@ -126,13 +121,13 @@ test.describe("Browser back/forward lock", () => {
     await tapHotspot(page, "adult-gate");
     await expect(page.locator("dialog.gate-dialog[open]")).toBeVisible();
 
-    // Browser Back (button + history API) leaves the dialog and Title untouched.
+    // Browser Back (button + history API) leaves the dialog and Map untouched.
     await browserBack(page);
     await page.evaluate(() => history.back());
     await page.waitForTimeout(150);
     expect(page.url()).toBe(appUrl);
     await expect(page.locator("dialog.gate-dialog[open]")).toBeVisible();
-    expect((await getState(page)).activeScene).toBe("Title");
+    expect((await getState(page)).activeScene).toBe("Map");
 
     // The native cancel event is vetoed (blocks Android back / CloseWatcher dismissal).
     const cancelPrevented = await page.evaluate(() => {
@@ -148,7 +143,7 @@ test.describe("Browser back/forward lock", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog.gate-dialog[open]")).toHaveCount(0);
     await page.waitForTimeout(150);
-    expect((await getState(page)).activeScene).toBe("Title");
+    expect((await getState(page)).activeScene).toBe("Map");
 
     // Hold to open the settings panel, then open the nested reset confirmation.
     await tapHotspot(page, "adult-gate");
@@ -177,7 +172,7 @@ test.describe("Browser back/forward lock", () => {
     await page.keyboard.press("Escape");
     await expect(page.locator("dialog.adult-dialog[open]")).toHaveCount(0);
     await page.waitForTimeout(150);
-    expect((await getState(page)).activeScene).toBe("Title");
+    expect((await getState(page)).activeScene).toBe("Map");
 
     // Cancel event on the reset confirmation is also vetoed.
     await tapHotspot(page, "adult-gate");

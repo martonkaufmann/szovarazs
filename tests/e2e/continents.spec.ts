@@ -13,7 +13,6 @@ import {
   tapHotspot,
   traceCurrentLetter,
   waitScene,
-  wakeTitleToMap,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -39,8 +38,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await openApp(page);
-    await wakeTitleToMap(page);
-
+  
     let st = await getState(page);
     expect(st.scene).toMatchObject({ celebratingIsland: null });
     expect(st.scene.mapPage).toBeUndefined();
@@ -157,8 +155,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "ruhak");
+      await enterIsland(page, "ruhak");
     let st = await getState(page);
     expect(st.scene).toMatchObject({ islandId: "ruhak", points: 4, metCount: 4, islandComplete: false });
 
@@ -221,8 +218,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await enterIsland(page, "afrika");
+      await enterIsland(page, "afrika");
     await enterIslandGame(page);
     let st = await getState(page);
     expect(st.scene).toMatchObject({ islandId: "afrika", mode: "trace", wordId: "zsiraf", grapheme: "zs", display: "ZS", completedLetters: 0 });
@@ -269,8 +265,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       },
     );
     await openApp(page);
-    await wakeTitleToMap(page);
-    await page.waitForTimeout(650);
+      await page.waitForTimeout(650);
 
     const findMeta = (st: any, id: string) => st.hotspots.find((h: any) => h.id === `island:${id}`).meta;
     let st = await getState(page);
@@ -308,8 +303,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     );
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => (window as any).__szovarazsReady === true, null, { timeout: 20_000 });
-    await wakeTitleToMap(page);
-    await page.waitForTimeout(500);
+      await page.waitForTimeout(500);
     st = await getState(page);
     expect(findMeta(st, "finomsagok")).toMatchObject({ unlocked: true, points: 0, stage: 0, goldenAura: false });
     expect(findMeta(st, "allatok")).toMatchObject({ unlocked: true, points: 5, stage: 5, goldenAura: false });
@@ -322,8 +316,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await openApp(page);
-    await wakeTitleToMap(page);
-    await page.waitForTimeout(500);
+      await page.waitForTimeout(500);
 
     // 1) Bee flies away from home around the map, then returns home and resumes hovering.
     await tapHotspot(page, "map-bee");
