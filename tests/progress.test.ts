@@ -212,6 +212,59 @@ describe("progress rules (v2)", () => {
     expect(loaded.islandGoals.otthon.points).toBe(4);
     expect(new Set(loaded.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
   });
+
+  it("unlocks the four continent animal islands sequentially after Ruhák", () => {
+    let state = createFreshProgress();
+    state = updateSettings(state, { unlockAll: false });
+    const chain: IslandId[] = ["otthon", "allatok", "finomsagok", "termeszet", "jatekok", "ruhak", "afrika", "damerika", "azsia", "ausztralia"];
+    expect(ISLANDS.map((i) => i.id)).toEqual(chain);
+    // Award points through Ruhák (indices 0..5).
+    for (const id of chain.slice(0, 6)) {
+      state = awardPoints(state, id, 5);
+    }
+    const continents: IslandId[] = ["afrika", "damerika", "azsia", "ausztralia"];
+    expect(isIslandUnlocked(state, "afrika")).toBe(true);
+    expect(isIslandUnlocked(state, "damerika")).toBe(false);
+    for (let i = 0; i < continents.length; i += 1) {
+      const id = continents[i]!;
+      expect(isIslandUnlocked(state, id)).toBe(true);
+      const next = continents[i + 1];
+      if (next) expect(isIslandUnlocked(state, next)).toBe(false);
+      state = awardPoints(state, id, 5);
+      if (next) expect(isIslandUnlocked(state, next)).toBe(true);
+    }
+  });
+
+  it("loads an older 6-island v2 save and fills the new continent islands with fresh defaults", () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      PROGRESS_KEY,
+      JSON.stringify({
+        schemaVersion: 2,
+        islands: {
+          otthon: { mama: { met: true, summoned: 2, hinted: 1, lastPracticedAt: 5 } },
+          ruhak: { cipo: { met: true, summoned: 1, hinted: 0, lastPracticedAt: 7 } },
+        },
+        islandGoals: {
+          otthon: { points: 5, modeBag: ["trace", "order", "trace", "order", "match"] },
+          ruhak: { points: 4, modeBag: ["match", "trace", "order", "trace", "order"] },
+        },
+        settings: { voiceVolume: 0.8, sfxVolume: 0.6, musicVolume: 0.3, unlockAll: false },
+        stats: { roundsCompleted: 3 },
+      }),
+    );
+    const loaded = loadProgress(storage);
+    expect(loaded.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
+    expect(loaded.islandGoals.ruhak.points).toBe(4);
+    expect(loaded.stats.roundsCompleted).toBe(3);
+    expect(isIslandUnlocked(loaded, "afrika")).toBe(false);
+    for (const id of ["afrika", "damerika", "azsia", "ausztralia"] as const) {
+      expect(ISLAND_WORDS[id]).toHaveLength(8);
+      for (const w of ISLAND_WORDS[id]) expect(loaded.islands[id][w.id]).toEqual({ met: false, summoned: 0, hinted: 0, lastPracticedAt: null });
+      expect(loaded.islandGoals[id]).toMatchObject({ points: 0 });
+      expect(loaded.islandGoals[id].modeBag).toHaveLength(5);
+    }
+  });
 });
 
 describe("review weighting & mode bags", () => {

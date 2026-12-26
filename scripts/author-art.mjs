@@ -11,7 +11,7 @@ import * as A from "./art-lib.mjs";
 const {
   OUT, SW, SKIN, SKIN_2, svg, circ, ell, rrect, pth, ln, dot, ovalFill, flip, star4, star5,
   eyes, eyesAt, bigEye, openSmile, cheeks, freckles, flower, grassTufts, butterfly,
-  backgroundSvg, mapBackgroundSvg, titleBackgroundSvg, podLayers, patchSvg, starFx,
+  backgroundSvg, mapBackgroundSvg, continentMapBackgroundSvg, titleBackgroundSvg, podLayers, patchSvg, starFx,
   iconSvg, islandIconSvg, appIconSvg, dressObjectLayerSvg,
 } = A;
 
@@ -1232,12 +1232,14 @@ function note(x, y, s, color) {
 
 const wordIds = new Set(WORDS.map((w) => w.id));
 const recipeIds = new Set(Object.keys(OBJECT_RECIPES));
-for (const id of wordIds) if (!recipeIds.has(id)) throw new Error(`Missing art recipe for word "${id}"`);
 for (const id of recipeIds) if (!wordIds.has(id)) throw new Error(`Art recipe "${id}" is not a word in words.ts`);
 
 const source = { objects: {}, pod: null, backgrounds: [], icons: [], islandIcons: [], fx: [], patches: [], appIcon: null };
 
 for (const word of WORDS) {
+  // Expansion-pack words use Flaticon wordimg PNGs (plus a generic patch);
+  // legacy layered SVG recipes are only built for the original core words.
+  if (!OBJECT_RECIPES[word.id]) continue;
   lastBag = null;
   const recipe = OBJECT_RECIPES[word.id]();
   if (!lastBag) throw new Error(`Art recipe for "${word.id}" never called bag()`);
@@ -1281,8 +1283,9 @@ for (const island of ISLANDS) {
   }
 }
 writeSvg("backgrounds/map.svg", mapBackgroundSvg());
+writeSvg("backgrounds/map_continents.svg", continentMapBackgroundSvg());
 writeSvg("backgrounds/title.svg", titleBackgroundSvg());
-source.backgrounds.push("map", "title");
+source.backgrounds.push("map", "map_continents", "title");
 
 // Icons
 for (const icon of ["varazsszo", "island_game", "melyik", "kincskereso", "album", "speaker", "back_map", "play_again", "home", "adult", "install", "locked_island", "refresh"]) {
@@ -1310,4 +1313,4 @@ writeSvg("app-icon-maskable.svg", appIconSvg(true));
 source.appIcon = { normal: "app-icon", maskable: "app-icon-maskable" };
 
 writeFileSync(join(root, "art/art-source.json"), JSON.stringify(source, null, 2) + "\n");
-console.log(`Authored SVG sources: ${WORDS.length} objects, ${source.backgrounds.length} backgrounds, ${source.icons.length} UI icons, ${source.islandIcons.length} island icons, pod, fx, ${source.patches.length} patches.`);
+console.log(`Authored SVG sources: ${Object.keys(source.objects).length} objects, ${source.backgrounds.length} backgrounds, ${source.icons.length} UI icons, ${source.islandIcons.length} island icons, pod, fx, ${source.patches.length} patches.`);

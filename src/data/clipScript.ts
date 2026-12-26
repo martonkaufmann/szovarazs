@@ -172,7 +172,7 @@ export const UI_CLIP_DEFS: readonly ClipDef[] = UI_CLIPS.map((c) => ({
   maxDurationMs: 6000,
 }));
 
-/** Every clip that must exist for the game to be complete (199 clips). */
+/** Every clip that must exist for the game to be complete (297 clips). */
 export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(

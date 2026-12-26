@@ -1,6 +1,16 @@
-export type IslandId = "otthon" | "allatok" | "finomsagok" | "termeszet" | "jatekok" | "ruhak";
+export type IslandId =
+  | "otthon"
+  | "allatok"
+  | "finomsagok"
+  | "termeszet"
+  | "jatekok"
+  | "ruhak"
+  | "afrika"
+  | "damerika"
+  | "azsia"
+  | "ausztralia";
 
-export type IslandIcon = "house" | "paw" | "apple" | "tree" | "ball" | "shirt";
+export type IslandIcon = "house" | "paw" | "apple" | "tree" | "ball" | "shirt" | "lion" | "parrot" | "panda" | "koala";
 
 export interface SpotDef {
   readonly x: number;
@@ -104,6 +114,50 @@ export const ISLANDS: readonly IslandDef[] = [
     mapPos: { x: 540, y: 580 },
     spots: spots(2, 0),
   },
+  {
+    id: "afrika",
+    index: 6,
+    nameHu: "Afrika",
+    icon: "lion",
+    color: "#F2A93B",
+    softColor: "#FCE8BC",
+    skyColor: "#FFF4DC",
+    mapPos: { x: 245, y: 410 },
+    spots: spots(8, 0),
+  },
+  {
+    id: "damerika",
+    index: 7,
+    nameHu: "Dél-Amerika",
+    icon: "parrot",
+    color: "#46B886",
+    softColor: "#CCF1E1",
+    skyColor: "#EAFBF3",
+    mapPos: { x: 510, y: 265 },
+    spots: spots(4, 10),
+  },
+  {
+    id: "azsia",
+    index: 8,
+    nameHu: "Ázsia",
+    icon: "panda",
+    color: "#E8758A",
+    softColor: "#FAD6DF",
+    skyColor: "#FFF0F4",
+    mapPos: { x: 770, y: 420 },
+    spots: spots(10, 0),
+  },
+  {
+    id: "ausztralia",
+    index: 9,
+    nameHu: "Ausztrália",
+    icon: "koala",
+    color: "#E9884F",
+    softColor: "#FCE0CE",
+    skyColor: "#FFF2EA",
+    mapPos: { x: 1035, y: 275 },
+    spots: spots(2, 10),
+  },
 ];
 
 export const ISLAND_BY_ID: Readonly<Record<IslandId, IslandDef>> = Object.fromEntries(
@@ -119,3 +173,6 @@ export const ISLAND_POINTS_NEEDED = 5;
 
 /** Word count per island. */
 export const WORDS_PER_ISLAND = 8;
+
+/** Number of original curriculum islands (the continent animal islands follow). */
+export const CORE_ISLAND_COUNT = 6;

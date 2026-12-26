@@ -24,8 +24,8 @@ const ESPEAK_PHONEME = {
   a: "Q", á: "a:", e: "E", é: "e:", i: "i", í: "i:", o: "o", ó: "o:",
   ö: "Y", ő: "Y", u: "u", ú: "u:", ü: "y", ű: "y:",
   b: "b", c: "ts", cs: "tS", d: "d", dzs: "dZ", f: "f", g: "g", gy: "J",
-  h: "h", k: "k", l: "l", m: "m", n: "n", p: "p", r: "r", s: "S", sz: "s",
-  t: "t", ty: "c", v: "v", z: "z",
+  h: "h", k: "k", l: "l", ly: "j", m: "m", n: "n", p: "p", r: "r", s: "S", sz: "s",
+  t: "t", ty: "c", v: "v", z: "z", zs: "Z",
 };
 
 let previous = {};

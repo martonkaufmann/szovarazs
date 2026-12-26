@@ -215,7 +215,7 @@ export function createAdultCorner(): AdultCornerHandle {
           <input type="checkbox" id="adult-unlock-all" role="switch" />
           Minden sziget feloldása most
         </label>
-        <p class="hint">Normál esetben minden sziget 5 pontot kér: a betűátrajzoló és a betűsorba rendező feladatok egyaránt pontot adnak. 5 pontnál a következő sziget felébred. Ez a kapcsoló azonnal mind a 6 szigetet elérhetővé teszi.</p>
+        <p class="hint">Normál esetben minden sziget 5 pontot kér: a betűátrajzoló és a betűsorba rendező feladatok egyaránt pontot adnak. 5 pontnál a következő sziget felébred. Ez a kapcsoló azonnal mind a 10 szigetet elérhetővé teszi.</p>
       </section>
 
       <section class="adult-section" aria-labelledby="adult-progress-title">

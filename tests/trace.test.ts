@@ -9,9 +9,11 @@ import { phonemeSlug } from "../src/logic/tokenizer.ts";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 describe("Varázsszó uppercase tracing glyph dataset", () => {
-  it("defines one glyph for every v1 grapheme (35) and nothing extra", () => {
+  it("defines one glyph for every grapheme (37) and nothing extra", () => {
     expect(Object.keys(TRACE_GLYPHS).sort()).toEqual([...ALL_GRAPHEMES].sort());
-    expect(Object.keys(TRACE_GLYPHS)).toHaveLength(35);
+    expect(Object.keys(TRACE_GLYPHS)).toHaveLength(37);
+    const strokeCount = Object.values(TRACE_GLYPHS).reduce((n, g) => n + g.strokes.length, 0);
+    expect(strokeCount).toBe(102);
   });
 
   it("maps every word letter to an uppercase display glyph with at least one stroke", () => {
@@ -30,6 +32,8 @@ describe("Varázsszó uppercase tracing glyph dataset", () => {
     expect(TRACE_GLYPHS["ty"]!.display).toBe("TY");
     expect(TRACE_GLYPHS["gy"]!.display).toBe("GY");
     expect(TRACE_GLYPHS["dzs"]!.display).toBe("DZS");
+    expect(TRACE_GLYPHS["ly"]!.display).toBe("LY");
+    expect(TRACE_GLYPHS["zs"]!.display).toBe("ZS");
     expect(TRACE_GLYPHS["b"]!.display).toBe("B");
     expect(TRACE_GLYPHS["ő"]!.display).toBe("Ő");
   });

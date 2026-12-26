@@ -137,6 +137,14 @@
       "durationSec": 0.76,
       "grapheme": "l"
     },
+    "ph:ly": {
+      "file": "hu/ph_ly.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ly",
+      "durationSec": 0.78,
+      "grapheme": "ly"
+    },
     "ph:m": {
       "file": "hu/ph_m.mp3",
       "source": "placeholder",
@@ -280,6 +288,14 @@
       "text": "z",
       "durationSec": 0.82,
       "grapheme": "z"
+    },
+    "ph:zs": {
+      "file": "hu/ph_zs.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "zs",
+      "durationSec": 0.81,
+      "grapheme": "zs"
     },
     "word:mama:slow": {
       "file": "hu/word_mama_slow.mp3",
@@ -1576,6 +1592,870 @@
       "durationSec": 1.92,
       "islandId": "ruhak",
       "wordId": "zokni"
+    },
+    "word:zsiraf:slow": {
+      "file": "hu/word_zsiraf_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "zsiráf",
+      "durationSec": 0.99,
+      "islandId": "afrika",
+      "wordId": "zsiraf"
+    },
+    "word:zsiraf:normal": {
+      "file": "hu/word_zsiraf_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "zsiráf",
+      "durationSec": 0.65,
+      "islandId": "afrika",
+      "wordId": "zsiraf"
+    },
+    "word:zsiraf:phrase": {
+      "file": "hu/word_zsiraf_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Zsiráf! Magas a zsiráf!",
+      "durationSec": 2.29,
+      "islandId": "afrika",
+      "wordId": "zsiraf"
+    },
+    "word:zebra:slow": {
+      "file": "hu/word_zebra_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "zebra",
+      "durationSec": 0.78,
+      "islandId": "afrika",
+      "wordId": "zebra"
+    },
+    "word:zebra:normal": {
+      "file": "hu/word_zebra_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "zebra",
+      "durationSec": 0.55,
+      "islandId": "afrika",
+      "wordId": "zebra"
+    },
+    "word:zebra:phrase": {
+      "file": "hu/word_zebra_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Zebra! Csíkos a zebra!",
+      "durationSec": 2.22,
+      "islandId": "afrika",
+      "wordId": "zebra"
+    },
+    "word:gepard:slow": {
+      "file": "hu/word_gepard_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "gepárd",
+      "durationSec": 0.93,
+      "islandId": "afrika",
+      "wordId": "gepard"
+    },
+    "word:gepard:normal": {
+      "file": "hu/word_gepard_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "gepárd",
+      "durationSec": 0.63,
+      "islandId": "afrika",
+      "wordId": "gepard"
+    },
+    "word:gepard:phrase": {
+      "file": "hu/word_gepard_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Gepárd! Gyors a gepárd!",
+      "durationSec": 2.17,
+      "islandId": "afrika",
+      "wordId": "gepard"
+    },
+    "word:vizilo:slow": {
+      "file": "hu/word_vizilo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "víziló",
+      "durationSec": 1.13,
+      "islandId": "afrika",
+      "wordId": "vizilo"
+    },
+    "word:vizilo:normal": {
+      "file": "hu/word_vizilo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "víziló",
+      "durationSec": 0.73,
+      "islandId": "afrika",
+      "wordId": "vizilo"
+    },
+    "word:vizilo:phrase": {
+      "file": "hu/word_vizilo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Víziló! Nagy a víziló!",
+      "durationSec": 2.22,
+      "islandId": "afrika",
+      "wordId": "vizilo"
+    },
+    "word:gorilla:slow": {
+      "file": "hu/word_gorilla_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "gorilla",
+      "durationSec": 1.03,
+      "islandId": "afrika",
+      "wordId": "gorilla"
+    },
+    "word:gorilla:normal": {
+      "file": "hu/word_gorilla_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "gorilla",
+      "durationSec": 0.67,
+      "islandId": "afrika",
+      "wordId": "gorilla"
+    },
+    "word:gorilla:phrase": {
+      "file": "hu/word_gorilla_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Gorilla! Erős a gorilla!",
+      "durationSec": 2.39,
+      "islandId": "afrika",
+      "wordId": "gorilla"
+    },
+    "word:elefant:slow": {
+      "file": "hu/word_elefant_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "elefánt",
+      "durationSec": 1.16,
+      "islandId": "afrika",
+      "wordId": "elefant"
+    },
+    "word:elefant:normal": {
+      "file": "hu/word_elefant_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "elefánt",
+      "durationSec": 0.79,
+      "islandId": "afrika",
+      "wordId": "elefant"
+    },
+    "word:elefant:phrase": {
+      "file": "hu/word_elefant_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Elefánt! Nagy az elefánt!",
+      "durationSec": 2.45,
+      "islandId": "afrika",
+      "wordId": "elefant"
+    },
+    "word:antilop:slow": {
+      "file": "hu/word_antilop_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "antilop",
+      "durationSec": 1,
+      "islandId": "afrika",
+      "wordId": "antilop"
+    },
+    "word:antilop:normal": {
+      "file": "hu/word_antilop_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "antilop",
+      "durationSec": 0.68,
+      "islandId": "afrika",
+      "wordId": "antilop"
+    },
+    "word:antilop:phrase": {
+      "file": "hu/word_antilop_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Antilop! Szalad az antilop!",
+      "durationSec": 2.43,
+      "islandId": "afrika",
+      "wordId": "antilop"
+    },
+    "word:oroszlan:slow": {
+      "file": "hu/word_oroszlan_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "oroszlán",
+      "durationSec": 1.16,
+      "islandId": "afrika",
+      "wordId": "oroszlan"
+    },
+    "word:oroszlan:normal": {
+      "file": "hu/word_oroszlan_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "oroszlán",
+      "durationSec": 0.76,
+      "islandId": "afrika",
+      "wordId": "oroszlan"
+    },
+    "word:oroszlan:phrase": {
+      "file": "hu/word_oroszlan_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Oroszlán! Üvölt az oroszlán!",
+      "durationSec": 2.61,
+      "islandId": "afrika",
+      "wordId": "oroszlan"
+    },
+    "word:ara:slow": {
+      "file": "hu/word_ara_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "ara",
+      "durationSec": 0.63,
+      "islandId": "damerika",
+      "wordId": "ara"
+    },
+    "word:ara:normal": {
+      "file": "hu/word_ara_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "ara",
+      "durationSec": 0.41,
+      "islandId": "damerika",
+      "wordId": "ara"
+    },
+    "word:ara:phrase": {
+      "file": "hu/word_ara_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ara! Színes az ara!",
+      "durationSec": 1.98,
+      "islandId": "damerika",
+      "wordId": "ara"
+    },
+    "word:puma:slow": {
+      "file": "hu/word_puma_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "puma",
+      "durationSec": 0.57,
+      "islandId": "damerika",
+      "wordId": "puma"
+    },
+    "word:puma:normal": {
+      "file": "hu/word_puma_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "puma",
+      "durationSec": 0.4,
+      "islandId": "damerika",
+      "wordId": "puma"
+    },
+    "word:puma:phrase": {
+      "file": "hu/word_puma_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Puma! Ugrál a puma!",
+      "durationSec": 1.92,
+      "islandId": "damerika",
+      "wordId": "puma"
+    },
+    "word:lama:slow": {
+      "file": "hu/word_lama_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "láma",
+      "durationSec": 0.82,
+      "islandId": "damerika",
+      "wordId": "lama"
+    },
+    "word:lama:normal": {
+      "file": "hu/word_lama_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "láma",
+      "durationSec": 0.53,
+      "islandId": "damerika",
+      "wordId": "lama"
+    },
+    "word:lama:phrase": {
+      "file": "hu/word_lama_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Láma! Szőrös a láma!",
+      "durationSec": 2.16,
+      "islandId": "damerika",
+      "wordId": "lama"
+    },
+    "word:tukan:slow": {
+      "file": "hu/word_tukan_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "tukán",
+      "durationSec": 0.86,
+      "islandId": "damerika",
+      "wordId": "tukan"
+    },
+    "word:tukan:normal": {
+      "file": "hu/word_tukan_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "tukán",
+      "durationSec": 0.6,
+      "islandId": "damerika",
+      "wordId": "tukan"
+    },
+    "word:tukan:phrase": {
+      "file": "hu/word_tukan_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Tukán! Nagy a csőre a tukánnak!",
+      "durationSec": 2.83,
+      "islandId": "damerika",
+      "wordId": "tukan"
+    },
+    "word:tapir:slow": {
+      "file": "hu/word_tapir_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "tapír",
+      "durationSec": 0.78,
+      "islandId": "damerika",
+      "wordId": "tapir"
+    },
+    "word:tapir:normal": {
+      "file": "hu/word_tapir_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "tapír",
+      "durationSec": 0.55,
+      "islandId": "damerika",
+      "wordId": "tapir"
+    },
+    "word:tapir:phrase": {
+      "file": "hu/word_tapir_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Tapír! Fekete-fehér a tapír!",
+      "durationSec": 2.71,
+      "islandId": "damerika",
+      "wordId": "tapir"
+    },
+    "word:kondor:slow": {
+      "file": "hu/word_kondor_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kondor",
+      "durationSec": 0.8,
+      "islandId": "damerika",
+      "wordId": "kondor"
+    },
+    "word:kondor:normal": {
+      "file": "hu/word_kondor_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kondor",
+      "durationSec": 0.56,
+      "islandId": "damerika",
+      "wordId": "kondor"
+    },
+    "word:kondor:phrase": {
+      "file": "hu/word_kondor_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kondor! Magasan száll a kondor!",
+      "durationSec": 2.75,
+      "islandId": "damerika",
+      "wordId": "kondor"
+    },
+    "word:piranha:slow": {
+      "file": "hu/word_piranha_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "piranha",
+      "durationSec": 1,
+      "islandId": "damerika",
+      "wordId": "piranha"
+    },
+    "word:piranha:normal": {
+      "file": "hu/word_piranha_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "piranha",
+      "durationSec": 0.68,
+      "islandId": "damerika",
+      "wordId": "piranha"
+    },
+    "word:piranha:phrase": {
+      "file": "hu/word_piranha_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Piranha! Éhes a piranha!",
+      "durationSec": 2.43,
+      "islandId": "damerika",
+      "wordId": "piranha"
+    },
+    "word:krokodil:slow": {
+      "file": "hu/word_krokodil_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "krokodil",
+      "durationSec": 1.18,
+      "islandId": "damerika",
+      "wordId": "krokodil"
+    },
+    "word:krokodil:normal": {
+      "file": "hu/word_krokodil_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "krokodil",
+      "durationSec": 0.82,
+      "islandId": "damerika",
+      "wordId": "krokodil"
+    },
+    "word:krokodil:phrase": {
+      "file": "hu/word_krokodil_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Krokodil! Zöld a krokodil!",
+      "durationSec": 2.51,
+      "islandId": "damerika",
+      "wordId": "krokodil"
+    },
+    "word:kigyo:slow": {
+      "file": "hu/word_kigyo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kígyó",
+      "durationSec": 0.96,
+      "islandId": "azsia",
+      "wordId": "kigyo"
+    },
+    "word:kigyo:normal": {
+      "file": "hu/word_kigyo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kígyó",
+      "durationSec": 0.62,
+      "islandId": "azsia",
+      "wordId": "kigyo"
+    },
+    "word:kigyo:phrase": {
+      "file": "hu/word_kigyo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kígyó! Kúszik a kígyó!",
+      "durationSec": 2.38,
+      "islandId": "azsia",
+      "wordId": "kigyo"
+    },
+    "word:bivaly:slow": {
+      "file": "hu/word_bivaly_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "bivaly",
+      "durationSec": 0.8,
+      "islandId": "azsia",
+      "wordId": "bivaly"
+    },
+    "word:bivaly:normal": {
+      "file": "hu/word_bivaly_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "bivaly",
+      "durationSec": 0.53,
+      "islandId": "azsia",
+      "wordId": "bivaly"
+    },
+    "word:bivaly:phrase": {
+      "file": "hu/word_bivaly_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Bivaly! Erős a bivaly!",
+      "durationSec": 2.13,
+      "islandId": "azsia",
+      "wordId": "bivaly"
+    },
+    "word:panda:slow": {
+      "file": "hu/word_panda_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "panda",
+      "durationSec": 0.74,
+      "islandId": "azsia",
+      "wordId": "panda"
+    },
+    "word:panda:normal": {
+      "file": "hu/word_panda_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "panda",
+      "durationSec": 0.5,
+      "islandId": "azsia",
+      "wordId": "panda"
+    },
+    "word:panda:phrase": {
+      "file": "hu/word_panda_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Panda! Rágja a bambuszt a panda!",
+      "durationSec": 2.77,
+      "islandId": "azsia",
+      "wordId": "panda"
+    },
+    "word:medve:slow": {
+      "file": "hu/word_medve_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "medve",
+      "durationSec": 0.85,
+      "islandId": "azsia",
+      "wordId": "medve"
+    },
+    "word:medve:normal": {
+      "file": "hu/word_medve_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "medve",
+      "durationSec": 0.57,
+      "islandId": "azsia",
+      "wordId": "medve"
+    },
+    "word:medve:phrase": {
+      "file": "hu/word_medve_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Medve! Integet a medve!",
+      "durationSec": 2.3,
+      "islandId": "azsia",
+      "wordId": "medve"
+    },
+    "word:tigris:slow": {
+      "file": "hu/word_tigris_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "tigris",
+      "durationSec": 0.87,
+      "islandId": "azsia",
+      "wordId": "tigris"
+    },
+    "word:tigris:normal": {
+      "file": "hu/word_tigris_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "tigris",
+      "durationSec": 0.62,
+      "islandId": "azsia",
+      "wordId": "tigris"
+    },
+    "word:tigris:phrase": {
+      "file": "hu/word_tigris_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Tigris! Csíkos a tigris!",
+      "durationSec": 2.39,
+      "islandId": "azsia",
+      "wordId": "tigris"
+    },
+    "word:delfin:slow": {
+      "file": "hu/word_delfin_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "delfin",
+      "durationSec": 0.91,
+      "islandId": "azsia",
+      "wordId": "delfin"
+    },
+    "word:delfin:normal": {
+      "file": "hu/word_delfin_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "delfin",
+      "durationSec": 0.62,
+      "islandId": "azsia",
+      "wordId": "delfin"
+    },
+    "word:delfin:phrase": {
+      "file": "hu/word_delfin_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Delfin! Ugrál a delfin!",
+      "durationSec": 2.34,
+      "islandId": "azsia",
+      "wordId": "delfin"
+    },
+    "word:makako:slow": {
+      "file": "hu/word_makako_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "makákó",
+      "durationSec": 1.21,
+      "islandId": "azsia",
+      "wordId": "makako"
+    },
+    "word:makako:normal": {
+      "file": "hu/word_makako_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "makákó",
+      "durationSec": 0.82,
+      "islandId": "azsia",
+      "wordId": "makako"
+    },
+    "word:makako:phrase": {
+      "file": "hu/word_makako_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Makákó! Ugrál a makákó!",
+      "durationSec": 2.63,
+      "islandId": "azsia",
+      "wordId": "makako"
+    },
+    "word:varanusz:slow": {
+      "file": "hu/word_varanusz_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "varánusz",
+      "durationSec": 1.25,
+      "islandId": "azsia",
+      "wordId": "varanusz"
+    },
+    "word:varanusz:normal": {
+      "file": "hu/word_varanusz_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "varánusz",
+      "durationSec": 0.81,
+      "islandId": "azsia",
+      "wordId": "varanusz"
+    },
+    "word:varanusz:phrase": {
+      "file": "hu/word_varanusz_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Varánusz! Nagy gyík a varánusz!",
+      "durationSec": 2.75,
+      "islandId": "azsia",
+      "wordId": "varanusz"
+    },
+    "word:emu:slow": {
+      "file": "hu/word_emu_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "emu",
+      "durationSec": 0.55,
+      "islandId": "ausztralia",
+      "wordId": "emu"
+    },
+    "word:emu:normal": {
+      "file": "hu/word_emu_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "emu",
+      "durationSec": 0.35,
+      "islandId": "ausztralia",
+      "wordId": "emu"
+    },
+    "word:emu:phrase": {
+      "file": "hu/word_emu_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Emu! Fut az emu!",
+      "durationSec": 1.67,
+      "islandId": "ausztralia",
+      "wordId": "emu"
+    },
+    "word:kivi:slow": {
+      "file": "hu/word_kivi_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kivi",
+      "durationSec": 0.7,
+      "islandId": "ausztralia",
+      "wordId": "kivi"
+    },
+    "word:kivi:normal": {
+      "file": "hu/word_kivi_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kivi",
+      "durationSec": 0.47,
+      "islandId": "ausztralia",
+      "wordId": "kivi"
+    },
+    "word:kivi:phrase": {
+      "file": "hu/word_kivi_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kivi! Kicsi a kivi!",
+      "durationSec": 1.95,
+      "islandId": "ausztralia",
+      "wordId": "kivi"
+    },
+    "word:foka:slow": {
+      "file": "hu/word_foka_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "fóka",
+      "durationSec": 0.89,
+      "islandId": "ausztralia",
+      "wordId": "foka"
+    },
+    "word:foka:normal": {
+      "file": "hu/word_foka_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "fóka",
+      "durationSec": 0.6,
+      "islandId": "ausztralia",
+      "wordId": "foka"
+    },
+    "word:foka:phrase": {
+      "file": "hu/word_foka_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Fóka! Úszik a fóka!",
+      "durationSec": 2.21,
+      "islandId": "ausztralia",
+      "wordId": "foka"
+    },
+    "word:capa:slow": {
+      "file": "hu/word_capa_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "cápa",
+      "durationSec": 0.86,
+      "islandId": "ausztralia",
+      "wordId": "capa"
+    },
+    "word:capa:normal": {
+      "file": "hu/word_capa_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "cápa",
+      "durationSec": 0.6,
+      "islandId": "ausztralia",
+      "wordId": "capa"
+    },
+    "word:capa:phrase": {
+      "file": "hu/word_capa_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Cápa! Úszik a cápa!",
+      "durationSec": 2.27,
+      "islandId": "ausztralia",
+      "wordId": "capa"
+    },
+    "word:koala:slow": {
+      "file": "hu/word_koala_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "koala",
+      "durationSec": 0.78,
+      "islandId": "ausztralia",
+      "wordId": "koala"
+    },
+    "word:koala:normal": {
+      "file": "hu/word_koala_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "koala",
+      "durationSec": 0.53,
+      "islandId": "ausztralia",
+      "wordId": "koala"
+    },
+    "word:koala:phrase": {
+      "file": "hu/word_koala_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Koala! Alszik a koala!",
+      "durationSec": 2.13,
+      "islandId": "ausztralia",
+      "wordId": "koala"
+    },
+    "word:balna:slow": {
+      "file": "hu/word_balna_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "bálna",
+      "durationSec": 0.99,
+      "islandId": "ausztralia",
+      "wordId": "balna"
+    },
+    "word:balna:normal": {
+      "file": "hu/word_balna_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "bálna",
+      "durationSec": 0.63,
+      "islandId": "ausztralia",
+      "wordId": "balna"
+    },
+    "word:balna:phrase": {
+      "file": "hu/word_balna_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Bálna! Nagy a bálna!",
+      "durationSec": 2.05,
+      "islandId": "ausztralia",
+      "wordId": "balna"
+    },
+    "word:kakadu:slow": {
+      "file": "hu/word_kakadu_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kakadu",
+      "durationSec": 0.89,
+      "islandId": "ausztralia",
+      "wordId": "kakadu"
+    },
+    "word:kakadu:normal": {
+      "file": "hu/word_kakadu_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kakadu",
+      "durationSec": 0.62,
+      "islandId": "ausztralia",
+      "wordId": "kakadu"
+    },
+    "word:kakadu:phrase": {
+      "file": "hu/word_kakadu_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kakadu! Beszél a kakadu!",
+      "durationSec": 2.31,
+      "islandId": "ausztralia",
+      "wordId": "kakadu"
+    },
+    "word:kenguru:slow": {
+      "file": "hu/word_kenguru_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "kenguru",
+      "durationSec": 1.01,
+      "islandId": "ausztralia",
+      "wordId": "kenguru"
+    },
+    "word:kenguru:normal": {
+      "file": "hu/word_kenguru_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "kenguru",
+      "durationSec": 0.69,
+      "islandId": "ausztralia",
+      "wordId": "kenguru"
+    },
+    "word:kenguru:phrase": {
+      "file": "hu/word_kenguru_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Kenguru! Ugrál a kenguru!",
+      "durationSec": 2.48,
+      "islandId": "ausztralia",
+      "wordId": "kenguru"
     },
     "ui:wake": {
       "file": "hu/ui_wake.mp3",

@@ -410,6 +410,124 @@ const ISLAND_BG_BUILDERS = {
     if (a) front.push(butterfly(640, 200, 0.6, "#FFD9A0"));
     return { defs: base.defs, body: base.body.join("") + front.join("") };
   },
+
+  // 7. Afrika — golden savanna with acacia trees
+  afrika(a) {
+    const p = a
+      ? { skyTop: "#FFE2A8", skyBottom: "#FFF3D6", ground: "#D9C06A", hillFar: "#EBD58F", hillMid: "#DEC46F", cloudColor: "#FFF8E8", cloudShade: "#F6D9A6", sun: { x: 1080, y: 118, color: "#FFB74D" } }
+      : { skyTop: "#E2E1E3", skyBottom: "#EFEDE8", ground: "#D5D0C8", hillFar: "#D2CECB", hillMid: "#D7D3CE", cloudColor: "#F5F4F2", cloudShade: "#DEDAD5" };
+    const base = bgBase({ ...p, clouds: [{ x: 260, y: 96, s: 0.8 }, { x: 700, y: 70, s: 0.6 }] });
+    const front = [];
+    front.push(hills(p, 372));
+    const trunk = a ? "#7B5636" : "#B4B0AC";
+    const leaf = a ? "#8DAE4E" : "#C6C4C0";
+    const leaf2 = a ? "#A7C15E" : "#D0CECA";
+    // flat-topped acacias
+    const acacia = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+      <rect x="-10" y="-96" width="20" height="110" rx="9" fill="${trunk}"/>
+      <path d="M -10 -70 L -62 -104 M 10 -74 L 60 -106" fill="none" stroke="${trunk}" stroke-width="12" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-122" rx="92" ry="34" fill="${leaf}"/>
+      <ellipse cx="-58" cy="-108" rx="44" ry="24" fill="${leaf2}"/>
+      <ellipse cx="58" cy="-108" rx="44" ry="24" fill="${leaf2}"/>
+    </g>`;
+    front.push(acacia(120, 510, 0.86), acacia(1150, 492, 0.82), acacia(980, 440, 0.42));
+    // distant flat-topped hill
+    front.push(`<path d="M 760 388 Q 900 300 1040 388 Z" fill="${a ? "#E7C77C" : "#D6D0C5"}" opacity="0.7"/>`);
+    front.push(grassTufts([[90, 630, 0.9], [1190, 622, 0.9], [360, 600, 0.7], [620, 646, 0.8], [860, 640, 0.8]], a ? "#C6B355" : "#C6C2BB"));
+    front.push(flower(300, 640, 0.75, a ? "#FFB74D" : "#CCC8C1"), flower(1040, 646, 0.75, a ? "#FF8A65" : "#CCC8C1"));
+    if (a) front.push(butterfly(430, 220, 0.55, "#FFD54F"), butterfly(900, 250, 0.5, "#FFB74D"));
+    return { defs: base.defs, body: base.body.join("") + front.join("") };
+  },
+
+  // 8. Dél-Amerika — lush Amazon rainforest and far blue peaks
+  damerika(a) {
+    const p = a
+      ? { skyTop: "#CDEFE2", skyBottom: "#EEFBF5", ground: "#7FCB8E", hillFar: "#9DDCB4", hillMid: "#8CD3A4", cloudColor: "#FFFFFF", cloudShade: "#D3F0E2", sun: { x: 170, y: 112, color: "#FFE27A" } }
+      : { skyTop: "#D9E5E6", skyBottom: "#EBF0F1", ground: "#CFDCD9", hillFar: "#C6D4D7", hillMid: "#CCD9DB", cloudColor: "#F1F6F6", cloudShade: "#D5E1E3" };
+    const base = bgBase({ ...p, clouds: [{ x: 470, y: 92, s: 0.82 }, { x: 1040, y: 112, s: 0.72 }] });
+    const front = [];
+    front.push(hills(p, 356));
+    // blue-green mountains with a thin waterfall
+    const m1 = a ? "#8CC9CC" : "#C2CED7";
+    const m2 = a ? "#A9DAD9" : "#CCD8DF";
+    front.push(`<path d="M 780 372 L 960 158 L 1140 372 Z" fill="${m1}"/>`);
+    front.push(`<path d="M 600 376 L 720 232 L 840 376 Z" fill="${m2}"/>`);
+    front.push(`<path d="M 930 208 Q 938 292 924 368 L 950 368 Q 956 290 948 208 Z" fill="${a ? "#E7FAFF" : "#DCE6EC"}" opacity="0.9"/>`);
+    // big jungle canopies along both sides
+    const trunk = a ? "#8B5E3C" : "#B7C3CC";
+    const leaf = a ? "#4FA968" : "#C1CFD8";
+    const leaf2 = a ? "#6BBF7C" : "#CAD7DF";
+    front.push(treeRound(78, 500, 1.0, trunk, leaf, leaf2), treeRound(1214, 492, 0.96, trunk, leaf, leaf2), treeRound(190, 430, 0.46, trunk, leaf, leaf2));
+    // tropical broad leaves at the edges
+    const bigLeaf = a ? "#3E9860" : "#BCCBD4";
+    front.push(`<g opacity="0.9"><ellipse cx="46" cy="592" rx="58" ry="22" transform="rotate(-24 46 592)" fill="${bigLeaf}"/><ellipse cx="1228" cy="600" rx="58" ry="22" transform="rotate(24 1228 600)" fill="${bigLeaf}"/></g>`);
+    front.push(grassTufts([[260, 620, 0.9], [1040, 618, 0.9], [480, 646, 0.75], [800, 646, 0.75]], a ? "#6CB878" : "#C1CED6"));
+    front.push(flower(330, 640, 0.85, a ? "#FF8FB3" : "#C6D0DA"), flower(960, 642, 0.85, a ? "#FFD23F" : "#C6D0DA"));
+    if (a) front.push(butterfly(640, 220, 0.6, "#FFD23F"), butterfly(260, 280, 0.5, "#FF9BB5"));
+    return { defs: base.defs, body: base.body.join("") + front.join("") };
+  },
+
+  // 9. Ázsia — bamboo grove, misty peaks and soft blossom
+  azsia(a) {
+    const p = a
+      ? { skyTop: "#FFE4EA", skyBottom: "#FFF5F7", ground: "#AFE0B0", hillFar: "#F3C7D5", hillMid: "#E8B7C9", cloudColor: "#FFFFFF", cloudShade: "#F7D8E2", sun: { x: 1080, y: 112, color: "#FFD9A0" } }
+      : { skyTop: "#E4E2EA", skyBottom: "#F1EFF4", ground: "#D3DDE0", hillFar: "#D0D0DE", hillMid: "#D6D4E1", cloudColor: "#F5F4FA", cloudShade: "#DEDCE8" };
+    const base = bgBase({ ...p, clouds: [{ x: 330, y: 90, s: 0.85 }, { x: 800, y: 78, s: 0.65 }] });
+    const front = [];
+    // rounded misty peaks
+    front.push(`<path d="M 700 366 Q 840 150 980 366 Z" fill="${a ? "#B7D7D2" : "#C8D2DC"}"/>`);
+    front.push(`<path d="M 880 368 Q 1030 190 1180 368 Z" fill="${a ? "#A5CCC8" : "#C1CDD8"}"/>`);
+    front.push(hills(p, 372));
+    // bamboo stalks on both sides
+    const stalk = a ? "#7DB86A" : "#B9C7CF";
+    const stalk2 = a ? "#94CA7C" : "#C5D1D8";
+    const bamboo = (x, baseY, h, c) => {
+      const parts = [`<rect x="${x - 6}" y="${baseY - h}" width="12" height="${h}" rx="6" fill="${c}"/>`];
+      for (let yy = baseY - h + 34; yy < baseY; yy += 46) {
+        parts.push(`<rect x="${x - 8}" y="${yy}" width="16" height="6" rx="3" fill="${a ? "#5E9B52" : "#A9B6C0"}" opacity="0.8"/>`);
+      }
+      parts.push(`<ellipse cx="${x - 26}" cy="${baseY - h + 20}" rx="26" ry="8" transform="rotate(-28 ${x - 26} ${baseY - h + 20})" fill="${stalk2}"/>`);
+      parts.push(`<ellipse cx="${x + 26}" cy="${baseY - h + 48}" rx="26" ry="8" transform="rotate(26 ${x + 26} ${baseY - h + 48})" fill="${stalk2}"/>`);
+      return `<g>${parts.join("")}</g>`;
+    };
+    front.push(bamboo(58, 560, 360, stalk), bamboo(104, 580, 300, stalk2), bamboo(1222, 556, 370, stalk), bamboo(1176, 578, 310, stalk2));
+    // blossom tree accents
+    const trunk = a ? "#B07A5A" : "#B9C4CD";
+    front.push(treeRound(160, 452, 0.55, trunk, a ? "#F7B6CC" : "#CED5DE", a ? "#FAD3E0" : "#D6DCE4"));
+    front.push(treeRound(1110, 440, 0.5, trunk, a ? "#F7B6CC" : "#CED5DE", a ? "#FAD3E0" : "#D6DCE4"));
+    front.push(grassTufts([[260, 624, 0.85], [1000, 624, 0.85], [540, 644, 0.75], [760, 642, 0.75]], a ? "#82C184" : "#C1CED7"));
+    front.push(flower(350, 640, 0.8, a ? "#F48FB1" : "#C5D0DB"), flower(920, 642, 0.8, a ? "#FFD23F" : "#C5D0DB"));
+    if (a) front.push(butterfly(640, 190, 0.55, "#FFB3C7"), butterfly(430, 260, 0.5, "#FFFFFF"));
+    return { defs: base.defs, body: base.body.join("") + front.join("") };
+  },
+
+  // 10. Ausztrália — warm outback, red rocks and eucalyptus
+  ausztralia(a) {
+    const p = a
+      ? { skyTop: "#FFE3CF", skyBottom: "#FFF4E8", ground: "#E8B27B", hillFar: "#F0C6A0", hillMid: "#E9B68C", cloudColor: "#FFFFFF", cloudShade: "#FADBC6", sun: { x: 1080, y: 116, color: "#FFC56B" } }
+      : { skyTop: "#E4E1E0", skyBottom: "#F1EDE9", ground: "#D8D0C7", hillFar: "#D5CFC9", hillMid: "#DAD3CC", cloudColor: "#F5F4F3", cloudShade: "#E0DAD5" };
+    const base = bgBase({ ...p, clouds: [{ x: 380, y: 100, s: 0.82 }, { x: 820, y: 84, s: 0.62 }] });
+    const front = [];
+    front.push(hills(p, 370));
+    // red rock / Uluru-style outcrop in the distance
+    front.push(`<path d="M 820 392 Q 900 280 980 322 Q 1050 300 1130 392 Z" fill="${a ? "#E28A5D" : "#CFC5BF"}"/>`);
+    front.push(`<path d="M 840 392 Q 910 312 980 338 Q 1030 326 1100 392 Z" fill="${a ? "#EE9E70" : "#D8CEC8"}" opacity="0.7"/>`);
+    // eucalyptus trees with pale trunks and drooping blue-green canopies
+    const trunk = a ? "#E8D7C4" : "#C9C3BD";
+    const leaf = a ? "#7BB09C" : "#C5D0D3";
+    const leaf2 = a ? "#93C2AE" : "#CED8DB";
+    const eucalyptus = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">
+      <path d="M -8 20 Q -4 -52 -14 -110 Q 0 -96 4 -60 Q 8 -96 22 -126 Q 12 -66 14 20 Z" fill="${trunk}"/>
+      <ellipse cx="-34" cy="-120" rx="52" ry="26" transform="rotate(-18 -34 -120)" fill="${leaf}"/>
+      <ellipse cx="40" cy="-138" rx="54" ry="26" transform="rotate(16 40 -138)" fill="${leaf2}"/>
+      <ellipse cx="4" cy="-158" rx="44" ry="22" fill="${leaf}"/>
+    </g>`;
+    front.push(eucalyptus(110, 514, 0.86), eucalyptus(1170, 500, 0.82), eucalyptus(240, 432, 0.44));
+    front.push(grassTufts([[250, 630, 0.85], [1000, 624, 0.85], [520, 648, 0.75], [780, 646, 0.75]], a ? "#C98F52" : "#C4C0B9"));
+    front.push(flower(350, 642, 0.8, a ? "#FF8A65" : "#C9C4BE"), flower(930, 644, 0.8, a ? "#FFD23F" : "#C9C4BE"));
+    if (a) front.push(butterfly(600, 210, 0.55, "#FFD23F"), butterfly(900, 220, 0.5, "#FFB3C7"));
+    return { defs: base.defs, body: base.body.join("") + front.join("") };
+  },
 };
 
 export function backgroundSvg(islandId, awake) {
@@ -449,6 +567,36 @@ export function mapBackgroundSvg() {
   body.push(star5(112, 676, 20, "#FFB199", "none", 0, 12), star5(1180, 678, 18, "#FFD23F", "none", 0, -8));
   // seagulls
   body.push(`<path d="M 520 190 q 18 -16 36 0 q 18 -16 36 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M 880 150 q 14 -12 28 0 q 14 -12 28 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`);
+  return svg(W, H, `<defs>${defs}</defs>${body.join("")}`);
+}
+
+/** Second islands-map page for the four continent animal islands. */
+export function continentMapBackgroundSvg() {
+  const defs =
+    linearGradient("sea", 0, 0, 0, 1, [[0, "#C6F1EE"], [0.55, "#93DDE4"], [1, "#68C5D5"]]) +
+    linearGradient("shore", 0, 0, 0, 1, [[0, "#FFE9BE"], [1, "#FFD38A"]]);
+  const body = [];
+  body.push(`<rect width="${W}" height="${H}" fill="url(#sea)"/>`);
+  body.push(circ(170, 108, 68, "#FFE27A", "none", 0), ovalFill(170, 108, 122, 122, "#FFF6C4", 0.35));
+  body.push(cloud(520, 88, 0.85, "#FFFFFF", "#D5F3F5"), cloud(980, 66, 0.68, "#FFFFFF", "#D5F3F5"));
+  for (let i = 0; i < 8; i += 1) {
+    const y = 250 + i * 58;
+    body.push(`<path d="M ${40 + (i % 2) * 70} ${y} q 36 -16 72 0 t 72 0 t 72 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.4"/>`);
+  }
+  // Dotted route through the four continent islands (Afrika → Dél-Amerika → Ázsia → Ausztrália).
+  const pts = [[245, 410], [510, 265], [770, 420], [1035, 275]];
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.18;
+    const my = (y1 + y2) / 2 - (x2 - x1) * 0.18;
+    body.push(`<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22" opacity="0.85"/>`);
+  }
+  body.push(`<path d="M 0 640 Q 120 606 260 652 Q 380 692 540 720 L 0 720 Z" fill="url(#shore)"/>`);
+  body.push(`<path d="M 1280 650 Q 1160 612 1020 660 Q 910 700 800 720 L 1280 720 Z" fill="url(#shore)"/>`);
+  body.push(`<g transform="translate(1160 470)"><path d="M -34 16 L 34 16 L 22 42 L -22 42 Z" fill="#E9856E"/><rect x="-3" y="-46" width="6" height="62" rx="3" fill="#8B5A2B"/><path d="M 4 -44 Q 42 -18 8 10 Z" fill="#FFFFFF"/><path d="M -4 -32 Q -32 -12 -8 8 Z" fill="#FFD23F"/></g>`);
+  body.push(star5(112, 676, 20, "#FFB199", "none", 0, 12), star5(1180, 678, 18, "#FFD23F", "none", 0, -8));
+  body.push(`<path d="M 420 190 q 18 -16 36 0 q 18 -16 36 0" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/><path d="M 820 150 q 14 -12 28 0 q 14 -12 28 0" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>`);
   return svg(W, H, `<defs>${defs}</defs>${body.join("")}`);
 }
 
@@ -735,6 +883,42 @@ export function islandIconSvg(icon) {
       draw:
         pth("M 58 56 L 72 44 Q 80 56 88 44 L 102 56 L 124 74 L 110 90 L 104 82 L 104 120 L 56 120 L 56 82 L 50 90 L 36 74 Z", "#FFF7E8", OUT, 7) +
         star5(80, 90, 14, "#FFD23F", OUT, 4),
+    },
+    lion: {
+      bg: "#F2A93B",
+      draw:
+        circ(80, 82, 40, "#FFF7E8", OUT, 7) +
+        circ(50, 56, 15, "#FFF7E8", OUT, 6) + circ(110, 56, 15, "#FFF7E8", OUT, 6) +
+        circ(66, 78, 5, OUT, "none", 0) + circ(94, 78, 5, OUT, "none", 0) +
+        ell(80, 98, 14, 10, "#FFD9A0", OUT, 4) + pth("M 80 98 L 80 106 M 70 108 Q 80 116 90 108", "none", OUT, 5),
+    },
+    parrot: {
+      bg: "#46B886",
+      draw:
+        ell(80, 88, 30, 36, "#FFF7E8", OUT, 7) +
+        ell(66, 88, 15, 24, "#FFD23F", OUT, 5) +
+        circ(92, 64, 22, "#FFF7E8", OUT, 7) +
+        pth("M 108 62 L 126 74 L 106 76 Z", "#FF8C7A", OUT, 5) +
+        circ(96, 58, 4, OUT, "none", 0) +
+        pth("M 74 120 Q 70 140 60 144 Q 82 144 90 120 Z", "#FFD23F", OUT, 5),
+    },
+    panda: {
+      bg: "#E8758A",
+      draw:
+        circ(80, 84, 40, "#FFF7E8", OUT, 7) +
+        circ(48, 54, 14, OUT, "none", 0) + circ(112, 54, 14, OUT, "none", 0) +
+        ell(64, 80, 11, 14, OUT, "none", 0) + ell(96, 80, 11, 14, OUT, "none", 0) +
+        circ(64, 80, 4, "#FFF7E8", "none", 0) + circ(96, 80, 4, "#FFF7E8", "none", 0) +
+        ell(80, 100, 9, 7, OUT, "none", 0),
+    },
+    koala: {
+      bg: "#E9884F",
+      draw:
+        circ(80, 86, 36, "#FFF7E8", OUT, 7) +
+        circ(46, 58, 18, "#FFF7E8", OUT, 6) + circ(114, 58, 18, "#FFF7E8", OUT, 6) +
+        circ(46, 58, 9, "#D9C7B8", "none", 0) + circ(114, 58, 9, "#D9C7B8", "none", 0) +
+        circ(68, 82, 4, OUT, "none", 0) + circ(92, 82, 4, OUT, "none", 0) +
+        ell(80, 96, 12, 15, OUT, "none", 0),
     },
   };
   const item = map[icon];

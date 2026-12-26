@@ -122,7 +122,7 @@ const COMPOSE = {
   n: ["N"], o: ["O"], ó: ["O", "acute"], ö: ["O", "dots"], ő: ["O", "doubleAcute"],
   p: ["P"], r: ["R"], s: ["S"], t: ["T"], u: ["U"], ú: ["U", "acute"], ü: ["U", "dots"], ű: ["U", "doubleAcute"],
   v: ["V"], z: ["Z"],
-  cs: ["C", "S"], sz: ["S", "Z"], ty: ["T", "Y"], gy: ["G", "Y"], dzs: ["D", "Z", "S"],
+  cs: ["C", "S"], sz: ["S", "Z"], ty: ["T", "Y"], gy: ["G", "Y"], dzs: ["D", "Z", "S"], ly: ["L", "Y"], zs: ["Z", "S"],
 };
 
 // ── resampling (uniform ≤10px spacing along final coordinates) ─────────────

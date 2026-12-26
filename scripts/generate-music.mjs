@@ -65,6 +65,10 @@ const STYLES = {
   termeszet: { root: 57, bpm: 78, lead: "bell", seed: 44, chords: [[0, 4, 7, 14], [5, 9, 12, 16], [0, 4, 7, 14], [7, 11, 14, 19]], notesOnly: false },
   jatekok: { root: 60, bpm: 98, lead: "marimba", seed: 55, chords: [[0, 4, 7, 12], [7, 11, 14, 19], [9, 12, 16, 19], [5, 9, 12, 16]], notesOnly: false },
   ruhak: { root: 65, bpm: 86, lead: "bell", seed: 66, chords: [[0, 4, 7, 12], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 19]], notesOnly: false },
+  afrika: { root: 58, bpm: 96, lead: "marimba", seed: 77, chords: [[0, 4, 7, 12], [7, 11, 14, 19], [5, 9, 12, 16], [0, 4, 7, 14]], notesOnly: false },
+  damerika: { root: 60, bpm: 90, lead: "marimba", seed: 88, chords: [[0, 4, 7, 12], [5, 9, 12, 17], [9, 12, 16, 19], [7, 11, 14, 19]], notesOnly: false },
+  azsia: { root: 62, bpm: 82, lead: "bell", seed: 99, chords: [[0, 4, 7, 14], [5, 9, 12, 16], [7, 11, 14, 19], [0, 4, 7, 11]], notesOnly: false },
+  ausztralia: { root: 55, bpm: 94, lead: "bell", seed: 110, chords: [[0, 4, 7, 12], [9, 12, 16, 19], [7, 11, 14, 19], [5, 9, 12, 16]], notesOnly: false },
 };
 
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19];

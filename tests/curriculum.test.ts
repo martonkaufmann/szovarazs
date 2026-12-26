@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../src/data/islands.ts";
+import { CORE_ISLAND_COUNT, ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../src/data/islands.ts";
 import { ALL_GRAPHEMES, ISLAND_WORDS, WORD_BY_ID, WORDS, isMinimalPair } from "../src/data/words.ts";
 import { PHONEME_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
 import { isVowel, tokenize } from "../src/logic/tokenizer.ts";
@@ -21,6 +21,10 @@ const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>>
   4: ["bd", "nt", "szk"],
   5: ["pk", "szty", "kn"],
 };
+
+// Expansion packs introduce new graphemes (zs in Afrika, ly in Ázsia) and
+// relax the short-word/syllable/cluster limits so real animal names fit.
+const EXPANSION_NEW_GRAPHEMES: readonly (readonly string[])[] = [["zs"], [], ["ly"], []];
 
 function adjacentConsonantPairs(wordId: string): string[] {
   const word = WORD_BY_ID[wordId]!;
@@ -50,6 +54,8 @@ describe("Hungarian grapheme tokenizer", () => {
     expect(tokenize("dzseki")).toEqual(["dzs", "e", "k", "i"]);
     expect(tokenize("szőlő")).toEqual(["sz", "ő", "l", "ő"]);
     expect(tokenize("gyűrű")).toEqual(["gy", "ű", "r", "ű"]);
+    expect(tokenize("zsiráf")).toEqual(["zs", "i", "r", "á", "f"]);
+    expect(tokenize("bivaly")).toEqual(["b", "i", "v", "a", "ly"]);
   });
 
   it("handles word edges where a digraph shares letters with plain consonants (no accidental merges)", () => {
@@ -61,59 +67,81 @@ describe("Hungarian grapheme tokenizer", () => {
   });
 });
 
-describe("48-word curriculum data", () => {
-  it("contains exactly 6 islands × 8 words = 48 unique words", () => {
-    expect(ISLANDS).toHaveLength(6);
-    expect(WORDS).toHaveLength(48);
-    expect(new Set(WORDS.map((w) => w.id)).size).toBe(48);
-    expect(new Set(WORDS.map((w) => w.text)).size).toBe(48);
+describe("80-word curriculum data", () => {
+  it("contains exactly 10 islands × 8 words = 80 unique words", () => {
+    expect(ISLANDS).toHaveLength(10);
+    expect(WORDS).toHaveLength(80);
+    expect(new Set(WORDS.map((w) => w.id)).size).toBe(80);
+    expect(new Set(WORDS.map((w) => w.text)).size).toBe(80);
     for (const island of ISLANDS) {
       expect(ISLAND_WORDS[island.id]).toHaveLength(WORDS_PER_ISLAND);
       expect(ISLAND_WORDS[island.id].map((w) => w.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     }
-    expect(new Set(WORDS.map((w) => w.sfx)).size).toBe(48);
+    const coreIds = new Set(ISLANDS.slice(0, CORE_ISLAND_COUNT).flatMap((i) => ISLAND_WORDS[i.id].map((w) => w.id)));
+    // The original 48 words keep one unique signature sound each; expansion
+    // words may reuse suitable animal sound recipes.
+    const coreSfx = WORDS.filter((w) => coreIds.has(w.id)).map((w) => w.sfx);
+    expect(new Set(coreSfx).size).toBe(48);
     expect(WORDS.every((w) => /^[a-z]+$/.test(w.id))).toBe(true);
   });
 
   it("stores explicit syllable splits that reconstruct the word and match its grapheme tiles", () => {
+    const coreIds = new Set(ISLANDS.slice(0, CORE_ISLAND_COUNT).flatMap((i) => ISLAND_WORDS[i.id].map((w) => w.id)));
     for (const word of WORDS) {
+      const isCore = coreIds.has(word.id);
       expect(word.syllables.join("")).toBe(word.text);
       const flat = word.syllableGraphemes.flat();
       expect(flat).toEqual(word.graphemes);
       expect(word.graphemes).toEqual(tokenize(word.text));
       expect(word.syllables.length).toBeGreaterThanOrEqual(1);
-      expect(word.syllables.length).toBeLessThanOrEqual(2);
-      expect(word.graphemes.length).toBeLessThanOrEqual(5);
+      expect(word.syllables.length).toBeLessThanOrEqual(isCore ? 2 : 3);
+      expect(word.graphemes.length).toBeLessThanOrEqual(isCore ? 5 : 8);
     }
   });
 
   it("introduces vowels and digraphs strictly in the approved pack order", () => {
     const allowed = new Set<string>();
-    ISLANDS.forEach((island, index) => {
+    const core = ISLANDS.slice(0, CORE_ISLAND_COUNT);
+    core.forEach((island, index) => {
       const words = ISLAND_WORDS[island.id];
       const used = new Set(words.flatMap((w) => w.graphemes));
       const newlyIntroduced = [...used].filter((g) => !allowed.has(g)).sort();
       expect(newlyIntroduced).toEqual([...EXPECTED_NEW_PER_PACK[index]!].sort());
       for (const g of used) allowed.add(g);
     });
-    expect(ALL_GRAPHEMES).toHaveLength(35);
+    const expansions = ISLANDS.slice(CORE_ISLAND_COUNT);
+    expansions.forEach((island, index) => {
+      const words = ISLAND_WORDS[island.id];
+      const used = new Set(words.flatMap((w) => w.graphemes));
+      const newlyIntroduced = [...used].filter((g) => !allowed.has(g)).sort();
+      expect(newlyIntroduced).toEqual([...EXPANSION_NEW_GRAPHEMES[index]!].sort());
+      for (const g of used) allowed.add(g);
+    });
+    expect(ALL_GRAPHEMES).toHaveLength(37);
     expect([...allowed].sort()).toEqual([...ALL_GRAPHEMES].sort());
   });
 
-  it("only uses approved cross-syllable consonant pairs and never intra-syllable clusters", () => {
-    ISLANDS.forEach((island, index) => {
+  it("keeps core packs under the strict cluster rules while expansion packs allow longer animal words", () => {
+    ISLANDS.slice(0, CORE_ISLAND_COUNT).forEach((island, index) => {
       const allowedPairs = new Set(ALLOWED_CROSS_CONSONANT_PAIRS[index]!);
       for (const word of ISLAND_WORDS[island.id]) {
         const pairs = adjacentConsonantPairs(word.id);
         for (const pair of pairs) expect(allowedPairs.has(pair), `${word.text}: pair ${pair}`).toBe(true);
       }
     });
+    for (const island of ISLANDS.slice(CORE_ISLAND_COUNT)) {
+      for (const word of ISLAND_WORDS[island.id]) {
+        // Expansion words still must have well-formed, non-empty syllables.
+        expect(word.syllables.every((s) => s.length > 0)).toBe(true);
+        expect(word.syllableGraphemes.every((g) => g.length > 0)).toBe(true);
+      }
+    }
   });
 
-  it("covers cs, sz, ty, gy, dzs in v1 and leaves ny, ly, dz for expansion packs", () => {
+  it("covers core digraphs and introduces ly and zs in expansion packs; ny and dz stay deferred", () => {
     const digraphsUsed = ALL_GRAPHEMES.filter((g) => g.length > 1).sort();
-    expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "sz", "ty"]);
-    for (const deferred of ["ny", "ly", "dz"]) {
+    expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "ly", "sz", "ty", "zs"]);
+    for (const deferred of ["ny", "dz"]) {
       expect(digraphsUsed).not.toContain(deferred);
     }
   });
@@ -143,14 +171,14 @@ describe("48-word curriculum data", () => {
   it("has one recording clip for every word, phoneme and UI line", () => {
     expect(ISLAND_POINTS_NEEDED).toBe(5);
     expect(ISLANDS.every((i) => i.spots.length === WORDS_PER_ISLAND)).toBe(true);
-    expect(PHONEME_CLIPS).toHaveLength(35);
+    expect(PHONEME_CLIPS).toHaveLength(37);
     expect(PHONEME_CLIPS.map((c) => c.grapheme).sort()).toEqual([...ALL_GRAPHEMES].sort());
     for (const word of WORDS) {
       expect(CLIP_BY_KEY[`word:${word.id}:slow`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
     }
-    expect(ALL_CLIPS).toHaveLength(35 + 48 * 3 + 20);
+    expect(ALL_CLIPS).toHaveLength(37 + 80 * 3 + 20);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHROME, snap } from "./helpers.ts";
+import { ALL_CLIPS } from "../../src/data/clipScript.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const MANIFEST = join(root, "public/assets/audio/manifest.json");
@@ -54,7 +55,9 @@ test.describe("Development voice-recording studio", () => {
 
       await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "domcontentloaded" });
       await page.waitForSelector('body[data-ready="true"]', { timeout: 15_000 });
-      await expect(page.locator("#totalCount")).toHaveText("199");
+      const totalClips = String(ALL_CLIPS.length);
+      expect(totalClips).toBe("297");
+      await expect(page.locator("#totalCount")).toHaveText(totalClips);
       expect((await page.locator("#humanCount").innerText()).trim()).toBe("0");
 
       // UI copy check (Hungarian, adult-facing studio only)
@@ -100,7 +103,7 @@ test.describe("Development voice-recording studio", () => {
       // "Következő" advances to the next missing clip in the script order.
       await page.locator("#nextBtn").click();
       await expect(page.locator("#clipText")).not.toHaveText("Ügyes vagy!");
-      await expect(page.locator("#progressPos")).toContainText("/ 199");
+      await expect(page.locator("#progressPos")).toContainText(`/ ${totalClips}`);
 
       expect(pageErrors).toEqual([]);
     } finally {

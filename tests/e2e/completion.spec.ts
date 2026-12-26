@@ -22,7 +22,7 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe("Island 5-point completion milestone & practice", () => {
-  test("Reaching 5 points triggers gold island-unlock celebration; ▶ returns to hub; practice rounds keep 5/5 and return hub", async ({ page }) => {
+  test("Reaching 5 points goes straight to the islands map with celebration; practice rounds keep 5/5 and return hub", async ({ page }) => {
     test.setTimeout(240_000);
     const errors = trackErrors(page);
 
@@ -75,35 +75,28 @@ test.describe("Island 5-point completion milestone & practice", () => {
     expect(st.recentlyUnlocked).toBe("allatok");
     await expectAudioContains(page, "voice:word:hal:normal");
 
-    // Reaching 5 ends the round with the gold island-unlock celebration panel.
-    await waitScene(page, "Island", 25_000);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
+    // Reaching 5 goes straight to the islands map: the newly unlocked island
+    // celebrates there and every map button is immediately usable (no modal lock card).
+    await waitScene(page, "Map", 25_000);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.celebratingIsland === "allatok", null, { timeout: 6000 });
     st = await getState(page);
-    expect(st.scene).toMatchObject({
-      roundDone: "island-game",
-      roundMilestone: true,
-      points: 5,
-      targetPoints: 5,
-      metCount: 5,
-      islandComplete: true,
-      panelVisible: true,
-    });
-    expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["round-continue", "round-map", "round-continue"]));
-    expect(st.hotspots.some((h: any) => h.id === "round-continue")).toBe(true);
+    expect(st.scene).toMatchObject({ celebratingIsland: "allatok", mapPage: 0, mapPageCount: 2 });
     expect(st.progress.stats.roundsCompleted).toBe(1);
-    await expectAudioContains(page, "voice:ui:praise_6");
+    expect(st.hotspots.map((h: any) => h.id)).toEqual(
+      expect.arrayContaining(["island:otthon", "island:allatok", "album", "adult-gate", "fullscreen-toggle", "map-page-next"]),
+    );
+    expect(st.hotspots.some((h: any) => h.id === "round-continue" || h.id === "round-map")).toBe(false);
+    expect(st.hotspots.find((h: any) => h.id === "island:allatok").meta).toMatchObject({ unlocked: true, points: 0 });
     await expectAudioContains(page, "sfx:ui_island");
+    await expectAudioContains(page, "voice:ui:new_island");
     await page.waitForTimeout(450);
-    await snap(page, "40-island-5points-milestone-panel");
+    await snap(page, "40-island-5points-map-celebration");
 
-    // ▶ on the milestone panel returns to the awakened island hub (no endless loop).
-    await tapHotspot(page, "round-continue");
-    await page.waitForFunction(() => {
-      const state = (window as any).__szovarazs.getState();
-      return state.activeScene === "Island" && state.scene.roundDone === null && state.scene.panelVisible === false;
-    }, null, { timeout: 6000 });
+    // Tapping the completed island on the map opens its awakened hub.
+    await tapHotspot(page, "island:otthon");
+    await waitScene(page, "Island", 8000);
     st = await getState(page);
-    expect(st.scene).toMatchObject({ islandId: "otthon", points: 5, metCount: 5, islandComplete: true });
+    expect(st.scene).toMatchObject({ islandId: "otthon", points: 5, metCount: 5, islandComplete: true, panelVisible: false });
     expect(st.hotspots.find((h: any) => h.id === "activity:island-game").meta).toMatchObject({ available: true, points: 5, targetPoints: 5 });
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(5);
     await page.waitForTimeout(400);

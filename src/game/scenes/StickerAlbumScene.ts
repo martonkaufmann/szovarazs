@@ -69,14 +69,15 @@ export class StickerAlbumScene extends Phaser.Scene {
     });
 
     ISLANDS.forEach((island, idx) => {
-      const x = 375 + idx * 106;
+      // Compact single row fits all 10 islands between the Back button and the Adult padlock.
+      const x = 228 + idx * 94;
       const y = 68;
       const c = this.add.container(x, y).setDepth(44);
       const ring = this.add.graphics();
-      const circle = this.add.circle(0, 0, 42, 0xfffbf3, 0.96).setStrokeStyle(5, 0xd9c7b4, 1);
-      const icon = this.add.image(0, 0, `island:${island.icon}`).setDisplaySize(78, 78);
+      const circle = this.add.circle(0, 0, 36, 0xfffbf3, 0.96).setStrokeStyle(4, 0xd9c7b4, 1);
+      const icon = this.add.image(0, 0, `island:${island.icon}`).setDisplaySize(62, 62);
       c.add([ring, circle, icon]);
-      c.setInteractive(new Phaser.Geom.Circle(0, 0, 46), Phaser.Geom.Circle.Contains);
+      c.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
       c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
         if (this.page === island.id) return;
         gameState.audio.playSfx("ui_page");
@@ -86,7 +87,7 @@ export class StickerAlbumScene extends Phaser.Scene {
         this.drawPage();
       });
       this.tabObjs.push({ id: island.id, ring, x, y });
-      hotspot(this, { id: `tab:${island.id}`, x, y, r: 46, meta: { islandId: island.id, index: idx } });
+      hotspot(this, { id: `tab:${island.id}`, x, y, r: 40, meta: { islandId: island.id, index: idx } });
     });
 
     addIconButton(this, {
@@ -135,10 +136,10 @@ export class StickerAlbumScene extends Phaser.Scene {
       tab.ring.clear();
       if (active) {
         const color = Phaser.Display.Color.HexStringToColor(island.color).color;
-        tab.ring.lineStyle(6, color, 1);
-        tab.ring.strokeCircle(0, 0, 47);
+        tab.ring.lineStyle(5, color, 1);
+        tab.ring.strokeCircle(0, 0, 41);
         tab.ring.fillStyle(color, 0.22);
-        tab.ring.fillCircle(0, 0, 44);
+        tab.ring.fillCircle(0, 0, 38);
       }
     }
   }

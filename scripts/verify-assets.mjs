@@ -29,19 +29,19 @@ try {
 }
 if (art) {
   for (const word of WORDS) {
+    // Legacy layered SVG objects remain required only for the original core
+    // words; expansion words use Flaticon wordimg PNGs + a generic patch.
     const meta = art.objects?.[word.id];
-    if (!meta) {
-      errors.push(`art manifest missing object ${word.id}`);
-      continue;
+    if (meta) {
+      for (const layer of ["body", "eyes", "mouth"]) {
+        if (!meta.layers?.includes(layer)) errors.push(`object ${word.id} missing required layer ${layer}`);
+      }
+      for (const layer of meta.layers ?? []) mustExist(`assets/sprites/objects/${word.id}/${layer}.png`, 400);
     }
-    for (const layer of ["body", "eyes", "mouth"]) {
-      if (!meta.layers?.includes(layer)) errors.push(`object ${word.id} missing required layer ${layer}`);
-    }
-    for (const layer of meta.layers ?? []) mustExist(`assets/sprites/objects/${word.id}/${layer}.png`, 400);
     mustExist(`assets/sprites/patches/${word.id}.png`, 400);
   }
   for (const layer of art.pod.layers) mustExist(`assets/sprites/pod/${layer}.png`, 400);
-  for (const name of ["map", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])]) {
+  for (const name of ["map", "map_continents", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])]) {
     mustExist(`assets/bg/${name}.png`, 4000);
   }
   for (const icon of art.uiIcons) mustExist(`assets/sprites/ui/${icon}.png`, 400);

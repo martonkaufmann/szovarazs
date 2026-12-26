@@ -25,6 +25,7 @@ import {
   type GameChallenge,
 } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
+import { orderCellWidth, orderTileFontSize } from "../../logic/orderLayout.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
@@ -125,12 +126,6 @@ interface MatchChoiceVisual {
   image: Phaser.GameObjects.Image;
 }
 
-function tileWidth(g: string): number {
-  return g.length >= 3 ? 164 : g.length === 2 ? 132 : 104;
-}
-function tileFontSize(g: string): number {
-  return g.length >= 3 ? 44 : g.length === 2 ? 54 : 64;
-}
 function traceSlotWidth(g: string): number {
   return g.length >= 3 ? 98 : g.length === 2 ? 82 : 56;
 }
@@ -562,13 +557,13 @@ export class IslandGameScene extends Phaser.Scene {
 
     // Slots (left-to-right spelling). All tiles/slots in a word share the same
     // cell width so letters are evenly spaced regardless of digraph tiles.
-    const cellW = uniformCellWidth(word.graphemes, tileWidth);
+    const cellW = orderCellWidth(word.graphemes);
     this.orderSlots = [];
     word.graphemes.forEach((grapheme, i) => {
       const w = cellW;
       const container = this.add.container(0, ORDER_SLOTS.y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -2, upperGrapheme(grapheme), tileFontSize(grapheme), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(grapheme), orderTileFontSize(grapheme, cellW), "#3D2C20");
       label.setAlpha(0);
       container.add([bg, label]);
       layer.add(container);
@@ -584,7 +579,7 @@ export class IslandGameScene extends Phaser.Scene {
       const h = ORDER_TILE_H;
       const container = this.add.container(0, ORDER_TRAY.y);
       const bg = this.add.graphics();
-      const label = txt(this, 0, -2, upperGrapheme(t.value), tileFontSize(t.value), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(t.value), orderTileFontSize(t.value, cellW), "#3D2C20");
       container.add([bg, label]);
       container.setSize(w, h);
       layer.add(container);
@@ -1061,7 +1056,7 @@ export class IslandGameScene extends Phaser.Scene {
       bg.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
       bg.lineStyle(4, wordColor, 0.85);
       bg.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
-      const label = txt(this, 0, -2, upperGrapheme(expected), tileFontSize(expected), "#3D2C20");
+      const label = txt(this, 0, -2, upperGrapheme(expected), orderTileFontSize(expected, first.w), "#3D2C20");
       label.setAlpha(0.75);
       ghost.add([bg, label]);
       ghost.setAlpha(0.85);
@@ -2080,6 +2075,12 @@ export class IslandGameScene extends Phaser.Scene {
     gameState.completeRound();
     gameState.audio.stopVoice(20);
     const milestone = this.roundStartPoints < ISLAND_POINTS_NEEDED && this.points >= ISLAND_POINTS_NEEDED;
+    if (milestone) {
+      // Reaching the 5-point goal goes straight to the islands map: the newly
+      // unlocked next island celebrates there and every map button stays active.
+      this.scene.start("Map", { celebrateIslandId: this.islandId });
+      return;
+    }
     this.scene.start("Island", {
       islandId: this.islandId,
       roundDone: { activity: "island-game", freshWords: [...this.freshWords], milestone },

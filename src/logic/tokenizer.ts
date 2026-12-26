@@ -5,7 +5,7 @@
  * alphabet and must always stay together as one tile. Longest match wins:
  * `dzs` before `dz`/`dzs` never split, `cs`, `sz`, `ty`, `gy`, `ny`, `ly`, `dz`.
  */
-export const HUNGARIAN_DIGRAPHS = ["dzs", "cs", "sz", "ty", "gy", "ny", "ly", "dz"] as const;
+export const HUNGARIAN_DIGRAPHS = ["dzs", "cs", "sz", "ty", "gy", "ny", "ly", "dz", "zs"] as const;
 
 export const SHORT_VOWELS = new Set(["a", "e", "i", "o", "u", "ö", "ü"]);
 export const LONG_VOWELS = new Set(["á", "é", "í", "ó", "ő", "ú", "ű"]);

@@ -178,9 +178,9 @@ test.describe("World progression, album & adult corner", () => {
     await expect(adult).toBeVisible();
     await expect(page.locator("#adult-title")).toHaveText("Szóvarázs — Szülőknek");
 
-    // Progress overview: 6 islands × 8 words; simple met/not-met chips; points and words shown separately.
-    await expect(page.locator("#adult-progress .island-progress")).toHaveCount(6);
-    await expect(page.locator("#adult-progress .word-chip")).toHaveCount(48);
+    // Progress overview: 10 islands × 8 words; simple met/not-met chips; points and words shown separately.
+    await expect(page.locator("#adult-progress .island-progress")).toHaveCount(10);
+    await expect(page.locator("#adult-progress .word-chip")).toHaveCount(80);
     await expect(page.locator("#adult-progress .word-chip.status-met", { hasText: "mama" })).toHaveCount(1);
     await expect(page.locator("#adult-progress .word-chip.status-met", { hasText: "apa" })).toHaveCount(1);
     await expect(page.locator("#adult-progress .word-chip.status-not-met", { hasText: "baba" })).toHaveCount(1);
@@ -235,7 +235,7 @@ test.describe("World progression, album & adult corner", () => {
     expect(st.progress.settings.musicVolume).toBeCloseTo(0.2, 5);
     expect(st.progress.settings.voiceVolume).toBeCloseTo(0.55, 5);
     expect(st.progress.settings.sfxVolume).toBeCloseTo(0.4, 5);
-    await expect(page.locator("#adult-progress .word-chip.status-not-met")).toHaveCount(48);
+    await expect(page.locator("#adult-progress .word-chip.status-not-met")).toHaveCount(80);
     await expect(page.locator("#adult-progress .word-chip.status-met")).toHaveCount(0);
 
     // Close the panel: the visible Map scene rebuilds from reset progress.

@@ -16,7 +16,7 @@ Development-only tools (not part of the distributed game):
 
 ## Flaticon graphics (local evaluation — NOT committed to git, license required before public deploy)
 
-Word illustrations (48), visible UI button icons, map/island icons, the mascot bee Szikra (`347297`, Magnific, "Special Lineal color") and the PWA/favicon app icon are sourced from **Flaticon** (https://www.flaticon.com). Only selection **metadata** (numeric IDs, source page URLs, 512px CDN URLs, author names and license URL) is committed, in `art/flaticon-selection.json`.
+Word illustrations (80, including the 32 continent animal world), visible UI button icons, map/island icons (10 islands), the mascot bee Szikra (`347297`, Magnific, "Special Lineal color") and the PWA/favicon app icon are sourced from **Flaticon** (https://www.flaticon.com). Only selection **metadata** (numeric IDs, source page URLs, 512px CDN URLs, author names and license URL) is committed, in `art/flaticon-selection.json`.
 
 - Source PNGs are fetched by `scripts/prepare-flaticon.mjs` into gitignored `.flaticon-cache/` and `public/assets/flaticon/` (neither directory is committed to git).
 - Individual authors are recorded per item in `art/flaticon-selection.json` (e.g. Stickers, Magnific, Adorableninana, Meiliastudio, imaginationlol and others).

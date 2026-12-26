@@ -89,6 +89,46 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "ruha", islandId: "ruhak", syllables: ["ru", "ha"], phrase: "Ruha! Szép ruha!", sfx: "twirl", color: "#E87BB5" },
   { id: "cipo", islandId: "ruhak", syllables: ["ci", "pő"], phrase: "Cipő! Új cipő!", sfx: "step", color: "#7C6FE8" },
   { id: "zokni", islandId: "ruhak", syllables: ["zok", "ni"], phrase: "Zokni! Meleg zokni!", sfx: "tickle", color: "#F2B04B" },
+
+  // ── 7. Afrika ── continent animal expansion pack (adds zs digraph tile)
+  { id: "zsiraf", islandId: "afrika", syllables: ["zsi", "ráf"], phrase: "Zsiráf! Magas a zsiráf!", sfx: "squeak", color: "#F4B63F" },
+  { id: "zebra", islandId: "afrika", syllables: ["ze", "bra"], phrase: "Zebra! Csíkos a zebra!", sfx: "clop", color: "#8A8FA3" },
+  { id: "gepard", islandId: "afrika", syllables: ["ge", "párd"], phrase: "Gepárd! Gyors a gepárd!", sfx: "pat", color: "#F2C14E" },
+  { id: "vizilo", islandId: "afrika", syllables: ["ví", "zi", "ló"], phrase: "Víziló! Nagy a víziló!", sfx: "bloop", color: "#9B87C4" },
+  { id: "gorilla", islandId: "afrika", syllables: ["go", "ril", "la"], phrase: "Gorilla! Erős a gorilla!", sfx: "grunt", color: "#7A8194" },
+  { id: "elefant", islandId: "afrika", syllables: ["e", "le", "fánt"], phrase: "Elefánt! Nagy az elefánt!", sfx: "horn", color: "#A7B4C8" },
+  { id: "antilop", islandId: "afrika", syllables: ["an", "ti", "lop"], phrase: "Antilop! Szalad az antilop!", sfx: "step", color: "#E8B86B" },
+  { id: "oroszlan", islandId: "afrika", syllables: ["o", "rosz", "lán"], phrase: "Oroszlán! Üvölt az oroszlán!", sfx: "fanfare", color: "#F0A33A" },
+
+  // ── 8. Dél-Amerika ── continent animal expansion pack (longer real animal words, 3 syllables)
+  { id: "ara", islandId: "damerika", syllables: ["a", "ra"], phrase: "Ara! Színes az ara!", sfx: "screech", color: "#E85D75" },
+  { id: "puma", islandId: "damerika", syllables: ["pu", "ma"], phrase: "Puma! Ugrál a puma!", sfx: "pat", color: "#D9B48F" },
+  { id: "lama", islandId: "damerika", syllables: ["lá", "ma"], phrase: "Láma! Szőrös a láma!", sfx: "swish", color: "#EAC9A3" },
+  { id: "tukan", islandId: "damerika", syllables: ["tu", "kán"], phrase: "Tukán! Nagy a csőre a tukánnak!", sfx: "knock", color: "#E8953F" },
+  { id: "tapir", islandId: "damerika", syllables: ["ta", "pír"], phrase: "Tapír! Fekete-fehér a tapír!", sfx: "plop", color: "#6E7A85" },
+  { id: "kondor", islandId: "damerika", syllables: ["kon", "dor"], phrase: "Kondor! Magasan száll a kondor!", sfx: "wind", color: "#5C6B7A" },
+  { id: "piranha", islandId: "damerika", syllables: ["pi", "ran", "ha"], phrase: "Piranha! Éhes a piranha!", sfx: "bubble", color: "#D96B5B" },
+  { id: "krokodil", islandId: "damerika", syllables: ["kro", "ko", "dil"], phrase: "Krokodil! Zöld a krokodil!", sfx: "clap", color: "#6FA457" },
+
+  // ── 9. Ázsia ── continent animal expansion pack (adds ly digraph tile via bivaly; reinforces sz, gy)
+  { id: "kigyo", islandId: "azsia", syllables: ["kí", "gyó"], phrase: "Kígyó! Kúszik a kígyó!", sfx: "pssh", color: "#7BC47F" },
+  { id: "bivaly", islandId: "azsia", syllables: ["bi", "valy"], phrase: "Bivaly! Erős a bivaly!", sfx: "thump", color: "#7A6A5E" },
+  { id: "panda", islandId: "azsia", syllables: ["pan", "da"], phrase: "Panda! Rágja a bambuszt a panda!", sfx: "crunch", color: "#EDEDED" },
+  { id: "medve", islandId: "azsia", syllables: ["med", "ve"], phrase: "Medve! Integet a medve!", sfx: "grunt", color: "#C98A7A" },
+  { id: "tigris", islandId: "azsia", syllables: ["tig", "ris"], phrase: "Tigris! Csíkos a tigris!", sfx: "grunt", color: "#F08A3C" },
+  { id: "delfin", islandId: "azsia", syllables: ["del", "fin"], phrase: "Delfin! Ugrál a delfin!", sfx: "bubble", color: "#6C9BD2" },
+  { id: "makako", islandId: "azsia", syllables: ["ma", "ká", "kó"], phrase: "Makákó! Ugrál a makákó!", sfx: "giggle", color: "#C99A6B" },
+  { id: "varanusz", islandId: "azsia", syllables: ["va", "rá", "nusz"], phrase: "Varánusz! Nagy gyík a varánusz!", sfx: "slime", color: "#7D9B5B" },
+
+  // ── 10. Ausztrália ── continent animal expansion pack
+  { id: "emu", islandId: "ausztralia", syllables: ["e", "mu"], phrase: "Emu! Fut az emu!", sfx: "step", color: "#C9A98A" },
+  { id: "kivi", islandId: "ausztralia", syllables: ["ki", "vi"], phrase: "Kivi! Kicsi a kivi!", sfx: "tickle", color: "#8B6F4E" },
+  { id: "foka", islandId: "ausztralia", syllables: ["fó", "ka"], phrase: "Fóka! Úszik a fóka!", sfx: "bubble", color: "#9AA7B5" },
+  { id: "capa", islandId: "ausztralia", syllables: ["cá", "pa"], phrase: "Cápa! Úszik a cápa!", sfx: "swish", color: "#7A93A8" },
+  { id: "koala", islandId: "ausztralia", syllables: ["ko", "a", "la"], phrase: "Koala! Alszik a koala!", sfx: "giggle", color: "#A8B8C8" },
+  { id: "balna", islandId: "ausztralia", syllables: ["bál", "na"], phrase: "Bálna! Nagy a bálna!", sfx: "bloop", color: "#6C9BD2" },
+  { id: "kakadu", islandId: "ausztralia", syllables: ["ka", "ka", "du"], phrase: "Kakadu! Beszél a kakadu!", sfx: "squeak", color: "#F2C94C" },
+  { id: "kenguru", islandId: "ausztralia", syllables: ["ken", "gu", "ru"], phrase: "Kenguru! Ugrál a kenguru!", sfx: "bounce", color: "#D98E5B" },
 ];
 
 function buildWord(raw: RawWord): WordDef {
@@ -134,7 +174,7 @@ export const ISLAND_WORDS: Readonly<Record<IslandId, readonly WordDef[]>> = Obje
   ISLANDS.map((island) => [island.id, wordsOfIsland(island.id)]),
 ) as Record<IslandId, readonly WordDef[]>;
 
-/** Every grapheme tile used across the 48 words, sorted Hungarian-alphabet-ish. */
+/** Every grapheme tile used across all words, sorted Hungarian-alphabet-ish. */
 export const ALL_GRAPHEMES: readonly string[] = [...new Set(WORDS.flatMap((w) => w.graphemes))].sort((a, b) => {
   const order = "aábcdeéfghiíjklmnoóöőpqrstuúüűvwxyz";
   return a.localeCompare(b, "hu");
