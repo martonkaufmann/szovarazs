@@ -1,0 +1,137 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { ALL_CLIPS } from "../src/data/clipScript.ts";
+import { ALL_GRAPHEMES, WORDS } from "../src/data/words.ts";
+import { ISLANDS } from "../src/data/islands.ts";
+import { TRACE_GLYPHS } from "../src/data/traceGlyphs.ts";
+import { phonemeSlug } from "../src/logic/tokenizer.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pub = join(root, "public");
+const src = join(root, "src");
+
+function fileProblems(abs: string, label: string, minBytes: number): string[] {
+  if (!existsSync(abs)) return [`missing ${label}`];
+  const size = statSync(abs).size;
+  return size < minBytes ? [`too small (${size} B) ${label}`] : [];
+}
+
+function pngSize(abs: string): { width: number; height: number } | null {
+  if (!existsSync(abs)) return null;
+  const buf = readFileSync(abs);
+  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+describe("committed asset integrity (no generation scripts needed)", () => {
+  it("ships all ground patches, backgrounds, FX sprites and map sprites listed in art-manifest.json", () => {
+    const problems: string[] = [];
+    const art = JSON.parse(readFileSync(join(pub, "assets/art-manifest.json"), "utf8"));
+    for (const word of WORDS) {
+      problems.push(...fileProblems(join(pub, `assets/sprites/patches/${word.id}.png`), `patches/${word.id}.png`, 400));
+    }
+    const bgs = ["map", "title", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
+    for (const name of bgs) {
+      problems.push(...fileProblems(join(pub, `assets/bg/${name}.png`), `bg/${name}.png`, 4000));
+    }
+    for (const fx of art.fx) {
+      problems.push(...fileProblems(join(pub, `assets/sprites/fx/${fx}.png`), `fx/${fx}.png`, 200));
+    }
+    const mapSprites = art.mapSprites ?? [];
+    if (mapSprites.length !== ISLANDS.length * 7 + 6) {
+      problems.push(`art manifest has ${mapSprites.length} mapSprites, expected ${ISLANDS.length * 7 + 6}`);
+    }
+    for (const s of mapSprites) {
+      problems.push(...fileProblems(join(pub, `assets/sprites/map/${s.name}.png`), `map/${s.name}.png`, s.name === "glow" ? 500 : 1500));
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("ships all Flaticon word, UI, island, mascot and PWA icon PNGs at valid dimensions", () => {
+    const problems: string[] = [];
+    for (const word of WORDS) {
+      const rel = `assets/flaticon/words/${word.id}.png`;
+      problems.push(...fileProblems(join(pub, rel), rel, 3000));
+      const dim = pngSize(join(pub, rel));
+      if (!dim || dim.width < 256 || dim.height < 256) problems.push(`invalid word icon PNG ${rel}: ${JSON.stringify(dim)}`);
+    }
+    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game"]) {
+      const rel = `assets/flaticon/ui/${icon}.png`;
+      problems.push(...fileProblems(join(pub, rel), rel, 2000));
+      if (!pngSize(join(pub, rel))) problems.push(`not a valid PNG: ${rel}`);
+    }
+    for (const island of ISLANDS) {
+      const rel = `assets/flaticon/islands/${island.icon}.png`;
+      problems.push(...fileProblems(join(pub, rel), rel, 2000));
+      if (!pngSize(join(pub, rel))) problems.push(`not a valid PNG: ${rel}`);
+    }
+    const mascotRel = "assets/flaticon/mascot/bee.png";
+    problems.push(...fileProblems(join(pub, mascotRel), mascotRel, 2000));
+    if (!pngSize(join(pub, mascotRel))) problems.push(`not a valid PNG: ${mascotRel}`);
+
+    const expectedIcons: Record<string, [number, number]> = {
+      "icon-192.png": [192, 192],
+      "icon-512.png": [512, 512],
+      "icon-192-maskable.png": [192, 192],
+      "icon-512-maskable.png": [512, 512],
+      "apple-touch-icon.png": [180, 180],
+      "favicon-32.png": [32, 32],
+      "favicon-64.png": [64, 64],
+    };
+    for (const [file, [w, h]] of Object.entries(expectedIcons)) {
+      const rel = `assets/flaticon/icons/${file}`;
+      problems.push(...fileProblems(join(pub, rel), rel, 500));
+      const dim = pngSize(join(pub, rel));
+      if (!dim || dim.width !== w || dim.height !== h) problems.push(`${rel} expected ${w}x${h}, got ${JSON.stringify(dim)}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("ships CREDITS.md provenance file for bundled assets", () => {
+    const problems: string[] = [];
+    problems.push(...fileProblems(join(root, "CREDITS.md"), "CREDITS.md", 500));
+    expect(problems).toEqual([]);
+  });
+
+  it("ships every trace glyph definition and its ghost/stroke PNG layers", () => {
+    const problems: string[] = [];
+    if (Object.keys(TRACE_GLYPHS).length !== ALL_GRAPHEMES.length) {
+      problems.push(`traceGlyphs.ts has ${Object.keys(TRACE_GLYPHS).length} glyphs, expected ${ALL_GRAPHEMES.length}`);
+    }
+    for (const grapheme of ALL_GRAPHEMES) {
+      const glyph = TRACE_GLYPHS[grapheme];
+      const slug = phonemeSlug(grapheme);
+      if (!glyph || glyph.strokes.length === 0) {
+        problems.push(`missing tracing glyph for "${grapheme}"`);
+        continue;
+      }
+      problems.push(...fileProblems(join(pub, `assets/trace/${slug}_ghost.png`), `trace/${slug}_ghost.png`, 300));
+      glyph.strokes.forEach((_, i) => {
+        problems.push(...fileProblems(join(pub, `assets/trace/${slug}_s${i}.png`), `trace/${slug}_s${i}.png`, 150));
+      });
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("ships all 286 voice clips in audio manifest, plus every SFX and island music loop", () => {
+    const problems: string[] = [];
+    const audio = JSON.parse(readFileSync(join(pub, "assets/audio/manifest.json"), "utf8"));
+    for (const clip of ALL_CLIPS) {
+      const entry = audio.clips?.[clip.key];
+      if (!entry) problems.push(`audio manifest missing ${clip.key}`);
+      problems.push(...fileProblems(join(pub, `assets/audio/${clip.file}`), `audio/${clip.file}`, clip.category === "phoneme" ? 600 : 400));
+    }
+    for (const word of WORDS) {
+      problems.push(...fileProblems(join(pub, `assets/audio/sfx/${word.sfx}.mp3`), `sfx/${word.sfx}.mp3`, 300));
+    }
+    for (const name of ["ui_sparkle", "ui_pop", "ui_hatch", "ui_oops", "ui_button", "ui_correct", "ui_zzz", "ui_island", "ui_round", "ui_page"]) {
+      problems.push(...fileProblems(join(pub, `assets/audio/sfx/${name}.mp3`), `sfx/${name}.mp3`, 300));
+    }
+    for (const island of ISLANDS) {
+      problems.push(...fileProblems(join(pub, `assets/audio/music/${island.id}.mp3`), `music/${island.id}.mp3`, 5000));
+    }
+    expect(problems).toEqual([]);
+  });
+});

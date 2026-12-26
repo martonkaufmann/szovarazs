@@ -3,7 +3,7 @@ import { gameState, type Hotspot } from "./GameContext.ts";
 import { shouldShowFullscreenButton, toggleFullscreenSafe } from "../pwa/fullscreen.ts";
 import { upperWord } from "../logic/textDisplay.ts";
 
-export const FONT_FAMILY = '"Baloo 2", "Nunito", system-ui, sans-serif';
+export const FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export interface TextStyleOpts {
   weight?: "bold" | "normal";

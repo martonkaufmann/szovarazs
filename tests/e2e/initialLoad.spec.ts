@@ -1,68 +1,118 @@
 import { test, expect } from "@playwright/test";
-import { openApp } from "./helpers.ts";
+import { FAST_QUERY, openApp, waitScene } from "./helpers.ts";
 
-test.describe("Inline initial shell and priority font loading", () => {
-  test("index.html ships inlined CSS, inline boot icon/favicons and valid font preload links", async ({ page }) => {
+test.describe("Inline initial shell and system fonts (instant text, zero shifting)", () => {
+  test("index.html ships inlined CSS and data-URI icons with zero web font preloads or visibility gating", async ({ page }) => {
     const res = await page.request.get("/index.html");
     expect(res.ok()).toBe(true);
     const html = await res.text();
 
     expect(html).not.toContain('rel="stylesheet"');
     expect(html).toContain('id="boot-critical"');
-    expect(html).toMatch(/font-display:\s*block/);
     expect(html).toContain('src="data:image/png;base64,');
     expect(html).toContain('href="data:image/png;base64,');
-
-    const preloads = [...html.matchAll(/<link rel="preload" href="(\.\/[^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1]!);
-    expect(preloads).toHaveLength(6);
-    for (const href of preloads) {
-      const r = await page.request.get(href);
-      expect(r.ok(), `font preload ${href} HTTP status`).toBe(true);
-      const ct = r.headers()["content-type"] ?? "";
-      expect(ct.toLowerCase()).not.toContain("text/html");
-      const buf = await r.body();
-      expect(buf.byteLength).toBeGreaterThan(10_000);
-    }
+    expect(html).not.toContain('as="font"');
+    expect(html).not.toContain(".woff2");
+    expect(html).not.toContain("@font-face");
+    expect(html).not.toContain("fonts-ready");
+    expect(html).toContain('<div class="boot-title">Szóvarázs</div>');
+    expect(html).toContain('<p class="boot-note">Ébredezik a varázsvilág…</p>');
   });
 
-  test("page load makes zero external stylesheet requests and all font subsets finish loading before game starts", async ({ page }) => {
+  test("boot title and Ébredezik text are visible immediately while game JS is still downloading, with 0 layout shift and 0 font requests", async ({ page }) => {
+    // Hold the main game JS bundle until explicitly released so we prove the HTML
+    // boot screen paints its full text BEFORE any game script could run.
+    let releaseJs: (() => void) | null = null;
+    const jsGate = new Promise<void>((resolve) => {
+      releaseJs = resolve;
+    });
+    await page.route("**/assets/index-*.js", async (route) => {
+      await jsGate;
+      await route.continue();
+    });
+
+    const fontRequests: string[] = [];
     const cssRequests: string[] = [];
-    const fontResponses: Array<{ url: string; status: number; ct: string }> = [];
     page.on("request", (req) => {
+      if (req.resourceType() === "font" || req.url().includes(".woff")) fontRequests.push(req.url());
       if (req.resourceType() === "stylesheet") cssRequests.push(req.url());
     });
-    page.on("response", (res) => {
-      if (res.url().includes(".woff2")) {
-        fontResponses.push({ url: res.url(), status: res.status(), ct: res.headers()["content-type"] ?? "" });
-      }
+
+    // Collect browser-native layout shifts (CLS) from before first paint.
+    await page.addInitScript(() => {
+      (window as unknown as { __cls?: number }).__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as Array<PerformanceEntry & { hadRecentInput?: boolean; value?: number }>) {
+          if (!entry.hadRecentInput) (window as unknown as { __cls: number }).__cls += entry.value ?? 0;
+        }
+      }).observe({ type: "layout-shift", buffered: true });
     });
 
-    await openApp(page);
+    await page.goto(`/${FAST_QUERY}`, { waitUntil: "commit" });
 
-    expect(cssRequests).toEqual([]);
-    expect(fontResponses.length).toBeGreaterThanOrEqual(6);
-    for (const f of fontResponses) {
-      expect(f.status, `font response ${f.url}`).toBe(200);
-      expect(f.ct.toLowerCase()).not.toContain("text/html");
-    }
+    const title = page.locator("#boot-loader .boot-title");
+    const note = page.locator("#boot-loader .boot-note");
+    // Both must be visible while the JS bundle gate is still closed.
+    await expect(title).toBeVisible();
+    await expect(note).toBeVisible();
+    expect(await title.textContent()).toBe("Szóvarázs");
+    expect(await note.textContent()).toBe("Ébredezik a varázsvilág…");
 
-    const fontState = await page.evaluate(async () => {
-      await document.fonts.ready;
+    const early = await page.evaluate(() => {
+      const t = document.querySelector("#boot-loader .boot-title")!;
+      const n = document.querySelector("#boot-loader .boot-note")!;
+      const tc = getComputedStyle(t);
+      const nc = getComputedStyle(n);
       return {
-        fontsReadyClass: document.documentElement.classList.contains("fonts-ready"),
-        check600Oe: document.fonts.check('600 48px "Baloo 2"', "ő"),
-        check700Ue: document.fonts.check('700 48px "Baloo 2"', "ű"),
-        check800Oe: document.fonts.check('800 48px "Baloo 2"', "ő"),
-        statuses: [...document.fonts].map((f) => f.status),
-        bootLoaderCount: document.querySelectorAll("#boot-loader").length,
+        bootLoaderPresent: !!document.getElementById("boot-loader"),
+        gameBooted: Boolean((window as unknown as { __szovarazsReady?: boolean }).__szovarazsReady),
+        titleVis: tc.visibility,
+        noteVis: nc.visibility,
+        titleFamily: tc.fontFamily,
+        titleBox: t.getBoundingClientRect().toJSON(),
+        noteBox: n.getBoundingClientRect().toJSON(),
+        fontFaces: document.fonts.size,
       };
     });
-    expect(fontState.fontsReadyClass).toBe(true);
-    expect(fontState.check600Oe).toBe(true);
-    expect(fontState.check700Ue).toBe(true);
-    expect(fontState.check800Oe).toBe(true);
-    expect(fontState.statuses.length).toBeGreaterThanOrEqual(6);
-    expect(fontState.statuses.every((s) => s === "loaded")).toBe(true);
-    expect(fontState.bootLoaderCount).toBe(0);
+    expect(early.bootLoaderPresent).toBe(true);
+    expect(early.gameBooted).toBe(false); // game JS still blocked by route gate
+    expect(early.titleVis).toBe("visible");
+    expect(early.noteVis).toBe("visible");
+    expect(early.titleFamily).toContain("system-ui");
+    expect(early.titleFamily).not.toContain("Baloo");
+    expect(early.fontFaces).toBe(0);
+
+    // Wait several frames while JS is still held: text must not move.
+    await page.waitForTimeout(300);
+    const mid = await page.evaluate(() => ({
+      titleBox: document.querySelector("#boot-loader .boot-title")!.getBoundingClientRect().toJSON(),
+      noteBox: document.querySelector("#boot-loader .boot-note")!.getBoundingClientRect().toJSON(),
+    }));
+    expect(mid.titleBox).toEqual(early.titleBox);
+    expect(mid.noteBox).toEqual(early.noteBox);
+
+    releaseJs!();
+    await waitScene(page, "Title", 15_000);
+    await page.waitForTimeout(400);
+
+    const cls = await page.evaluate(() => (window as unknown as { __cls?: number }).__cls ?? 0);
+    expect(cls).toBe(0);
+    expect(fontRequests).toEqual([]);
+    expect(cssRequests).toEqual([]);
+  });
+
+  test("page uses zero @font-face rules and system font everywhere", async ({ page }) => {
+    await openApp(page);
+    const info = await page.evaluate(() => ({
+      fontFaces: document.fonts.size,
+      bodyFont: getComputedStyle(document.body).fontFamily,
+      loaderGone: !document.getElementById("boot-loader"),
+      ready: (window as unknown as { __szovarazsReady?: boolean }).__szovarazsReady,
+    }));
+    expect(info.fontFaces).toBe(0);
+    expect(info.bodyFont).toContain("system-ui");
+    expect(info.bodyFont).not.toContain("Baloo");
+    expect(info.loaderGone).toBe(true);
+    expect(info.ready).toBe(true);
   });
 });

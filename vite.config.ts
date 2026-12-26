@@ -5,10 +5,9 @@ import { VitePWA } from "vite-plugin-pwa";
 
 
 /**
- * Inlines all built CSS into index.html <style> tags, converts boot icon and favicon
- * URLs into inline data URIs, and injects high-priority font preloads matching the
- * exact hashed woff2 URLs referenced by the inlined CSS. Eliminates FOUC (unstyled
- * flash) and external CSS/icon requests on the initial loading screen.
+ * Inlines all built CSS into index.html <style> tags and converts boot icon and
+ * favicon URLs into inline data URIs. Eliminates FOUC (unstyled flash) and external
+ * CSS/icon requests on the initial loading screen. Fonts are system fonts (no woff2).
  */
 function inlineShellPlugin(): Plugin {
   let rootDir = process.cwd();
@@ -51,16 +50,6 @@ function inlineShellPlugin(): Plugin {
       // Inline initial boot icon <img> and favicon/apple-touch <link> images.
       html = html.replace(/(src=")\.\/assets\/flaticon\/icons\/([^"]+)(")/g, (_m, pre: string, file: string, post: string) => `${pre}${iconDataUri(file)}${post}`);
       html = html.replace(/(href=")\.\/assets\/flaticon\/icons\/([^"]+)(")/g, (_m, pre: string, file: string, post: string) => `${pre}${iconDataUri(file)}${post}`);
-
-      // Font <link rel="preload"> matching exact emitted hashed woff2 URLs.
-      const woff2Files = Object.values(bundle)
-        .filter((item) => item.type === "asset" && item.fileName.startsWith("assets/baloo2-") && item.fileName.endsWith(".woff2"))
-        .map((item) => item.fileName)
-        .sort();
-      const preloads = woff2Files
-        .map((file) => `<link rel="preload" href="./${file}" as="font" type="font/woff2" crossorigin>`)
-        .join("\n    ");
-      html = html.replace(/<meta charset="UTF-8"\s*\/?>/i, (m) => `${m}\n    ${preloads}`);
 
       // Keep the emitted .css asset in bundle so Workbox's precache manifest entry
       // still points to a real file on disk; HTML no longer requests it via <link>.
@@ -133,7 +122,7 @@ export default defineConfig({
       },
       injectManifest: {
         rollupFormat: "iife",
-        globPatterns: ["**/*.{js,css,html,woff2,png,mp3,json,svg}"],
+        globPatterns: ["**/*.{js,css,html,png,mp3,json,svg}"],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
       devOptions: { enabled: false },

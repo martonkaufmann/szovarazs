@@ -13,7 +13,7 @@
   --ok: #2f9b65;
   --warn: #d99a1f;
   --none: #a9b4bf;
-  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 

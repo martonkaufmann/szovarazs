@@ -1,11 +1,7 @@
 node_modules/
 dist/
-dev-dist/
-*.tsbuildinfo
-.DS_Store
 artifacts/
 playwright-report/
 test-results/
+.DS_Store
 *.log
-.flaticon-cache/
-public/assets/flaticon/

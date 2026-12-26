@@ -1,4 +1,3 @@
-import "./styles/fonts.css";
 import "./styles/main.css";
 import Phaser from "phaser";
 import { gameState, type ArtManifest } from "./game/GameContext.ts";
@@ -23,27 +22,6 @@ async function loadJson<T>(path: string): Promise<T> {
   const res = await fetch(assetUrl(path));
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
-}
-
-async function waitForFonts(): Promise<void> {
-  // Include Hungarian latin-ext characters (ő/ű) so BOTH latin and latin-ext
-  // subsets of every weight load before any DOM or Phaser canvas text is drawn.
-  const sample = "BESbswyőűÁÉÍÓÖŐÚÜŰáéíóöőúüű";
-  try {
-    await Promise.race([
-      (async () => {
-        await Promise.all([
-          document.fonts.load('600 48px "Baloo 2"', sample),
-          document.fonts.load('700 48px "Baloo 2"', sample),
-          document.fonts.load('800 48px "Baloo 2"', sample),
-        ]);
-        await document.fonts.ready;
-      })(),
-      new Promise<void>((resolve) => window.setTimeout(resolve, 3000)),
-    ]);
-  } catch {
-    // Continue gracefully if a font fails; callers still unhide text below.
-  }
 }
 
 function showBootError(err: unknown): void {
@@ -77,9 +55,6 @@ async function boot(): Promise<void> {
 
     const adult = createAdultCorner();
     gameState.openAdultGate = () => adult.openGate();
-
-    await waitForFonts();
-    document.documentElement.classList.add("fonts-ready");
 
     // E2E builds render with Canvas 2D and unsmoothed frame deltas so timers and
     // pointer input track wall time on software-rendered CI runners.

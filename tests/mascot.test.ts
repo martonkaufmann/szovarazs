@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -6,43 +6,21 @@ import { describe, expect, it } from "vitest";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (rel: string): any => JSON.parse(readFileSync(join(root, rel), "utf8"));
 
-describe("mascot bee asset metadata", () => {
-  it("uses the same Magnific / style 15 Special Lineal color family as the other Flaticon icons", () => {
-    const selection = readJson("art/flaticon-selection.json");
-    expect(selection.mascot).toEqual({
-      id: "347297",
-      name: "Bee",
-      kind: "icon",
-      style: "15",
-      familyName: "Special",
-      author: "Magnific",
-      packName: "Easter",
-      pngUrl512: "https://cdn-icons-png.flaticon.com/512/347/347297.png",
-      pageUrl: "https://www.flaticon.com/free-icon/bee_347297",
-      licenseUrl: "https://media.flaticon.com/license/license.pdf",
-    });
-    // Matches the dominant UI/island/app-icon family: Magnific "Special Lineal color" (style 15).
-    const family = [
-      selection.appIcon,
-      selection.mascot,
-      selection.ui.adult,
-      selection.ui.album,
-      selection.ui.play_again,
-      selection.ui.island_game,
-      selection.islands.otthon,
-    ] as Array<{ author: string; style: string; familyName: string }>;
-    for (const item of family) {
-      expect(item.author).toBe("Magnific");
-      expect(item.style).toBe("15");
-      expect(item.familyName).toBe("Special");
-    }
+describe("mascot bee and art manifest assets", () => {
+  it("ships the mascot bee PNG and documents its Flaticon source in CREDITS.md", () => {
+    const beePath = join(root, "public/assets/flaticon/mascot/bee.png");
+    expect(statSync(beePath).size).toBeGreaterThan(2000);
+    const header = readFileSync(beePath).subarray(0, 24).toString("ascii");
+    expect(header).toContain("PNG");
+
+    const credits = readFileSync(join(root, "CREDITS.md"), "utf8");
+    expect(credits).toContain("347297");
+    expect(credits).toContain("Magnific");
   });
 
-  it("keeps legacy mascot, magic pod and layered object art out of the art source and manifest", () => {
-    const source = readJson("art/art-source.json");
+  it("keeps legacy mascot, magic pod and layered object art out of the committed art manifest", () => {
     const manifest = readJson("public/assets/art-manifest.json");
     for (const key of ["mascot", "pod", "objects", "uiIcons", "islandIcons"]) {
-      expect(source[key], `source.${key}`).toBeUndefined();
       expect(manifest[key], `manifest.${key}`).toBeUndefined();
     }
     expect(manifest.mapSprites.length).toBeGreaterThan(0);

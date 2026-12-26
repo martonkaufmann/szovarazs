@@ -13,13 +13,12 @@
       #game-root canvas { display: block; touch-action: none; }
       #boot-loader { position: absolute; inset: 0; z-index: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; background: linear-gradient(180deg, #fff2dc 0%, #ffe3d0 58%, #ffd2c2 100%); text-align: center; padding: 1.5rem; box-sizing: border-box; color: #3d2c20; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
       #boot-loader img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 12px 30px rgb(74 55 40 / 20%); }
-      .boot-title { font-family: "Baloo 2", "Nunito", system-ui, sans-serif; font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); letter-spacing: -0.01em; line-height: 1.05; margin: 0; }
+      .boot-title { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); letter-spacing: -0.01em; line-height: 1.05; margin: 0; }
       .boot-dots { display: flex; gap: 0.45rem; margin-top: 0.2rem; }
       .boot-dots span { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: #ff7b6b; animation: bootBounce 1s ease-in-out infinite; }
       .boot-dots span:nth-child(2) { background: #ffd23f; animation-delay: 0.14s; }
       .boot-dots span:nth-child(3) { background: #45bfb3; animation-delay: 0.28s; }
       .boot-note { margin: 0.2rem 0 0; color: #7b6858; font-size: 1rem; font-weight: 600; }
-      html:not(.fonts-ready) .boot-title, html:not(.fonts-ready) .boot-note { visibility: hidden; }
       #rotate-overlay { display: none; }
       @keyframes bootBounce { 0%, 100% { transform: translateY(0); opacity: 0.75; } 50% { transform: translateY(-9px); opacity: 1; } }
     </style>
