@@ -97,9 +97,9 @@ describe("progress rules (v2)", () => {
 
   it("recordSummon awakens words, tracks hints/summoned and does not award points", () => {
     let state = createFreshProgress();
-    state = recordSummon(state, "mama", { hinted: true, now: 10 });
-    state = recordSummon(state, "mama", { now: 20 });
-    expect(wordProgress(state, "mama")).toEqual({ met: true, summoned: 2, hinted: 1, lastPracticedAt: 20 });
+    state = recordSummon(state, "anya", { hinted: true, now: 10 });
+    state = recordSummon(state, "anya", { now: 20 });
+    expect(wordProgress(state, "anya")).toEqual({ met: true, summoned: 2, hinted: 1, lastPracticedAt: 20 });
     expect(islandPoints(state, "otthon")).toBe(0);
     expect(metCount(state, "otthon")).toBe(1);
     expect(islandComplete(state, "otthon")).toBe(false);
@@ -128,7 +128,7 @@ describe("progress rules (v2)", () => {
 
   it("persists/loads schema v2, discards legacy v1, and recovers from corrupt or unavailable storage", () => {
     const storage = memoryStorage();
-    storage.setItem(LEGACY_PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { mama: { met: true } } } }));
+    storage.setItem(LEGACY_PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { anya: { met: true } } } }));
     let state = summonFirst(createFreshProgress(), "otthon", 3, 500);
     state = awardPoints(state, "otthon", 2);
     state = updateSettings(state, { musicVolume: 0.1 });
@@ -139,7 +139,7 @@ describe("progress rules (v2)", () => {
     expect(storage.getItem(PROGRESS_KEY)).toContain('"schemaVersion":2');
 
     // Legacy schemaVersion in v2 slot is rejected as fresh.
-    storage.setItem(PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { mama: { met: true } } } }));
+    storage.setItem(PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { anya: { met: true } } } }));
     expect(loadProgress(storage)).toEqual(createFreshProgress());
 
     storage.setItem(PROGRESS_KEY, "{not valid json");
@@ -159,11 +159,11 @@ describe("progress rules (v2)", () => {
 
     const merged = normalizeProgress({
       schemaVersion: 2,
-      islands: { otthon: { mama: { met: true, summoned: 2 } } },
+      islands: { otthon: { anya: { met: true, summoned: 2 } } },
       islandGoals: { otthon: { points: 99, modeBag: ["trace", "order", "match", "trace", "order"] } },
       settings: { voiceVolume: 0.5 },
     });
-    expect(merged.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 0 });
+    expect(merged.islands.otthon["anya"]).toMatchObject({ met: true, summoned: 2, hinted: 0 });
     expect(merged.islands.otthon["apa"]?.met).toBe(false);
     expect(merged.islandGoals.otthon.points).toBe(5);
     expect(merged.islandGoals.otthon.modeBag).toEqual(["trace", "order", "match", "trace", "order"]);
@@ -190,12 +190,12 @@ describe("progress rules (v2)", () => {
   it("migrates legacy two-mode bags to a valid three-mode bag without losing points or awakened words", () => {
     const state = normalizeProgress({
       schemaVersion: 2,
-      islands: { otthon: { mama: { met: true, summoned: 2, hinted: 1 } } },
+      islands: { otthon: { anya: { met: true, summoned: 2, hinted: 1 } } },
       islandGoals: { otthon: { points: 3, modeBag: ["trace", "order", "trace", "order", "trace"] } },
       settings: { musicVolume: 0.2 },
       stats: { roundsCompleted: 4 },
     });
-    expect(state.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
+    expect(state.islands.otthon["anya"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
     expect(state.islandGoals.otthon.points).toBe(3);
     expect(state.islandGoals.otthon.modeBag).toHaveLength(5);
     expect(new Set(state.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
@@ -208,14 +208,14 @@ describe("progress rules (v2)", () => {
       PROGRESS_KEY,
       JSON.stringify({
         schemaVersion: 2,
-        islands: { otthon: { mama: { met: true, summoned: 1 } } },
+        islands: { otthon: { anya: { met: true, summoned: 1 } } },
         islandGoals: { otthon: { points: 4, modeBag: ["trace", "order", "trace", "order", "trace"] } },
         settings: {},
         stats: { roundsCompleted: 1 },
       }),
     );
     const loaded = loadProgress(storage);
-    expect(loaded.islands.otthon["mama"]?.met).toBe(true);
+    expect(loaded.islands.otthon["anya"]?.met).toBe(true);
     expect(loaded.islandGoals.otthon.points).toBe(4);
     expect(new Set(loaded.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
   });
@@ -249,7 +249,7 @@ describe("progress rules (v2)", () => {
       JSON.stringify({
         schemaVersion: 2,
         islands: {
-          otthon: { mama: { met: true, summoned: 2, hinted: 1, lastPracticedAt: 5 } },
+          otthon: { anya: { met: true, summoned: 2, hinted: 1, lastPracticedAt: 5 } },
           ruhak: { cipo: { met: true, summoned: 1, hinted: 0, lastPracticedAt: 7 } },
         },
         islandGoals: {
@@ -261,7 +261,7 @@ describe("progress rules (v2)", () => {
       }),
     );
     const loaded = loadProgress(storage);
-    expect(loaded.islands.otthon["mama"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
+    expect(loaded.islands.otthon["anya"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
     expect(loaded.islandGoals.ruhak.points).toBe(4);
     expect(loaded.stats.roundsCompleted).toBe(3);
     expect(isIslandUnlocked(loaded, "afrika")).toBe(false);

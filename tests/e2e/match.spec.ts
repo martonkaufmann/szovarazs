@@ -41,10 +41,10 @@ test.describe("Word-to-picture match mini-game", () => {
       points: 0,
       targetPoints: 5,
       practiceRound: false,
-      roundIds: ["mama", "apa", "baba"],
+      roundIds: ["anya", "apa", "baba"],
       roundModes: ["match", "match", "order"],
-      wordId: "mama",
-      text: "mama",
+      wordId: "anya",
+      text: "anya",
       completed: false,
       hinted: false,
       matchLocked: false,
@@ -54,7 +54,7 @@ test.describe("Word-to-picture match mini-game", () => {
     const choices = st.scene.matchChoices as Array<{ id: string; wordId: string; x: number; y: number }>;
     expect(choices).toHaveLength(3);
     expect(new Set(choices.map((c) => c.id)).size).toBe(3);
-    expect(choices.map((c) => c.id)).toContain("mama");
+    expect(choices.map((c) => c.id)).toContain("anya");
     const allowed = ISLAND_WORDS.otthon.map((w) => w.id);
     for (const c of choices) {
       expect(allowed).toContain(c.id);
@@ -72,25 +72,25 @@ test.describe("Word-to-picture match mini-game", () => {
     await expectAudioContains(page, "voice:ui:intro_kincskereso");
     await page.waitForTimeout(200);
     st = await getState(page);
-    expect((st.audio.log as string[]).filter((l) => l === "voice:word:mama:normal")).toEqual([]);
+    expect((st.audio.log as string[]).filter((l) => l === "voice:word:anya:normal")).toEqual([]);
     await snap(page, "match-01-start");
 
     // Tapping the word or speaker pronounces it and counts as a hint, never losing a point.
     await clearAudioLog(page);
     await tapHotspot(page, "match-word");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:normal");
     st = await getState(page);
     expect(st.scene.hinted).toBe(true);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
     expect(st.scene.points).toBe(0);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(false);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(false);
     await clearAudioLog(page);
     await tapHotspot(page, "match-speaker");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:normal");
     await snap(page, "match-02-word-hint");
 
     // Wrong picture: wiggles and says what the tapped picture is, retry available, no progress change.
-    const wrong = choices.find((c) => c.id !== "mama")!;
+    const wrong = choices.find((c) => c.id !== "anya")!;
     await clearAudioLog(page);
     await tapHotspot(page, `match-choice:${wrong.id}`);
     await expectAudioContains(page, `voice:word:${wrong.id}:normal`);
@@ -105,12 +105,12 @@ test.describe("Word-to-picture match mini-game", () => {
     st = await getState(page);
     expect(st.scene.completed).toBe(false);
     expect(st.scene.points).toBe(0);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(false);
-    expect((st.audio.log as string[]).includes("voice:word:mama:normal")).toBe(false);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(false);
+    expect((st.audio.log as string[]).includes("voice:word:anya:normal")).toBe(false);
     await snap(page, "match-03-wrong-retry");
 
     // The other wrong picture speaks its own word too.
-    const wrong2 = choices.find((c) => c.id !== "mama" && c.id !== wrong.id)!;
+    const wrong2 = choices.find((c) => c.id !== "anya" && c.id !== wrong.id)!;
     await clearAudioLog(page);
     await tapHotspot(page, `match-choice:${wrong2.id}`);
     await expectAudioContains(page, `voice:word:${wrong2.id}:normal`);
@@ -130,16 +130,16 @@ test.describe("Word-to-picture match mini-game", () => {
 
     // Correct picture: point + awakening saved immediately, then reveal audio and hotspot.
     await clearAudioLog(page);
-    await tapHotspot(page, "match-choice:mama");
+    await tapHotspot(page, "match-choice:anya");
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
     st = await getState(page);
     expect(st.scene.points).toBe(1);
     expect(st.scene.matchHintActive).toBe(false);
     expect(st.progress.islands.otthon.points).toBe(1);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(true);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
     expect(saved.islandGoals.otthon.points).toBe(1);
-    expect(saved.islands.otthon.mama.met).toBe(true);
+    expect(saved.islands.otthon.anya.met).toBe(true);
 
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
     await page.waitForTimeout(550);
@@ -149,12 +149,12 @@ test.describe("Word-to-picture match mini-game", () => {
       .toBe(true);
     st = await getState(page);
     const hatched = st.hotspots.find((h: any) => h.id === "object-hatched");
-    const mamaChoice = choices.find((c) => c.id === "mama")!;
-    expect(hatched).toMatchObject({ x: mamaChoice.x, y: mamaChoice.y });
+    const anyaChoice = choices.find((c) => c.id === "anya")!;
+    expect(hatched).toMatchObject({ x: anyaChoice.x, y: anyaChoice.y });
     expect(st.scene.fireworksPlayed).toBe(1);
-    await expectAudioContains(page, "voice:word:mama:slow");
-    await expectAudioContains(page, "voice:word:mama:normal");
-    await expectAudioContains(page, "voice:word:mama:phrase");
+    await expectAudioContains(page, "voice:word:anya:slow");
+    await expectAudioContains(page, "voice:word:anya:normal");
+    await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
     await expectAudioContains(page, "sfx:ui_sparkle");
@@ -164,7 +164,7 @@ test.describe("Word-to-picture match mini-game", () => {
     const hintCountBeforeReplay = st.scene.hintsShown as number;
     await clearAudioLog(page);
     await tapHotspot(page, "object-hatched");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:normal");
     st = await getState(page);
     expect(st.scene.hintsShown).toBe(hintCountBeforeReplay);
     expect(st.scene.fireworksPlayed).toBe(1);

@@ -102,16 +102,16 @@ test.describe("Title, map & unified island game (tracing)", () => {
       points: 0,
       targetPoints: 5,
       practiceRound: false,
-      roundIds: ["mama", "apa", "baba"],
+      roundIds: ["anya", "apa", "baba"],
       roundModes: ["trace", "trace", "order"],
-      wordId: "mama",
-      text: "mama",
-      graphemes: ["m", "a", "m", "a"],
-      syllables: ["ma", "ma"],
+      wordId: "anya",
+      text: "anya",
+      graphemes: ["a", "ny", "a"],
+      syllables: ["a", "nya"],
       completedLetters: 0,
       letterIndex: 0,
-      grapheme: "m",
-      display: "M",
+      grapheme: "a",
+      display: "A",
       letterLocked: false,
       completed: false,
     });
@@ -120,7 +120,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(stage.meta).toMatchObject({ x: 640, y: 404, size: 430, dataSize: 360 });
     expect(stage.meta.scale).toBeCloseTo(430 / 360, 4);
 
-    // Stationary tap on M draws nothing and plays no sound.
+    // Stationary tap on A draws nothing and plays no sound.
     await clearAudioLog(page);
     await tapCurrentStroke(page, 0.5);
     st = await getState(page);
@@ -160,28 +160,28 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
-    // Finishing M while stopping 3 samples (~30px) short still completes the letter
-    // via the forgiving end zone, plays its phoneme once and fills its lowercase slot.
+    // Finishing A while stopping ~10px short still completes the letter via the
+    // forgiving end zone (also inside short crossbar grace), plays its phoneme and fills its slot.
     await clearAudioLog(page);
-    await traceCurrentLetter(page, { stopShortSamples: 3 });
+    await traceCurrentLetter(page, { stopShortSamples: 1 });
     st = await getState(page);
     expect(st.scene.completedLetters).toBe(1);
     expect(st.scene.letterIndex).toBe(1);
-    expect(st.scene.grapheme).toBe("a");
-    expect(st.scene.display).toBe("A");
+    expect(st.scene.grapheme).toBe("ny");
+    expect(st.scene.display).toBe("NY");
     expect(st.scene.letterLocked).toBe(false);
     expect(st.scene.points).toBe(0); // challenge not complete yet
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:m"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a"]);
     await snap(page, "05-first-letter-done");
 
-    // Trace the remaining A, M, A. Challenge completion awards 1 point + awakens mama.
+    // Trace the remaining NY, A. Challenge completion awards 1 point + awakens anya.
     await clearAudioLog(page);
-    for (let i = 1; i < 4; i += 1) await traceCurrentLetter(page);
+    for (let i = 1; i < 3; i += 1) await traceCurrentLetter(page);
     st = await getState(page);
     expect(st.scene.completed).toBe(true);
-    expect(st.scene.completedLetters).toBe(4);
+    expect(st.scene.completedLetters).toBe(3);
     expect(st.scene.points).toBe(1);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:m", "ph:a"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ny", "ph:a"]);
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
     await page.waitForTimeout(550);
     await snap(page, "fireworks-01-trace-reveal");
@@ -194,18 +194,18 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(objHotspot.y).toBeGreaterThan(stage.meta.top);
     expect(objHotspot.y).toBeLessThan(stage.meta.top + stage.meta.size);
     expect(st.scene.fireworksPlayed).toBe(1);
-    await expectAudioContains(page, "voice:word:mama:slow");
-    await expectAudioContains(page, "voice:word:mama:normal");
-    await expectAudioContains(page, "voice:word:mama:phrase");
+    await expectAudioContains(page, "voice:word:anya:slow");
+    await expectAudioContains(page, "voice:word:anya:normal");
+    await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
     await expectAudioContains(page, "sfx:ui_sparkle");
-    expect(st.progress.islands.otthon.words.mama.met).toBe(true);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     expect(st.progress.islands.otthon.points).toBe(1);
     const savedAfterFirst = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
-    expect(savedAfterFirst.islands.otthon.mama.met).toBe(true);
+    expect(savedAfterFirst.islands.otthon.anya.met).toBe(true);
     expect(savedAfterFirst.islandGoals.otthon.points).toBe(1);
-    await snap(page, "06-mama-reveal-above-last-letter");
+    await snap(page, "06-anya-reveal-above-last-letter");
 
     // Go to next challenge (apa, tracing) using next-arrow.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
@@ -246,7 +246,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
     st = await getState(page);
     expect(st.scene).toMatchObject({ roundDone: "island-game", roundMilestone: false, points: 3, metCount: 3, islandComplete: false });
-    expect([...st.scene.freshWords].sort()).toEqual(["apa", "baba", "mama"]);
+    expect([...st.scene.freshWords].sort()).toEqual(["anya", "apa", "baba"]);
     expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["round-continue", "round-map"]));
     expect(st.progress.stats.roundsCompleted).toBe(1);
     await expectAudioContains(page, "voice:ui:round_done");
@@ -282,19 +282,19 @@ test.describe("Title, map & unified island game (tracing)", () => {
 
     // Island objects & album remain driven by awakened met words.
     await clearAudioLog(page);
-    await tapHotspot(page, "object:mama");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await tapHotspot(page, "object:anya");
+    await expectAudioContains(page, "voice:word:anya:normal");
     await expectAudioContains(page, "sfx:twinkle");
     await tapHotspot(page, "album");
     await waitScene(page, "StickerAlbum");
     await page.waitForTimeout(400);
     st = await getState(page);
-    expect([...st.scene.visibleWordIds].sort()).toEqual(["apa", "baba", "mama"]);
+    expect([...st.scene.visibleWordIds].sort()).toEqual(["anya", "apa", "baba"]);
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("sticker:"))).toHaveLength(8);
     expect(st.hotspots.find((h: any) => h.id === "sticker:hal").meta.met).toBe(false);
     await clearAudioLog(page);
-    await tapHotspot(page, "sticker:mama");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await tapHotspot(page, "sticker:anya");
+    await expectAudioContains(page, "voice:word:anya:normal");
     await snap(page, "10-sticker-album");
     await tapHotspot(page, "album-back");
     await waitScene(page, "Island");
@@ -328,7 +328,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
     expect(st.scene.points).toBe(0);
     expect(st.scene.mascot).toEqual(mascotBefore);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(false);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(false);
     await snap(page, "07b-idle-hint-silent");
     expect(errors).toEqual([]);
   });

@@ -56,8 +56,9 @@ export const PHONEME_HINTS: Readonly<Record<string, string>> = {
   h: "Lágy „h” hang, mint a „hó” elején — finom lehelet: hhh.",
   k: "Pattanó „k”, mint a „kefe” elején — röviden, ne legyen utána magánhangzó!",
   l: "„l” hang, mint a „ló” elején — kitartva: lll.",
-  m: "„m” hang, mint a „mama” elején — kitartva, zárt ajakkal: mmm.",
+  m: "„m” hang, mint a „mókus” elején — kitartva, zárt ajakkal: mmm.",
   n: "„n” hang, mint a „nap” elején — kitartva: nnn.",
+  ny: "Lágy „ny” hang, mint az „anya” szóban — egyetlen hangként.",
   p: "Pattanó „p”, mint a „páva” elején — röviden, ne legyen utána magánhangzó!",
   r: "Pergő „r” hang, mint a „róka” elején.",
   s: "„s” hang, mint a „sas” elején — úgy hangzik, mint az angol „sh”.",
@@ -148,7 +149,7 @@ export const UI_CLIP_DEFS: readonly ClipDef[] = UI_CLIPS.map((c) => ({
   maxDurationMs: 6000,
 }));
 
-/** Every clip that must exist for the game to be complete (285 clips). */
+/** Every clip that must exist for the game to be complete (286 clips). */
 export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(

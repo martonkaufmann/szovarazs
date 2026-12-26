@@ -56,6 +56,9 @@ export async function hotspot(page: Page, id: string): Promise<HotspotInfo & { s
 }
 
 export async function tapHotspot(page: Page, id: string): Promise<void> {
+  // Newly setInteractive objects attach on InputPlugin.preUpdate; wait for that frame
+  // so taps right after challenge/scene creation never land before input is live.
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   const h = await hotspot(page, id);
   await page.mouse.click(h.sx, h.sy);
 }
@@ -87,7 +90,8 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
   ];
 
   let resumeProgress = Number(scene.strokeProgress ?? 0);
-  for (const pts of glyph.strokes) {
+  for (let strokeIdx = 0; strokeIdx < glyph.strokes.length; strokeIdx += 1) {
+    const pts = glyph.strokes[strokeIdx]!;
     if (pts.length === 1) {
       // Single-point accent dots are completed by touching the dot itself.
       const [dx, dy] = toScreen(pts[0]![0], pts[0]![1]);
@@ -99,7 +103,9 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
       continue;
     }
     const startIdx = Math.min(pts.length - 1, Math.max(0, Math.floor(resumeProgress + 1e-6)));
-    const stopShort = Math.max(0, opts.stopShortSamples ?? 0);
+    // Stop-short end-zone test applies to the letter's final stroke only; earlier
+    // strokes draw fully so short crossbars never get stranded outside their end grace.
+    const stopShort = strokeIdx === glyph.strokes.length - 1 ? Math.max(0, opts.stopShortSamples ?? 0) : 0;
     // Tests can intentionally stop a few samples before the end to verify the
     // forgiving end-zone completion rule (real fingers rarely hit the last pixel).
     const finalIdx = Math.max(startIdx, pts.length - 1 - stopShort);

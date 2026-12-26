@@ -1,7 +1,7 @@
 // Downloads the selected Flaticon PNGs into a gitignored local cache and
 // prepares gitignored runtime assets under public/assets/flaticon/.
 // Flaticon PNG binaries are NEVER committed to git (see art/flaticon-selection.json).
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -107,8 +107,8 @@ async function worker() {
 await Promise.all(Array.from({ length: 8 }, worker));
 console.log(`Flaticon source cache ready (${fetched} PNGs verified in .flaticon-cache/).`);
 
-// Fresh ignored output tree.
-rmSync(outRoot, { recursive: true, force: true });
+// Write in place without deleting directories: deleting & recreating folders
+// makes chokidar miss add events so running Vite dev servers stop serving them.
 for (const sub of ["words", "ui", "islands", "mascot", "icons"]) mkdirSync(join(outRoot, sub), { recursive: true });
 
 const cachedPath = (item) => join(cacheDir, `${item.id}.png`);
@@ -154,6 +154,24 @@ await makeAppIcon("icon-512-maskable.png", 512, 0.56, false);
 await makeAppIcon("apple-touch-icon.png", 180, 0.72, false);
 await makeAppIcon("favicon-64.png", 64, 0.76, true);
 await makeAppIcon("favicon-32.png", 32, 0.78, false);
+
+// Prune only files that are no longer expected, after all expected files exist.
+const expectedBySub = {
+  words: new Set(WORDS.map((w) => `${w.id}.png`)),
+  ui: new Set(Object.keys(UI_SOURCES).map((k) => `${k}.png`)),
+  islands: new Set(ISLANDS.map((i) => `${i.icon}.png`)),
+  mascot: new Set(["bee.png"]),
+  icons: new Set([
+    "icon-192.png", "icon-512.png", "icon-192-maskable.png", "icon-512-maskable.png",
+    "apple-touch-icon.png", "favicon-64.png", "favicon-32.png",
+  ]),
+};
+for (const [sub, keep] of Object.entries(expectedBySub)) {
+  const dir = join(outRoot, sub);
+  for (const name of readdirSync(dir)) {
+    if (!keep.has(name)) unlinkSync(join(dir, name));
+  }
+}
 
 const wordCount = WORDS.length;
 console.log(

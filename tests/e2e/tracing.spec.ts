@@ -72,10 +72,10 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
   test("tap near star with jitter draws nothing; offset start inside halo and drift catch-up complete the letter", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackErrors(page);
-    // Seed mama as met so the first unmet word is "apa" — first letter is "a" (uppercase A).
+    // Seed anya as met so the first unmet word is "apa" — first letter is "a" (uppercase A).
     await seedProgress(
       page,
-      { otthon: { mama: { met: true, summoned: 1 } } },
+      { otthon: { anya: { met: true, summoned: 1 } } },
       {},
       { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } },
     );
@@ -174,7 +174,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     const errors = trackErrors(page);
     await seedProgress(
       page,
-      { otthon: { mama: { met: true, summoned: 1 } } },
+      { otthon: { anya: { met: true, summoned: 1 } } },
       {},
       { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } },
     );

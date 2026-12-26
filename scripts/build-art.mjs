@@ -1,6 +1,6 @@
 // Rasterizes art/svg/** to PNG sprites under public/assets/ and writes
 // public/assets/art-manifest.json (fx + map sprite list).
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -11,8 +11,7 @@ const SPRITES = join(root, "public/assets/sprites");
 const BG = join(root, "public/assets/bg");
 const source = JSON.parse(readFileSync(join(root, "art/art-source.json"), "utf8"));
 
-rmSync(SPRITES, { recursive: true, force: true });
-rmSync(BG, { recursive: true, force: true });
+// Overwrite files in place (never delete the asset root folders under a running dev server).
 mkdirSync(SPRITES, { recursive: true });
 mkdirSync(BG, { recursive: true });
 
@@ -46,6 +45,18 @@ const workers = Array.from({ length: CONCURRENCY }, async () => {
   }
 });
 await Promise.all(workers);
+
+// Remove only stale output files that no longer belong to any job.
+const expectedOut = new Set(jobs.map((j) => j.out));
+function pruneStale(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) pruneStale(p);
+    else if (!expectedOut.has(p)) unlinkSync(p);
+  }
+}
+pruneStale(SPRITES);
+pruneStale(BG);
 
 const manifest = {
   fx: source.fx,

@@ -32,7 +32,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
       page,
       {
         otthon: {
-          mama: { met: true, summoned: 1 },
+          anya: { met: true, summoned: 1 },
           apa: { met: true, summoned: 1 },
           baba: { met: true, summoned: 1 },
           cica: { met: true, summoned: 1 },

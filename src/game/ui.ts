@@ -167,10 +167,13 @@ function drawFullscreenIcon(g: Phaser.GameObjects.Graphics, fullscreen: boolean)
 export function addFullscreenButton(scene: Phaser.Scene, opts: FullscreenButtonOpts): Phaser.GameObjects.Container | null {
   const { x, y, size = 64, hotspot: hotspotId = "fullscreen-toggle", depth = 45 } = opts;
   const media = typeof window.matchMedia === "function" ? window.matchMedia("(display-mode: fullscreen)") : null;
+  // Chrome headless-shell reports display-mode: fullscreen during element fullscreen
+  // too — only treat it as OS fullscreen PWA mode when no element is fullscreen.
+  const osFullscreenDisplay = (media?.matches ?? false) && !document.fullscreenElement;
   const show = shouldShowFullscreenButton({
     apiAvailable: scene.scale.fullscreen.available,
     fullscreenEnabled: document.fullscreenEnabled !== false,
-    displayModeFullscreen: media?.matches ?? false,
+    displayModeFullscreen: osFullscreenDisplay,
   });
   if (!show) return null;
 
@@ -187,7 +190,8 @@ export function addFullscreenButton(scene: Phaser.Scene, opts: FullscreenButtonO
   c.add([bg, icon]);
 
   const render = (): void => {
-    const isFullscreen = scene.scale.isFullscreen;
+    // Read DOM fullscreen state directly — Phaser's cached flag lags the DOM update.
+    const isFullscreen = Boolean(document.fullscreenElement);
     drawFullscreenIcon(icon, isFullscreen);
     gameState.updateHotspot(hotspotId, { meta: { isFullscreen } });
   };

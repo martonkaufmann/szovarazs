@@ -32,7 +32,7 @@ describe("unified island game round plans", () => {
     expect(plan.practice).toBe(false);
     expect(plan.pointsRemaining).toBe(3);
     expect(plan.targetPoints).toBe(ISLAND_POINTS_NEEDED);
-    expect(plan.challenges.map((c) => c.word.id)).toEqual(["mama", "apa", "baba"]);
+    expect(plan.challenges.map((c) => c.word.id)).toEqual(["anya", "apa", "baba"]);
     expect(plan.challenges.every((c) => c.pointEarning)).toBe(true);
     const bag = islandGoal(state, "otthon").modeBag;
     expect(plan.challenges.map((c) => c.mode)).toEqual(bag.slice(0, 3));
@@ -67,7 +67,7 @@ describe("unified island game round plans", () => {
     expect(islandGoal(state, "otthon").modeBag).toEqual(bag);
     // First 5 points on a fresh island awakened 5 distinct new words.
     expect(ISLAND_WORDS.otthon.filter((w) => state.islands.otthon[w.id]?.met).map((w) => w.id)).toEqual([
-      "mama",
+      "anya",
       "apa",
       "baba",
       "cica",
@@ -195,10 +195,10 @@ describe("letter-ordering scrambled tiles", () => {
     expect(kesztyu.graphemes).toEqual(["k", "e", "sz", "ty", "ű"]);
     const dzseki = ISLANDS.flatMap((i) => ISLAND_WORDS[i.id]).find((w) => w.id === "dzseki")!;
     expect(dzseki.graphemes).toContain("dzs");
-    const mama = ISLAND_WORDS.otthon.find((w) => w.id === "mama")!;
+    const anya = ISLAND_WORDS.otthon.find((w) => w.id === "anya")!;
     for (let seed = 1; seed <= 60; seed += 1) {
-      const tiles = makeScrambledTiles(mama.graphemes, createRng(seed));
-      expect(tileSequenceMatches(tiles, mama.graphemes)).toBe(false);
+      const tiles = makeScrambledTiles(anya.graphemes, createRng(seed));
+      expect(tileSequenceMatches(tiles, anya.graphemes)).toBe(false);
       // Swapping the two identical m tiles or a tiles alone must not look 'solved' in reverse.
       expect(tiles.map((t) => t.value).join("|")).not.toBe("m|a|m|a");
     }

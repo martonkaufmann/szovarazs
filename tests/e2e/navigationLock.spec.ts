@@ -31,7 +31,7 @@ test.describe("Browser back/forward lock", () => {
     await page.goto("about:blank");
     // Non-barren island (points 1) keeps the hub flow with its back-map button.
     // Registered after about:blank so localStorage is never touched on that opaque origin.
-    await seedProgress(page, { otthon: { mama: { met: true, summoned: 1 } } }, {}, { otthon: { points: 1 } });
+    await seedProgress(page, { otthon: { anya: { met: true, summoned: 1 } } }, {}, { otthon: { points: 1 } });
     await openApp(page);
     const appUrl = page.url();
     const startedOnTop = await page.evaluate(() => ({ len: history.length, state: history.state }));

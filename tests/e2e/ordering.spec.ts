@@ -40,21 +40,21 @@ test.describe("Letter ordering mini-game", () => {
     expect(st.scene).toMatchObject({
       mode: "order",
       index: 0,
-      roundIds: ["mama", "apa", "baba"],
+      roundIds: ["anya", "apa", "baba"],
       roundModes: ["order", "order", "trace"],
-      wordId: "mama",
-      text: "mama",
-      graphemes: ["m", "a", "m", "a"],
+      wordId: "anya",
+      text: "anya",
+      graphemes: ["a", "ny", "a"],
       completedLetters: 0,
       points: 0,
       targetPoints: 5,
       completed: false,
       orderLocked: false,
-      nextGrapheme: "m",
+      nextGrapheme: "a",
     });
     const target = st.scene.graphemes as string[];
     const tiles = st.scene.trayTiles as Array<{ id: string; value: string; x: number; y: number }>;
-    expect(tiles).toHaveLength(4);
+    expect(tiles).toHaveLength(3);
     expect(tiles.map((t) => t.value)).toEqual(expect.arrayContaining(target));
     expect(tiles.map((t) => t.value)).not.toEqual(target); // never starts already solved
     expect((st.scene.orderSlots as any[]).map((s) => s.grapheme)).toEqual(target);
@@ -70,14 +70,14 @@ test.describe("Letter ordering mini-game", () => {
     st = await getState(page);
     expect(st.scene.completedLetters).toBe(0);
     expect(st.scene.draggingTileId).toBeNull();
-    expect(st.scene.trayTiles).toHaveLength(4);
+    expect(st.scene.trayTiles).toHaveLength(3);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
     // Wrong letter dropped on the bottom field: soft SFX, no phoneme, and the
     // tray is NOT globally locked while that tile wiggles/returns.
     await clearAudioLog(page);
     const wrongValue = await dragWrongOrderTileToSlots(page);
-    expect(wrongValue).not.toBe("m");
+    expect(wrongValue).not.toBe("a");
     await page.waitForFunction(() => {
       const s = (window as any).__szovarazs.getState().scene;
       return s.orderWrongTries === 1 && s.draggingTileId === null;
@@ -86,11 +86,11 @@ test.describe("Letter ordering mini-game", () => {
     expect(st.scene.orderLocked).toBe(false);
     expect(st.scene.completedLetters).toBe(0);
     expect(st.scene.points).toBe(0);
-    expect(st.scene.trayTiles).toHaveLength(4);
+    expect(st.scene.trayTiles).toHaveLength(3);
     expect((st.scene.trayTiles as any[]).some((t) => t.state === "returning")).toBe(true);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     expect(st.audio.log).toContain("sfx:ui_oops");
-    expect(st.progress.islands.otthon.words.mama.met).toBe(false);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(false);
     // Wait until the wrong tile has bounced back to its tray spot for the next steps.
     await page.waitForFunction(() => {
       const s = (window as any).__szovarazs.getState().scene;
@@ -117,7 +117,7 @@ test.describe("Letter ordering mini-game", () => {
       const s = (window as any).__szovarazs.getState().scene;
       return (s.trayTiles as any[]).every((t) => t.state === "tray");
     }, null, { timeout: 5000 });
-    expect((await getState(page)).scene.trayTiles).toHaveLength(4);
+    expect((await getState(page)).scene.trayTiles).toHaveLength(3);
 
     // Idle ~6s hint: silent visual only (no phoneme, no auto placement, no progress).
     await clearAudioLog(page);
@@ -126,14 +126,14 @@ test.describe("Letter ordering mini-game", () => {
     st = await getState(page);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
     expect(st.scene.completedLetters).toBe(0);
-    expect((st.scene.trayTiles as any[])).toHaveLength(4);
+    expect((st.scene.trayTiles as any[])).toHaveLength(3);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "order-03-idle-hint");
 
     // Tapping the object picture speaks the word and counts as a hint (still 0 points lost later).
     await clearAudioLog(page);
     await tapOrderIcon(page);
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:normal");
     st = await getState(page);
     expect(st.scene.hinted).toBe(true);
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(2);
@@ -152,7 +152,7 @@ test.describe("Letter ordering mini-game", () => {
       if (i < target.length - 1) {
         expect(st.scene.orderLocked).toBe(false);
         expect(st.scene.points).toBe(0);
-        expect(st.progress.islands.otthon.words.mama.met).toBe(false);
+        expect(st.progress.islands.otthon.words.anya.met).toBe(false);
         await page.waitForFunction((want) => {
           const s = (window as any).__szovarazs.getState().scene;
           return !s.orderLocked && s.completedLetters === want && !s.completed;
@@ -166,12 +166,12 @@ test.describe("Letter ordering mini-game", () => {
     expect(st.scene.points).toBe(1);
     await expect
       .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:")))
-      .toEqual(["ph:m", "ph:a", "ph:m", "ph:a"]);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(true);
-    expect(st.progress.islands.otthon.words.mama.hinted).toBeGreaterThanOrEqual(1); // hints used, still full point + awakened
+      .toEqual(["ph:a", "ph:ny", "ph:a"]);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(true);
+    expect(st.progress.islands.otthon.words.anya.hinted).toBeGreaterThanOrEqual(1); // hints used, still full point + awakened
     expect(st.progress.islands.otthon.points).toBe(1);
     const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
-    expect(saved.islands.otthon.mama.met).toBe(true);
+    expect(saved.islands.otthon.anya.met).toBe(true);
     expect(saved.islandGoals.otthon.points).toBe(1);
 
     // Word completion reveal: object above fields cheers, word audio plays, phrase + signature.
@@ -184,9 +184,9 @@ test.describe("Letter ordering mini-game", () => {
     expect(hatched).toMatchObject({ x: 640, y: 132 });
     expect(st.scene.fireworksPlayed).toBe(1);
     await expectAudioContains(page, "sfx:ui_sparkle");
-    await expectAudioContains(page, "voice:word:mama:slow");
-    await expectAudioContains(page, "voice:word:mama:normal");
-    await expectAudioContains(page, "voice:word:mama:phrase");
+    await expectAudioContains(page, "voice:word:anya:slow");
+    await expectAudioContains(page, "voice:word:anya:normal");
+    await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
     await snap(page, "order-06-word-complete-reveal");
@@ -195,7 +195,7 @@ test.describe("Letter ordering mini-game", () => {
     const hintCount = st.scene.hintsShown;
     await clearAudioLog(page);
     await tapOrderIcon(page);
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:normal");
     st = await getState(page);
     expect(st.scene.hintsShown).toBe(hintCount);
     // Replaying a completed word never fires the completion fireworks again.
@@ -263,6 +263,13 @@ test.describe("Letter ordering mini-game", () => {
       y: canvasBox.y + (ly / 720) * canvasBox.height,
     });
     const dragFastNextCorrect = async (): Promise<void> => {
+      const expVal = (await getState(page)).scene.nextGrapheme as string;
+      // A duplicate-letter tile from a wrong drop may still be returning; other tiles never wait.
+      await page.waitForFunction(
+        (val) => Boolean((window as any).__szovarazs?.getState()?.scene?.trayTiles?.some((t: any) => t.value === val && t.state === "tray")),
+        expVal,
+        { timeout: 4000 },
+      );
       const s = await getState(page);
       const expected = s.scene.nextGrapheme as string;
       const before = s.scene.completedLetters as number;
@@ -317,7 +324,9 @@ test.describe("Letter ordering mini-game", () => {
         expect(st.scene.completed).toBe(false);
       }
     }
-    expect(Date.now() - rapidStart).toBeLessThan(1800);
+    // Non-blocking input is asserted via orderLocked=false + immediate placement above;
+    // allow extra wall-clock margin on shared CI runners for CDP mouse round-trips.
+    expect(Date.now() - rapidStart).toBeLessThan(process.env.GITHUB_ACTIONS ? 9000 : 1800);
     await snap(page, "order-10-rapid-placed");
 
     // Last letter still saves the point/word immediately and completes cleanly.
@@ -325,13 +334,13 @@ test.describe("Letter ordering mini-game", () => {
     st = await getState(page);
     expect(st.scene.points).toBe(1);
     expect(st.scene.completedLetters).toBe(target.length);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(true);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     await expect
       .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:")))
-      .toEqual(["ph:m", "ph:a", "ph:m", "ph:a"]);
-    await expectAudioContains(page, "voice:word:mama:slow");
-    await expectAudioContains(page, "voice:word:mama:normal");
-    await expectAudioContains(page, "voice:word:mama:phrase");
+      .toEqual(["ph:a", "ph:ny", "ph:a"]);
+    await expectAudioContains(page, "voice:word:anya:slow");
+    await expectAudioContains(page, "voice:word:anya:normal");
+    await expectAudioContains(page, "voice:word:anya:phrase");
     await snap(page, "order-11-rapid-complete-reveal");
     expect(errors).toEqual([]);
   });

@@ -37,7 +37,7 @@ test.describe("World progression, album & adult corner", () => {
       page,
       {
         otthon: {
-          mama: { met: true, summoned: 1 },
+          anya: { met: true, summoned: 1 },
           apa: { met: true, summoned: 1 },
           baba: { met: true, summoned: 1 },
           cica: { met: true, summoned: 1 },
@@ -135,7 +135,7 @@ test.describe("World progression, album & adult corner", () => {
       page,
       {
         otthon: {
-          mama: { met: true, summoned: 2 },
+          anya: { met: true, summoned: 2 },
           apa: { met: true, summoned: 1, hinted: 1 },
           baba: { met: false },
         },
@@ -178,7 +178,7 @@ test.describe("World progression, album & adult corner", () => {
     // Progress overview: 10 islands × 8 words; simple met/not-met chips; points and words shown separately.
     await expect(page.locator("#adult-progress .island-progress")).toHaveCount(10);
     await expect(page.locator("#adult-progress .word-chip")).toHaveCount(80);
-    await expect(page.locator("#adult-progress .word-chip.status-met", { hasText: "mama" })).toHaveCount(1);
+    await expect(page.locator("#adult-progress .word-chip.status-met", { hasText: "anya" })).toHaveCount(1);
     await expect(page.locator("#adult-progress .word-chip.status-met", { hasText: "apa" })).toHaveCount(1);
     await expect(page.locator("#adult-progress .word-chip.status-not-met", { hasText: "baba" })).toHaveCount(1);
     await expect(page.locator("#adult-progress .island-progress", { hasText: "Otthon" })).toContainText("2 / 5 pont · 2 / 8 szó");
@@ -216,7 +216,7 @@ test.describe("World progression, album & adult corner", () => {
     await confirm.locator('button[value="cancel"]').click();
     await expect(confirm).toHaveCount(0);
     st = await getState(page);
-    expect(st.progress.islands.otthon.words.mama.met).toBe(true);
+    expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     expect(st.progress.islands.otthon.points).toBe(2);
     expect(st.progress.islands.otthon.met).toBe(2);
 
@@ -246,7 +246,7 @@ test.describe("World progression, album & adult corner", () => {
 
     const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
     expect(saved.schemaVersion).toBe(2);
-    expect(saved.islands.otthon.mama.met).toBe(false);
+    expect(saved.islands.otthon.anya.met).toBe(false);
     expect(saved.islandGoals.otthon.points).toBe(0);
     expect(saved.settings.musicVolume).toBeCloseTo(0.2, 5);
     expect(saved.settings.unlockAll).toBe(false);

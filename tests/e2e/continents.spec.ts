@@ -246,7 +246,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     const allOtthonMet = Object.fromEntries(
-      ["mama", "apa", "baba", "cica", "hal", "kefe", "fog", "nap"].map((id) => [id, { met: true, summoned: 1 }]),
+      ["anya", "apa", "baba", "cica", "hal", "kefe", "fog", "nap"].map((id) => [id, { met: true, summoned: 1 }]),
     );
     await seedProgress(
       page,

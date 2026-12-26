@@ -71,8 +71,11 @@ async function boot(): Promise<void> {
 
     await waitForFonts();
 
+    // E2E builds render with Canvas 2D and unsmoothed frame deltas so timers and
+    // pointer input track wall time on software-rendered CI runners.
+    const isE2EBuild = import.meta.env.VITE_E2E === "1";
     const game = new Phaser.Game({
-      type: Phaser.AUTO,
+      type: isE2EBuild ? Phaser.CANVAS : Phaser.AUTO,
       width: 1280,
       height: 720,
       parent: "game-root",
@@ -92,6 +95,9 @@ async function boot(): Promise<void> {
       render: {
         antialias: true,
         roundPixels: false,
+      },
+      fps: {
+        smoothStep: !isE2EBuild,
       },
       input: {
         activePointers: 2,

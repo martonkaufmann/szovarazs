@@ -5,8 +5,8 @@ import { PHONEME_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts
 import { isVowel, tokenize } from "../src/logic/tokenizer.ts";
 
 const EXPECTED_NEW_PER_PACK: readonly (readonly string[])[] = [
-  ["a", "b", "c", "e", "f", "g", "h", "i", "k", "l", "m", "n", "o", "p"],
-  ["d", "r", "s", "t", "u", "v", "á", "é", "ó", "ú"],
+  ["a", "b", "c", "e", "f", "g", "h", "i", "k", "l", "n", "ny", "o", "p"],
+  ["d", "m", "r", "s", "t", "u", "v", "á", "é", "ó", "ú"],
   ["z", "í", "ö", "ü", "ő"],
   ["cs", "sz"],
   ["gy", "ty", "ű"],
@@ -56,6 +56,7 @@ describe("Hungarian grapheme tokenizer", () => {
     expect(tokenize("gyűrű")).toEqual(["gy", "ű", "r", "ű"]);
     expect(tokenize("zsiráf")).toEqual(["zs", "i", "r", "á", "f"]);
     expect(tokenize("bivaly")).toEqual(["b", "i", "v", "a", "ly"]);
+    expect(tokenize("anya")).toEqual(["a", "ny", "a"]);
   });
 
   it("handles word edges where a digraph shares letters with plain consonants (no accidental merges)", () => {
@@ -117,7 +118,7 @@ describe("80-word curriculum data", () => {
       expect(newlyIntroduced).toEqual([...EXPANSION_NEW_GRAPHEMES[index]!].sort());
       for (const g of used) allowed.add(g);
     });
-    expect(ALL_GRAPHEMES).toHaveLength(37);
+    expect(ALL_GRAPHEMES).toHaveLength(38);
     expect([...allowed].sort()).toEqual([...ALL_GRAPHEMES].sort());
   });
 
@@ -138,10 +139,10 @@ describe("80-word curriculum data", () => {
     }
   });
 
-  it("covers core digraphs and introduces ly and zs in expansion packs; ny and dz stay deferred", () => {
+  it("covers core digraphs including ny in Otthon, introduces ly/zs in expansion packs; dz stays deferred", () => {
     const digraphsUsed = ALL_GRAPHEMES.filter((g) => g.length > 1).sort();
-    expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "ly", "sz", "ty", "zs"]);
-    for (const deferred of ["ny", "dz"]) {
+    expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "ly", "ny", "sz", "ty", "zs"]);
+    for (const deferred of ["dz"]) {
       expect(digraphsUsed).not.toContain(deferred);
     }
   });
@@ -162,23 +163,23 @@ describe("80-word curriculum data", () => {
     }
     expect(isMinimalPair(WORD_BY_ID["lo"]!, WORD_BY_ID["ho"]!)).toBe(true);
     expect(strict).toContain("ló/hó");
-    // Same-skeleton contrasts like mama/baba differ in two tiles: they are
-    // sound-similar pairs handled by the distractor scoring, not strict minimal pairs.
-    expect(isMinimalPair(WORD_BY_ID["mama"]!, WORD_BY_ID["baba"]!)).toBe(false);
+    // Same-skeleton contrasts like baba/béka differ in two tiles: they are
+    // sound-similar pairs, not strict minimal pairs.
+    expect(isMinimalPair(WORD_BY_ID["baba"]!, WORD_BY_ID["beka"]!)).toBe(false);
     expect(isMinimalPair(WORD_BY_ID["alma"]!, WORD_BY_ID["malna"]!)).toBe(false);
   });
 
   it("has one recording clip for every word, phoneme and UI line", () => {
     expect(ISLAND_POINTS_NEEDED).toBe(5);
     expect(ISLANDS.every((i) => i.spots.length === WORDS_PER_ISLAND)).toBe(true);
-    expect(PHONEME_CLIPS).toHaveLength(37);
+    expect(PHONEME_CLIPS).toHaveLength(38);
     expect(PHONEME_CLIPS.map((c) => c.grapheme).sort()).toEqual([...ALL_GRAPHEMES].sort());
     for (const word of WORDS) {
       expect(CLIP_BY_KEY[`word:${word.id}:slow`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
     }
-    expect(ALL_CLIPS).toHaveLength(37 + 80 * 3 + 8);
+    expect(ALL_CLIPS).toHaveLength(38 + 80 * 3 + 8);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

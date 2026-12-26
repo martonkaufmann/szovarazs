@@ -12,6 +12,12 @@ async function tapHotspotTouch(page: Page, id: string): Promise<void> {
   await page.touchscreen.tap(h.sx, h.sy);
 }
 
+async function expectFsMeta(page: Page, value: boolean): Promise<void> {
+  await expect
+    .poll(async () => (await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle")?.meta?.isFullscreen)
+    .toBe(value);
+}
+
 async function fullscreenElementId(page: Page): Promise<string | null> {
   return page.evaluate(() => document.fullscreenElement?.id ?? null);
 }
@@ -26,7 +32,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
   test("touch toggle enters/exits fullscreen on Title and Map without waking; fullscreen persists through gameplay", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
-    await seedProgress(page, { otthon: { mama: { met: true, summoned: 1 } } }, {}, { otthon: { points: 1 } });
+    await seedProgress(page, { otthon: { anya: { met: true, summoned: 1 } } }, {}, { otthon: { points: 1 } });
     await openApp(page);
     expect((await getState(page)).activeScene).toBe("Title");
     expect(await backdropImage(page)).toContain("/bg/title.png");
@@ -41,7 +47,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);
     st.hotspots = (await getState(page)).hotspots;
-    expect(st.hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({ isFullscreen: true });
+    await expectFsMeta(page, true);
 
     // Wait longer than wakeMs: the fullscreen tap never triggered wakeUp().
     await page.waitForTimeout(600);
@@ -64,7 +70,7 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     st = await getState(page);
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);
-    expect(st.hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({ isFullscreen: false });
+    await expectFsMeta(page, false);
     expect(await backdropImage(page)).toContain("/bg/title.png");
 
     // Enter fullscreen again, then wake via touch: fullscreen stays on Map.
@@ -81,22 +87,18 @@ test.describe("Title & Map fullscreen button (touch)", () => {
     const mapBtn = await hotspot(page, "fullscreen-toggle");
     expect(mapBtn.x).toBe(1136);
     expect(mapBtn.y).toBe(46);
-    expect(mapBtn.meta).toMatchObject({ isFullscreen: true });
+    await expectFsMeta(page, true);
 
     // Toggling off on Map stays on Map in windowed mode; toggling on re-enters fullscreen.
     await page.touchscreen.tap(mapBtn.sx, mapBtn.sy);
     await expect.poll(() => fullscreenElementId(page)).toBeNull();
     expect((await getState(page)).activeScene).toBe("Map");
-    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
-      isFullscreen: false,
-    });
+    await expectFsMeta(page, false);
     const mapBtn2 = await hotspot(page, "fullscreen-toggle");
     await page.touchscreen.tap(mapBtn2.sx, mapBtn2.sy);
     await expect.poll(() => fullscreenElementId(page)).toBe("app");
     expect((await getState(page)).activeScene).toBe("Map");
-    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
-      isFullscreen: true,
-    });
+    await expectFsMeta(page, true);
     await snap(page, "fullscreen-02-map-fullscreen");
 
     // Other screens do not show the button; fullscreen persists across them.
@@ -133,9 +135,7 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     await openApp(page);
     expect(await backdropImage(page)).toContain("/bg/title.png");
 
-    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
-      isFullscreen: false,
-    });
+    await expectFsMeta(page, false);
     await tapHotspot(page, "fullscreen-toggle");
     await expect.poll(() => fullscreenElementId(page)).toBe("app");
     expect(await backdropImage(page)).toContain("/bg/title.png");
@@ -145,7 +145,7 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     let st = await getState(page);
     expect(st.activeScene).toBe("Title");
     expect(st.scene.awake).toBe(false);
-    expect(st.hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({ isFullscreen: true });
+    await expectFsMeta(page, true);
     await page.waitForTimeout(500);
     expect((await getState(page)).activeScene).toBe("Title");
 
@@ -164,9 +164,7 @@ test.describe("Title & Map fullscreen button (desktop)", () => {
     await waitScene(page, "Map", 6000);
     expect(await fullscreenElementId(page)).toBe("app");
     expect(await backdropImage(page)).toContain("/bg/map.png");
-    expect((await getState(page)).hotspots.find((h: any) => h.id === "fullscreen-toggle").meta).toMatchObject({
-      isFullscreen: true,
-    });
+    await expectFsMeta(page, true);
     expect(errors).toEqual([]);
   });
 

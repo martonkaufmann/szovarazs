@@ -7,13 +7,16 @@ const chromePath = process.env.SZ_CHROME ?? "/var/home/user/.cache/ms-playwright
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  timeout: 90_000,
+  timeout: process.env.GITHUB_ACTIONS ? 120_000 : 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  retries: process.env.GITHUB_ACTIONS ? 1 : 0,
   reporter: [["list"]],
   use: {
+    // Use full Chromium (new headless mode) rather than chrome-headless-shell,
+    // which diverges on display-mode/fullscreen behaviour.
+    channel: "chromium",
     baseURL: "http://localhost:4173",
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,

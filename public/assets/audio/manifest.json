@@ -161,6 +161,14 @@
       "durationSec": 0.73,
       "grapheme": "n"
     },
+    "ph:ny": {
+      "file": "hu/ph_ny.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "ny",
+      "durationSec": 0.73,
+      "grapheme": "ny"
+    },
     "ph:o": {
       "file": "hu/ph_o.mp3",
       "source": "placeholder",
@@ -297,32 +305,32 @@
       "durationSec": 0.81,
       "grapheme": "zs"
     },
-    "word:mama:slow": {
-      "file": "hu/word_mama_slow.mp3",
+    "word:anya:slow": {
+      "file": "hu/word_anya_slow.mp3",
       "source": "placeholder",
       "category": "word_slow",
-      "text": "mama",
-      "durationSec": 0.64,
+      "text": "anya",
+      "durationSec": 0.68,
       "islandId": "otthon",
-      "wordId": "mama"
+      "wordId": "anya"
     },
-    "word:mama:normal": {
-      "file": "hu/word_mama_normal.mp3",
+    "word:anya:normal": {
+      "file": "hu/word_anya_normal.mp3",
       "source": "placeholder",
       "category": "word_normal",
-      "text": "mama",
-      "durationSec": 0.42,
+      "text": "anya",
+      "durationSec": 0.45,
       "islandId": "otthon",
-      "wordId": "mama"
+      "wordId": "anya"
     },
-    "word:mama:phrase": {
-      "file": "hu/word_mama_phrase.mp3",
+    "word:anya:phrase": {
+      "file": "hu/word_anya_phrase.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Mama! Mosolyog a mama!",
-      "durationSec": 1.97,
+      "text": "Anya! Mosolyog az anya!",
+      "durationSec": 2.14,
       "islandId": "otthon",
-      "wordId": "mama"
+      "wordId": "anya"
     },
     "word:apa:slow": {
       "file": "hu/word_apa_slow.mp3",

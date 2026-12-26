@@ -1165,8 +1165,9 @@ export class IslandGameScene extends Phaser.Scene {
         Phaser.Geom.Rectangle.Contains,
       );
       container.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.handleMatchChoice(idx, token));
-      // Gentle alpha entrance keeps the hit shape full-size from frame 1.
-      container.setAlpha(0);
+      // Gentle alpha entrance keeps the hit shape full-size from frame 1 (alpha > 0
+      // is required by Phaser's willRender check for input hit testing).
+      container.setAlpha(0.05);
       this.tweens.add({ targets: container, alpha: 1, duration: 240, delay: idx * 70, ease: "Sine.Out" });
       this.addHotspot({
         id: `match-choice:${choice.id}`,

@@ -101,17 +101,17 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await clearAudioLog(page);
     await playCurrentChallenge(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
-    await expectAudioContains(page, "voice:word:mama:slow");
-    await expectAudioContains(page, "voice:word:mama:normal");
+    await expectAudioContains(page, "voice:word:anya:slow");
+    await expectAudioContains(page, "voice:word:anya:normal");
     await expectAudioContains(page, "sfx:ui_hatch");
-    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.mama.met, { timeout: 15_000 }).toBe(true);
+    await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.anya.met, { timeout: 15_000 }).toBe(true);
     expect((await getState(page)).progress.islands.otthon.points).toBe(1);
     await page.waitForTimeout(350);
     await snap(page, "31-offline-trace-challenge");
 
     // Saved offline as well (v2 schema).
     const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
-    expect(saved.islands.otthon.mama.met).toBe(true);
+    expect(saved.islands.otthon.anya.met).toBe(true);
     expect(saved.islandGoals.otthon.points).toBe(1);
     expect(saved.schemaVersion).toBe(2);
 

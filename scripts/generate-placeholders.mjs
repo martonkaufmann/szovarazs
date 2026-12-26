@@ -1,9 +1,9 @@
 // Generates dev placeholder voice clips with local espeak-ng (Hungarian) +
-// ffmpeg for every clip that does not yet have a human recording.
-// Human recordings have manifest entries with source:"human" and are NEVER
-// overwritten. Placeholders are robotic dev stand-ins only — M4 replaces them.
+// ffmpeg for clips that do not already have a human recording.
+// Existing manifest entries with source:"human" are NEVER overwritten.
+// Placeholders are robotic espeak-ng dev stand-ins.
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -25,7 +25,7 @@ const ESPEAK_PHONEME = {
   ö: "Y", ő: "Y", u: "u", ú: "u:", ü: "y", ű: "y:",
   b: "b", c: "ts", cs: "tS", d: "d", dzs: "dZ", f: "f", g: "g", gy: "J",
   h: "h", k: "k", l: "l", ly: "j", m: "m", n: "n", p: "p", r: "r", s: "S", sz: "s",
-  t: "t", ty: "c", v: "v", z: "z", zs: "Z",
+  t: "t", ty: "c", v: "v", z: "z", zs: "Z", ny: "n^",
 };
 
 let previous = {};
@@ -199,5 +199,15 @@ writeFileSync(manifestPath, JSON.stringify({ version: 1, clips: ordered }, null,
 
 const human = Object.values(ordered).filter((c) => c.source === "human").length;
 const placeholder = Object.values(ordered).filter((c) => c.source === "placeholder").length;
+// Prune stale voice MP3s for clips no longer in ALL_CLIPS (after all are written).
+const expectedVoiceFiles = new Set(ALL_CLIPS.map((c) => join(audioRoot, c.file)));
+const huDir = join(audioRoot, "hu");
+if (existsSync(huDir)) {
+  for (const name of readdirSync(huDir)) {
+    const full = join(huDir, name);
+    if (name.endsWith(".mp3") && !expectedVoiceFiles.has(full)) unlinkSync(full);
+  }
+}
+
 console.log(`Audio clips ready: ${human} human, ${placeholder} placeholder (${queue.length} generated this run).`);
-console.log("Placeholders are robotic espeak-ng dev stand-ins — replace them with the human voice using: npm run record");
+console.log("Placeholders are robotic espeak-ng stand-in voice clips.");

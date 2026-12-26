@@ -31,7 +31,7 @@ interface RawWord {
 
 const RAW_WORDS: readonly RawWord[] = [
   // ── 1. Otthon ── short a,e,i,o + first consonants, no digraphs, no adjacent consonants
-  { id: "mama", islandId: "otthon", syllables: ["ma", "ma"], phrase: "Mama! Mosolyog a mama!", sfx: "twinkle", color: "#F2789F" },
+  { id: "anya", islandId: "otthon", syllables: ["a", "nya"], phrase: "Anya! Mosolyog az anya!", sfx: "twinkle", color: "#F2789F" },
   { id: "apa", islandId: "otthon", syllables: ["a", "pa"], phrase: "Apa! Erős az apa!", sfx: "boing", color: "#5C8FD9" },
   { id: "baba", islandId: "otthon", syllables: ["ba", "ba"], phrase: "Baba! Mosolyog a baba!", sfx: "giggle", color: "#F6A8C8" },
   { id: "cica", islandId: "otthon", syllables: ["ci", "ca"], phrase: "Cica! Nyávog a cica!", sfx: "meow", color: "#F5A742" },

@@ -22,7 +22,7 @@ describe("uppercase display helpers", () => {
   });
 
   it("renders whole Hungarian words in uppercase", () => {
-    expect(upperWord("mama")).toBe("MAMA");
+    expect(upperWord("anya")).toBe("ANYA");
     expect(upperWord("szőlő")).toBe("SZŐLŐ");
     expect(upperWord("gyűrű")).toBe("GYŰRŰ");
     expect(upperWord("dzseki")).toBe("DZSEKI");
