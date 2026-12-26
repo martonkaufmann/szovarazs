@@ -312,7 +312,7 @@ test.describe("Title, map & unified island game (tracing)", () => {
   test("Idle hint is silent, does not progress, and Szikra stays still (no pod needed)", async ({ page }) => {
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
-    await openApp(page, "?test=1&wakeMs=250&varazsHintMs=500&nextDelayMs=350&bloomMs=450");
+    await openApp(page, "?test=1&wakeMs=250&varazsHintMs=500&nextDelayMs=350");
     await wakeTitleToMap(page);
     await enterIsland(page, "otthon");
     await enterIslandGame(page);

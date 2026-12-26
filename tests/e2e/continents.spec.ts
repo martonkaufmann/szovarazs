@@ -5,6 +5,7 @@ import {
   enterIslandGame,
   expectAudioContains,
   getState,
+  hotspot,
   openApp,
   pickCorrectMatchImage,
   seedProgress,
@@ -336,6 +337,22 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       })
       .toBeGreaterThan(120);
     await snap(page, "map-interact-01-bee-flying-around");
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.beeFlying === false, null, { timeout: 12_000 });
+    await expect
+      .poll(async () => {
+        const s = (await getState(page)).scene;
+        return Math.hypot(s.beePos.x - s.mascotHome.x, s.beePos.y - s.mascotHome.y);
+      })
+      .toBeLessThan(12);
+
+    // Double-tapping mid-flight keeps beeFlying true until the new flight finishes.
+    // Two immediate clicks at home both land before the fast-flying bee moves away.
+    const beeHome = await hotspot(page, "map-bee");
+    await page.mouse.click(beeHome.sx, beeHome.sy);
+    await page.mouse.click(beeHome.sx, beeHome.sy);
+    await expect.poll(async () => (await getState(page)).scene.beeFlights).toBe(3);
+    await page.waitForTimeout(500);
+    expect((await getState(page)).scene.beeFlying).toBe(true);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.beeFlying === false, null, { timeout: 12_000 });
     await expect
       .poll(async () => {

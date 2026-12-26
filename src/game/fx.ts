@@ -1,6 +1,5 @@
 // Lightweight tweened sprite bursts — works identically on WebGL and Canvas.
 import Phaser from "phaser";
-import { gameState } from "./GameContext.ts";
 import { planFireworks, type FireworkShellPlan, type FireworksOptions } from "../logic/fireworksPlan.ts";
 
 const BURST_TEXTURES = ["fx:star4", "fx:star5", "fx:sparkle", "fx:dot"];
@@ -314,9 +313,4 @@ export function zzzSprites(scene: Phaser.Scene, x: number, y: number, count = 3)
     out.push(img);
   }
   return out;
-}
-
-/** Helper for E2E-visible audio/music hooks */
-export function setMusicForIsland(islandId: string | null): void {
-  gameState.audio.setMusic(islandId);
 }

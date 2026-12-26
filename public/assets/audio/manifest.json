@@ -2464,20 +2464,6 @@
       "text": "Szia! Gyere, olvassunk!",
       "durationSec": 2.43
     },
-    "ui:intro_varazsszo": {
-      "file": "hu/ui_intro_varazsszo.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Rajzold át az ujjaddal a nagy betűket! Ha kész vagy egy betűvel, meghallod a hangját.",
-      "durationSec": 7.02
-    },
-    "ui:intro_melyik": {
-      "file": "hu/ui_intro_melyik.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Hallgasd meg a szót, és keresd meg az írott szót!",
-      "durationSec": 3.8
-    },
     "ui:intro_kincskereso": {
       "file": "hu/ui_intro_kincskereso.mp3",
       "source": "placeholder",
@@ -2485,82 +2471,12 @@
       "text": "Olvasd el a szót, és találd meg a képen!",
       "durationSec": 3.34
     },
-    "ui:praise_1": {
-      "file": "hu/ui_praise_1.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Ügyes vagy!",
-      "durationSec": 0.78
-    },
-    "ui:praise_2": {
-      "file": "hu/ui_praise_2.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Szuper!",
-      "durationSec": 0.51
-    },
-    "ui:praise_3": {
-      "file": "hu/ui_praise_3.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "De szép olvasás!",
-      "durationSec": 1.36
-    },
-    "ui:praise_4": {
-      "file": "hu/ui_praise_4.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Hű, de ügyes vagy!",
-      "durationSec": 1.51
-    },
-    "ui:praise_5": {
-      "file": "hu/ui_praise_5.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Bravó!",
-      "durationSec": 0.55
-    },
     "ui:praise_6": {
       "file": "hu/ui_praise_6.mp3",
       "source": "placeholder",
       "category": "ui",
       "text": "Ez már igazi varázslat!",
       "durationSec": 1.82
-    },
-    "ui:encourage_1": {
-      "file": "hu/ui_encourage_1.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Próbáld meg még egyszer, semmi baj!",
-      "durationSec": 2.88
-    },
-    "ui:encourage_2": {
-      "file": "hu/ui_encourage_2.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Nézd csak, segítek!",
-      "durationSec": 1.76
-    },
-    "ui:encourage_3": {
-      "file": "hu/ui_encourage_3.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Hallgasd meg újra, és próbáld meg!",
-      "durationSec": 2.93
-    },
-    "ui:locked_one": {
-      "file": "hu/ui_locked_one.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Kelts életre még egy szót ezen a szigeten!",
-      "durationSec": 3.23
-    },
-    "ui:locked_more": {
-      "file": "hu/ui_locked_more.mp3",
-      "source": "placeholder",
-      "category": "ui",
-      "text": "Előbb kelts életre még több szót ezen a szigeten!",
-      "durationSec": 3.88
     },
     "ui:locked_island": {
       "file": "hu/ui_locked_island.mp3",

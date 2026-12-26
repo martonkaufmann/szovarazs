@@ -35,11 +35,13 @@ export class AudioEngine {
   private pending = new Map<string, Promise<AudioBuffer | null>>();
   private settings: AudioSettings = { voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0.4 };
 
-  private activeVoice: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private activeVoice: { source: AudioBufferSourceNode; stop: (fadeMs: number) => void } | null = null;
+  private voiceReq = 0;
   private sweepPhoneme: { source: AudioBufferSourceNode; gain: GainNode; grapheme: string } | null = null;
   private activeFullPhoneme: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   private fullPhonemeReq = 0;
   private musicSource: AudioBufferSourceNode | null = null;
+  private musicSourceGain: GainNode | null = null;
   private musicId: string | null = null;
   private musicBuffer: AudioBuffer | null = null;
   private musicLoading: Promise<void> | null = null;
@@ -189,29 +191,27 @@ export class AudioEngine {
   }
 
   // ── Voice playback ───────────────────────────────────────────────────────
+  /** Stops the currently playing voice without cancelling newer requests. */
+  private stopActiveVoice(fadeMs: number): void {
+    this.activeVoice?.stop(fadeMs);
+  }
+
+  /** Stop voice playback and cancel any voice clip still loading. */
   stopVoice(fadeMs = 30): void {
-    if (!this.ctx || !this.activeVoice) return;
-    const { source, gain } = this.activeVoice;
-    const t = this.ctx.currentTime;
-    try {
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(gain.gain.value, t);
-      gain.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
-      source.stop(t + fadeMs / 1000 + 0.02);
-    } catch {
-      /* already stopped */
-    }
-    this.activeVoice = null;
+    this.voiceReq += 1;
+    this.stopActiveVoice(fadeMs);
   }
 
   /**
-   * Play a voice clip. Resolves when playback finishes (or immediately when
-   * audio is unavailable). `interrupt` stops the previous clip first.
+   * Play a voice clip. Resolves `true` only when the clip played to its natural
+   * end, and `false` when unavailable, superseded by a newer voice request or
+   * stopped via `stopVoice`. `interrupt` stops the previous clip first.
    */
-  async playVoice(key: string, opts: VoiceOpts = {}): Promise<void> {
-    if (!this.unlocked || !this.ctx || !this.voiceGain) return;
+  async playVoice(key: string, opts: VoiceOpts = {}): Promise<boolean> {
+    if (!this.unlocked || !this.ctx || !this.voiceGain) return false;
     const { interrupt = true, volumeScale = 1 } = opts;
     if (interrupt) this.stopVoice(25);
+    const req = this.voiceReq;
     if (this.ctx.state !== "running") {
       try {
         await Promise.race([
@@ -223,8 +223,8 @@ export class AudioEngine {
       }
     }
     const buffer = await this.loadClip(key);
-    if (!buffer || !this.ctx || !this.voiceGain) return;
-    if (interrupt && this.activeVoice) this.stopVoice(20);
+    if (!buffer || !this.ctx || !this.voiceGain || req !== this.voiceReq) return false;
+    if (interrupt) this.stopActiveVoice(20);
 
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
@@ -234,28 +234,38 @@ export class AudioEngine {
 
     this.pushLog(`voice:${key}`);
     this.duck();
-    let resolved = false;
-    const done = () => {
-      if (resolved) return;
-      resolved = true;
-      if (this.activeVoice?.source === source) this.activeVoice = null;
-      this.unduck();
-    };
-    this.activeVoice = { source, gain };
-    source.onended = done;
-    source.start();
-    await new Promise<void>((resolve) => {
-      const check = () => {
-        if (resolved) resolve();
-        else window.setTimeout(check, 40);
+    const finished = new Promise<boolean>((resolve) => {
+      let settled = false;
+      const finish = (completed: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (this.activeVoice?.source === source) this.activeVoice = null;
+        source.onended = null;
+        this.unduck();
+        resolve(completed);
       };
-      // Safety: even if onended gets swallowed after interruption, resolve on a timer.
-      window.setTimeout(() => {
-        done();
-        resolve();
-      }, Math.max(250, buffer.duration * 1000 + 250));
-      check();
+      this.activeVoice = {
+        source,
+        stop: (fadeMs: number) => {
+          if (settled) return;
+          const t = this.ctx!.currentTime;
+          try {
+            gain.gain.cancelScheduledValues(t);
+            gain.gain.setValueAtTime(gain.gain.value, t);
+            gain.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
+            source.stop(t + fadeMs / 1000 + 0.02);
+          } catch {
+            /* already stopped */
+          }
+          finish(false);
+        },
+      };
+      source.onended = () => finish(true);
+      // Safety: even if onended gets swallowed on a device, settle on a timer.
+      window.setTimeout(() => finish(true), Math.max(250, buffer.duration * 1000 + 250));
     });
+    source.start();
+    return finished;
   }
 
   // ── Phonemes ─────────────────────────────────────────────────────────────
@@ -420,61 +430,66 @@ export class AudioEngine {
       this.resumeMusicIfNeeded();
       return;
     }
+    this.stopMusicSource(300);
     this.musicId = islandId;
-    this.stopMusicSource(450);
+    this.musicBuffer = null;
     if (!islandId || !this.unlocked || !this.ctx) return;
     this.kickResume();
-    this.musicLoading = (async () => {
-      const buffer = await this.loadClip(`music:${islandId}`);
-      if (!buffer || !this.ctx || !this.musicGain || this.musicId !== islandId) return;
-      this.musicBuffer = buffer;
-      this.startMusicSource();
-    })();
+    this.loadMusicFor(islandId);
+  }
+
+  private loadMusicFor(id: string): void {
+    const task = this.loadClip(`music:${id}`)
+      .then((buffer) => {
+        if (!buffer || !this.ctx || !this.musicGain || this.musicId !== id) return;
+        this.musicBuffer = buffer;
+        if (!this.musicSource) this.startMusicSource();
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.musicLoading === task) this.musicLoading = null;
+      });
+    this.musicLoading = task;
   }
 
   private startMusicSource(): void {
-    if (!this.ctx || !this.musicGain || !this.musicBuffer || !this.musicId) return;
+    if (!this.ctx || !this.musicGain || !this.musicBuffer || !this.musicId || this.musicSource) return;
     const source = this.ctx.createBufferSource();
     source.buffer = this.musicBuffer;
     source.loop = true;
-    source.connect(this.musicGain);
+    const gain = this.ctx.createGain();
+    gain.gain.value = 1;
+    source.connect(gain).connect(this.musicGain);
     source.start();
     this.musicSource = source;
+    this.musicSourceGain = gain;
     this.pushLog(`music:${this.musicId}`);
   }
 
   private stopMusicSource(fadeMs: number): void {
-    if (!this.ctx || !this.musicGain) return;
     const src = this.musicSource;
+    const gain = this.musicSourceGain;
     this.musicSource = null;
+    this.musicSourceGain = null;
     if (!src) return;
-    const g = this.ctx.createGain();
-    g.gain.value = 1;
-    try {
-      src.disconnect();
-    } catch {
-      /* ignore */
+    if (this.ctx && gain) {
+      const t = this.ctx.currentTime;
+      try {
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
+      } catch {
+        /* gain automation unavailable */
+      }
     }
-    // Simplest click-free stop: fade the global music bus briefly then restart.
-    const bus = this.musicGain;
-    const t = this.ctx.currentTime;
-    const target = this.settings.musicVolume * 0.72 * (this.ducked ? 0.14 : 1);
-    bus.gain.cancelScheduledValues(t);
-    bus.gain.setValueAtTime(bus.gain.value, t);
-    bus.gain.linearRampToValueAtTime(0.0001, t + fadeMs / 1000);
-    const old = src;
+    // Each fading source always stops itself; timers never start music or touch the bus.
     window.setTimeout(() => {
       try {
-        old.stop();
+        src.stop();
+        src.disconnect();
       } catch {
         /* ignore */
       }
-      if (!this.ctx || !this.musicGain) return;
-      const now = this.ctx.currentTime;
-      this.musicGain.gain.cancelScheduledValues(now);
-      this.musicGain.gain.setValueAtTime(0.0001, now);
-      this.applyVolumes();
-      if (this.musicId && this.musicBuffer && !this.musicSource) this.startMusicSource();
     }, fadeMs + 30);
   }
 
@@ -482,15 +497,7 @@ export class AudioEngine {
   resumeMusicIfNeeded(): void {
     if (!this.unlocked || !this.ctx || !this.musicId || this.musicSource) return;
     if (this.musicBuffer) this.startMusicSource();
-    else if (!this.musicLoading) {
-      const id = this.musicId;
-      this.musicLoading = (async () => {
-        const buffer = await this.loadClip(`music:${id}`);
-        if (!buffer || !this.ctx || !this.musicGain || this.musicId !== id) return;
-        this.musicBuffer = buffer;
-        if (!this.musicSource) this.startMusicSource();
-      })();
-    }
+    else if (!this.musicLoading) this.loadMusicFor(this.musicId);
   }
 
   pauseForBackground(): void {

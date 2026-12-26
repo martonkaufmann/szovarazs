@@ -15,17 +15,15 @@ const force = process.argv.includes("--force");
 
 const selection = JSON.parse(readFileSync(join(root, "art/flaticon-selection.json"), "utf8"));
 
-// UI icon keys that the running game displays; locked islands reuse the clean padlock.
+// The 7 UI icon keys that the running game displays.
 const UI_SOURCES = {
   back_map: selection.ui.back_map,
   album: selection.ui.album,
   adult: selection.ui.adult,
-  install: selection.ui.install,
   play_again: selection.ui.play_again,
   home: selection.ui.home,
   speaker: selection.ui.speaker,
   island_game: selection.ui.island_game,
-  locked_island: selection.ui.locked_island ?? selection.ui.adult,
 };
 
 // Validate selection completeness against curriculum data.

@@ -178,7 +178,7 @@ describe("80-word curriculum data", () => {
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
     }
-    expect(ALL_CLIPS).toHaveLength(37 + 80 * 3 + 20);
+    expect(ALL_CLIPS).toHaveLength(37 + 80 * 3 + 8);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

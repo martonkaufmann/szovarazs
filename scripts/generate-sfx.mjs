@@ -145,13 +145,6 @@ const UI = {
     noise(b, 0.25, 0.5, { vol: 0.07, cutoff: 7000, decay: 0.22, seed: 12 });
     return b;
   },
-  ui_bloom() {
-    const b = makeBuf(0.55);
-    tone(b, 0, 0.24, 494, 660, { vol: 0.34, decay: 0.14 });
-    tone(b, 0.12, 0.34, 880, 1175, { vol: 0.32, type: "bell", decay: 0.16 });
-    noise(b, 0, 0.3, { vol: 0.08, cutoff: 5000, decay: 0.12, seed: 3 });
-    return b;
-  },
   ui_oops() {
     const b = makeBuf(0.42);
     tone(b, 0, 0.16, 392, 370, { vol: 0.3, type: "tri", decay: 0.08 });
@@ -192,13 +185,6 @@ const UI = {
   ui_page() {
     const b = makeBuf(0.3);
     noise(b, 0, 0.22, { vol: 0.3, cutoff: 2600, glideTo: 5200, attack: 0.04, decay: 0.09, seed: 7 });
-    return b;
-  },
-  ui_stamp() {
-    const b = makeBuf(0.35);
-    tone(b, 0, 0.14, 220, 120, { vol: 0.5, decay: 0.05 });
-    noise(b, 0.01, 0.1, { vol: 0.2, cutoff: 1800, decay: 0.04, seed: 2 });
-    tone(b, 0.1, 0.22, 1568, 1568, { vol: 0.2, type: "bell", decay: 0.09 });
     return b;
   },
 };
@@ -271,7 +257,7 @@ const SFX_DUR = {
 const manifest = {};
 let count = 0;
 for (const [name, build] of Object.entries(UI)) {
-  const durMap = { ui_sparkle: 0.7, ui_pop: 0.18, ui_hatch: 0.95, ui_bloom: 0.55, ui_oops: 0.42, ui_button: 0.14, ui_correct: 0.8, ui_zzz: 1.1, ui_island: 1.7, ui_round: 1.25, ui_page: 0.3, ui_stamp: 0.35 };
+  const durMap = { ui_sparkle: 0.7, ui_pop: 0.18, ui_hatch: 0.95, ui_oops: 0.42, ui_button: 0.14, ui_correct: 0.8, ui_zzz: 1.1, ui_island: 1.7, ui_round: 1.25, ui_page: 0.3 };
   // UI builders allocate and return their own buffer (word builders mutate the passed one).
   const b = build(makeBuf(durMap[name] ?? 0.6)) ?? makeBuf(durMap[name] ?? 0.6);
   writeMp3(name, b);

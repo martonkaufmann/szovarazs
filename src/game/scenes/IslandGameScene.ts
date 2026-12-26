@@ -26,6 +26,8 @@ import {
 } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
 import { orderCellWidth, orderTileFontSize } from "../../logic/orderLayout.ts";
+import { phonemeSlug } from "../../logic/tokenizer.ts";
+import { ensureImages, queueMissingImages } from "../assetLoader.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
@@ -46,7 +48,6 @@ const STAGE_TOP = STAGE.y - TRACE_DISPLAY / 2;
 /** The living word object pops in centred over the final traced letter, inside the trace card. */
 const OBJECT_REVEAL = { x: STAGE.x, y: STAGE.y, scale: 0.86 };
 const WORD_BADGE_POS = { x: 975, y: 134 };
-const DOTS_POS = { x: 1112, y: 62 };
 const WORD_Y = 660;
 const SLOT_H = 58;
 const SLOT_RADIUS = 18;
@@ -179,6 +180,8 @@ export class IslandGameScene extends Phaser.Scene {
   private startHalo: Phaser.GameObjects.Graphics | null = null;
 
   private traceLayer: Phaser.GameObjects.Container | null = null;
+  private loadedTraceKeys: string[] = [];
+  private cancelTraceLoad: (() => void) | null = null;
   private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
   private highlightLayer: Phaser.GameObjects.Container | null = null;
   private markersLayer: Phaser.GameObjects.Container | null = null;
@@ -205,7 +208,6 @@ export class IslandGameScene extends Phaser.Scene {
   private trayOrder: string[] = [];
   private orderSlots: OrderSlotVisual[] = [];
   private orderIcon: Phaser.GameObjects.Container | null = null;
-  private orderIconTap: Phaser.GameObjects.Zone | null = null;
   private orderLocked = false;
   private orderDragging: { tile: OrderTileVisual; pointerId: number; grabDX: number; grabDY: number } | null = null;
   private orderHintTweens: Phaser.Tweens.Tween[] = [];
@@ -240,6 +242,16 @@ export class IslandGameScene extends Phaser.Scene {
 
   init(data: { islandId?: IslandId }): void {
     this.islandId = data.islandId ?? "otthon";
+  }
+
+  preload(): void {
+    queueMissingImages(this, [
+      { key: `bg:${this.islandId}_awake`, url: `./assets/bg/${this.islandId}_awake.png` },
+      ...ISLAND_WORDS[this.islandId].map((w) => ({
+        key: `wordimg:${w.id}`,
+        url: `./assets/flaticon/words/${w.id}.png`,
+      })),
+    ]);
   }
 
   create(): void {
@@ -283,6 +295,9 @@ export class IslandGameScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.runToken += 1;
+      this.cancelTraceLoad?.();
+      this.cancelTraceLoad = null;
+      this.clearTraceTextures();
       this.clearTimers();
       this.stopTraceTweens();
       this.stopOrderHintVisuals();
@@ -344,9 +359,20 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   // ── Challenge setup (trace, order or match) ─────────────────────────────
+  private clearTraceTextures(): void {
+    if (this.traceLayer?.active) this.traceLayer.destroy(true);
+    this.traceLayer = null;
+    for (const key of this.loadedTraceKeys) {
+      if (this.textures.exists(key)) this.textures.remove(key);
+    }
+    this.loadedTraceKeys = [];
+  }
+
   private setupChallenge(index: number): void {
     const token = ++this.runToken;
     this.hintEpoch += 1;
+    this.cancelTraceLoad?.();
+    this.cancelTraceLoad = null;
     this.clearTimers();
     this.stopTraceTweens();
     this.stopOrderHintVisuals();
@@ -361,6 +387,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.nextArrow.destroy(true);
       this.nextArrow = null;
     }
+    this.clearTraceTextures();
     if (this.layer) this.layer.destroy(true);
     this.layer = this.add.container(0, 0);
 
@@ -400,7 +427,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.trayOrder = [];
     this.orderSlots = [];
     this.orderIcon = null;
-    this.orderIconTap = null;
     this.orderDragging = null;
     this.orderHintG = null;
     this.orderHintGhost = null;
@@ -420,7 +446,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.drawPointPips();
 
     if (this.mode === "trace") this.setupTraceChallenge(token, word);
-    else if (this.mode === "order") this.setupOrderChallenge(token, word);
+    else if (this.mode === "order") this.setupOrderChallenge(word);
     else this.setupMatchChallenge(token, word);
 
     this.syncSnapshot();
@@ -521,11 +547,8 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   // ── Letter-ordering challenge ───────────────────────────────────────────
-  private setupOrderChallenge(token: number, word: WordDef): void {
+  private setupOrderChallenge(word: WordDef): void {
     const layer = this.layer;
-    const island = ISLAND_BY_ID[this.islandId];
-    const islandColor = Phaser.Display.Color.HexStringToColor(island.color).color;
-    const wordColor = Phaser.Display.Color.HexStringToColor(word.color).color;
 
     // Static object illustration from the start (no bobbing, no printed word label).
     // Container scale stays 1 so squash/stretch tweens scale around 1.
@@ -535,9 +558,8 @@ export class IslandGameScene extends Phaser.Scene {
     this.orderIcon = icon;
     layer.add(icon);
     const tapZone = this.add.zone(ORDER_ICON.x, ORDER_ICON.y, 200, 200).setInteractive({ useHandCursor: true });
-    tapZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.onOrderIconTap(token));
+    tapZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.onOrderIconTap(this.runToken));
     layer.add(tapZone);
-    this.orderIconTap = tapZone;
 
     // Two clearly separated fields: top tray, bottom target slots.
     const panels = this.add.graphics();
@@ -632,9 +654,6 @@ export class IslandGameScene extends Phaser.Scene {
     }
 
     this.redrawOrderSlots();
-    void islandColor;
-    void wordColor;
-    void token;
   }
 
   private getOrderTile(id: string): OrderTileVisual | null {
@@ -1353,8 +1372,12 @@ export class IslandGameScene extends Phaser.Scene {
 
   private setupLetter(token: number, idx: number): void {
     if (token !== this.runToken) return;
+    this.clearHintTimer();
+    this.cancelTraceLoad?.();
+    this.cancelTraceLoad = null;
     this.letterIndex = idx;
-    this.letterLocked = false;
+    // Keep input locked until this letter's textures are mounted.
+    this.letterLocked = true;
     this.tracing = false;
     this.strokeMoved = false;
     this.downPoint = null;
@@ -1371,31 +1394,56 @@ export class IslandGameScene extends Phaser.Scene {
     this.glyphKey = grapheme;
     this.glyph = glyph;
     this.strokePoints = glyph.strokes as Array<Array<[number, number]>>;
-    this.strokeCum = [];
+    this.strokeCum = cumulativeArc(this.strokePoints[0] ?? []);
     this.covered = this.strokePoints.map((s) => s.map(() => false));
 
     this.stopTraceTweens();
-    if (this.traceLayer) this.traceLayer.destroy(true);
-    const traceLayer = this.add.container(STAGE_LEFT, STAGE_TOP).setScale(TRACE_SCALE);
-    this.traceLayer = traceLayer;
-    this.layer.add(traceLayer);
-
-    const ghost = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${grapheme}:ghost`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
-    const completed = this.add.container(0, 0);
-    const highlight = this.add.container(0, 0);
-    const fillG = this.add.graphics();
-    const markers = this.add.container(0, 0);
-    traceLayer.add([ghost, completed, highlight, fillG, markers]);
-    this.completedStrokesLayer = completed;
-    this.highlightLayer = highlight;
-    this.fillG = fillG;
-    this.markersLayer = markers;
-    traceLayer.setAlpha(0);
-    this.tweens.add({ targets: traceLayer, alpha: 1, duration: 200, ease: "Sine.Out" });
-
-    this.setupStroke(token);
+    if (this.traceLayer?.active) this.traceLayer.destroy(true);
+    this.traceLayer = null;
     this.syncSnapshot();
-    this.scheduleHint(token);
+
+    const slug = phonemeSlug(grapheme);
+    const entries = [
+      { key: `trace:${grapheme}:ghost`, url: `./assets/trace/${slug}_ghost.png` },
+      ...glyph.strokes.map((_, i) => ({
+        key: `trace:${grapheme}:s${i}`,
+        url: `./assets/trace/${slug}_s${i}.png`,
+      })),
+    ];
+    const needed = new Set(entries.map((e) => e.key));
+
+    this.cancelTraceLoad = ensureImages(this, entries, () => {
+      this.cancelTraceLoad = null;
+      if (token !== this.runToken || !this.scene.isActive() || this.letterIndex !== idx) return;
+
+      // Drop previous letters' textures so only the current glyph stays in memory.
+      for (const oldKey of this.loadedTraceKeys) {
+        if (!needed.has(oldKey) && this.textures.exists(oldKey)) this.textures.remove(oldKey);
+      }
+      this.loadedTraceKeys = entries.map((e) => e.key);
+
+      const traceLayer = this.add.container(STAGE_LEFT, STAGE_TOP).setScale(TRACE_SCALE);
+      this.traceLayer = traceLayer;
+      this.layer.add(traceLayer);
+
+      const ghost = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${grapheme}:ghost`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
+      const completed = this.add.container(0, 0);
+      const highlight = this.add.container(0, 0);
+      const fillG = this.add.graphics();
+      const markers = this.add.container(0, 0);
+      traceLayer.add([ghost, completed, highlight, fillG, markers]);
+      this.completedStrokesLayer = completed;
+      this.highlightLayer = highlight;
+      this.fillG = fillG;
+      this.markersLayer = markers;
+      traceLayer.setAlpha(0);
+      this.tweens.add({ targets: traceLayer, alpha: 1, duration: 200, ease: "Sine.Out" });
+
+      this.letterLocked = false;
+      this.setupStroke(token);
+      this.syncSnapshot();
+      this.scheduleHint(token);
+    });
   }
 
   private tolerance(): number {
@@ -1909,8 +1957,8 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     // 2) Stretched blend plays while the last traced letter stays visible.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
+    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!slowDone || !isCurrent()) return;
 
     // 3) Crisp word → the living object pops in OVER the last traced letter.
     gameState.audio.playSfx("ui_pop", 0.7);
@@ -1942,8 +1990,8 @@ export class IslandGameScene extends Phaser.Scene {
     });
     this.addHotspot({ id: "object-hatched", x: OBJECT_REVEAL.x, y: OBJECT_REVEAL.y, meta: { wordId: word.id }, r: 124 });
 
-    await normalPromise;
-    if (!isCurrent()) return;
+    const normalDone = await normalPromise;
+    if (!normalDone || !isCurrent()) return;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -1957,8 +2005,8 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     // 2) Stretched blend.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
+    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!slowDone || !isCurrent()) return;
 
     // 3) Crisp word → the already-visible object sticker comes alive in place.
     gameState.audio.playSfx("ui_pop", 0.7);
@@ -1976,8 +2024,8 @@ export class IslandGameScene extends Phaser.Scene {
     }
     this.addHotspot({ id: "object-hatched", x: ORDER_ICON.x, y: ORDER_ICON.y, meta: { wordId: word.id }, r: 88 });
 
-    await normalPromise;
-    if (!isCurrent()) return;
+    const normalDone = await normalPromise;
+    if (!normalDone || !isCurrent()) return;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -1995,8 +2043,8 @@ export class IslandGameScene extends Phaser.Scene {
     }
 
     // Stretched blend → crisp word, with the chosen picture cheering in place.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
+    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!slowDone || !isCurrent()) return;
 
     gameState.audio.playSfx("ui_pop", 0.7);
     const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
@@ -2023,8 +2071,8 @@ export class IslandGameScene extends Phaser.Scene {
       this.addHotspot({ id: "object-hatched", x: chosen.x, y: chosen.y, meta: { wordId: word.id }, r: 100 });
     }
 
-    await normalPromise;
-    if (!isCurrent()) return;
+    const normalDone = await normalPromise;
+    if (!normalDone || !isCurrent()) return;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 

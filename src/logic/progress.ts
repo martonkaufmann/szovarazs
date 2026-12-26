@@ -341,8 +341,3 @@ export function reviewWeight(wp: WordProgress, now: number): number {
   weight += Math.min(1.2, (minutesSince(now, wp.lastPracticedAt) / (24 * 60)) * 0.6);
   return Math.max(0.2, weight);
 }
-
-/** Helper for tests and debugging: deterministic shuffled copy. */
-export function shuffled<T>(items: readonly T[], rng: Rng): T[] {
-  return shuffle(items, rng);
-}

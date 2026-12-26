@@ -38,11 +38,14 @@ describe("mascot bee asset metadata", () => {
     }
   });
 
-  it("removes the old custom layered mascot from the art source and manifest", () => {
+  it("keeps legacy mascot, magic pod and layered object art out of the art source and manifest", () => {
     const source = readJson("art/art-source.json");
     const manifest = readJson("public/assets/art-manifest.json");
-    expect(source.mascot).toBeUndefined();
-    expect(manifest.mascot).toBeUndefined();
-    expect(manifest.pod.layers).toEqual(["pod"]);
+    for (const key of ["mascot", "pod", "objects", "uiIcons", "islandIcons"]) {
+      expect(source[key], `source.${key}`).toBeUndefined();
+      expect(manifest[key], `manifest.${key}`).toBeUndefined();
+    }
+    expect(manifest.mapSprites.length).toBeGreaterThan(0);
+    expect(manifest.fx).toEqual(["star4", "star5", "dot", "sparkle", "z"]);
   });
 });

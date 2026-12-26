@@ -21,22 +21,8 @@ import {
 } from "../logic/progress.ts";
 import { IS_TEST_MODE } from "./timing.ts";
 
-export interface ArtObjectMeta {
-  layers: string[];
-  pivots: Record<string, [number, number]>;
-  extraBack: boolean;
-  motion: "bob" | "swing" | "float" | string;
-  extraAnim: string;
-}
-
 export interface ArtManifest {
-  objects: Record<string, ArtObjectMeta>;
-  pod: { layers: string[] };
-  backgrounds: string[];
-  uiIcons: string[];
-  islandIcons: string[];
   fx: string[];
-  patches: string[];
   mapSprites: Array<{ name: string; w: number; h: number }>;
 }
 
@@ -74,11 +60,7 @@ class GameState {
 
   init(): void {
     this.progress = loadProgress();
-    this.audio.applySettings(this.settingsOf(this.progress));
-  }
-
-  settingsOf(state: ProgressState): Settings {
-    return state.settings;
+    this.audio.applySettings(this.progress.settings);
   }
 
   setProgress(next: ProgressState): void {
@@ -124,13 +106,13 @@ class GameState {
   updateSettings(patch: Partial<Settings>): void {
     const after = updateSettings(this.progress, patch);
     this.setProgress(after);
-    this.audio.applySettings(this.settingsOf(after));
+    this.audio.applySettings(after.settings);
   }
 
   resetProgress(): void {
     const after = resetProgress(this.progress);
     this.setProgress(after);
-    this.audio.applySettings(this.settingsOf(after));
+    this.audio.applySettings(after.settings);
     this.recentlyUnlocked = null;
   }
 
@@ -230,6 +212,7 @@ class GameState {
   }
 
   installTestHook(): void {
+    if (!IS_TEST_MODE && !import.meta.env.DEV) return;
     window.addEventListener("error", (ev) => {
       const w = window as unknown as { __szovarazsErrors?: string[] };
       w.__szovarazsErrors ??= [];
@@ -240,7 +223,6 @@ class GameState {
       w.__szovarazsErrors ??= [];
       w.__szovarazsErrors.push(String(ev.reason ?? "rejection"));
     });
-    if (!IS_TEST_MODE && !import.meta.env.DEV) return;
     const hook = {
       getState: () => this.dump(),
       getHotspot: (id: string) => this.hotspots.get(id) ?? null,

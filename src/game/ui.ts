@@ -270,39 +270,6 @@ export function showWordBadge(
   return c;
 }
 
-export interface DotsOpts {
-  total: number;
-  filled: number;
-  color: number;
-  cx?: number;
-  cy?: number;
-  radius?: number;
-  gap?: number;
-  emptyFill?: number;
-  emptyAlpha?: number;
-  stroke?: number;
-}
-
-/** Draw progress dots (relative to 0,0) into a Graphics object. */
-export function drawDots(g: Phaser.GameObjects.Graphics, opts: DotsOpts): void {
-  const { total, filled, color, cx = 0, cy = 0, radius = 11, gap = 26, emptyFill = 0xffffff, emptyAlpha = 0.72, stroke = 0x8a7462 } = opts;
-  const start = cx - ((total - 1) * gap) / 2;
-  for (let i = 0; i < total; i += 1) {
-    const x = start + i * gap;
-    if (i < filled) {
-      g.fillStyle(color, 1);
-      g.fillCircle(x, cy, radius);
-      g.lineStyle(3, 0xffffff, 0.95);
-      g.strokeCircle(x, cy, radius);
-    } else {
-      g.fillStyle(emptyFill, emptyAlpha);
-      g.fillCircle(x, cy, radius);
-      g.lineStyle(3, 0x8a7462, 0.45);
-      g.strokeCircle(x, cy, radius);
-    }
-  }
-}
-
 /** Set the page backdrop behind the 16:9 canvas so letterboxing blends naturally. */
 export function setPageBackdrop(sky: string, ground: string, bgName?: string): void {
   const root = document.documentElement;

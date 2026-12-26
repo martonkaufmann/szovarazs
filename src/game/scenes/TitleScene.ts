@@ -18,6 +18,10 @@ export class TitleScene extends Phaser.Scene {
     super({ key: "Title" });
   }
 
+  preload(): void {
+    if (!this.textures.exists("bg:title")) this.load.image("bg:title", "./assets/bg/title.png");
+  }
+
   create(): void {
     this.waking = false;
     gameState.sceneContext = { key: "Title", data: {} };
@@ -76,7 +80,6 @@ export class TitleScene extends Phaser.Scene {
     const spImg = this.add.image(0, 0, "ui:speaker").setDisplaySize(96, 96);
     this.speakerBadge.add(spImg);
     this.tweens.add({ targets: [badgeBg, this.speakerBadge], scale: 1.1, duration: 640, yoyo: true, repeat: -1, ease: "Sine.InOut" });
-    void badgeBg;
 
     // full-screen tap zone (below the adult gear in input order)
     const zone = this.add.zone(640, 360, 1280, 720).setInteractive({ useHandCursor: true });

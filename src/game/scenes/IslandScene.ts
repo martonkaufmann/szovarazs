@@ -6,6 +6,7 @@ import { wordNormalKey } from "../../data/clipScript.ts";
 import { islandComplete, islandPoints, metCount, wordProgress, type RoundActivity } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
+import { queueMissingImages } from "../assetLoader.ts";
 import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
 
@@ -63,6 +64,18 @@ export class IslandScene extends Phaser.Scene {
     this.dataIn = data;
     this.islandId = data.islandId;
     this.panelVisible = false;
+  }
+
+  preload(): void {
+    const island = ISLAND_BY_ID[this.islandId];
+    const words = ISLAND_WORDS[this.islandId];
+    queueMissingImages(this, [
+      { key: `bg:${this.islandId}_awake`, url: `./assets/bg/${this.islandId}_awake.png` },
+      { key: `bg:${this.islandId}_sleeping`, url: `./assets/bg/${this.islandId}_sleeping.png` },
+      { key: `island:${island.icon}`, url: `./assets/flaticon/islands/${island.icon}.png` },
+      ...words.map((w) => ({ key: `wordimg:${w.id}`, url: `./assets/flaticon/words/${w.id}.png` })),
+      ...words.map((w) => ({ key: `patch:${w.id}`, url: `./assets/sprites/patches/${w.id}.png` })),
+    ]);
   }
 
   create(): void {

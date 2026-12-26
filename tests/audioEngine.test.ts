@@ -1,0 +1,254 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AudioEngine, type AudioManifest } from "../src/audio/AudioEngine.ts";
+
+interface FakeParam {
+  value: number;
+  targets: number[];
+  setValueAtTime(v: number): void;
+  linearRampToValueAtTime(v: number): void;
+  exponentialRampToValueAtTime(v: number): void;
+  setTargetAtTime(v: number): void;
+  cancelScheduledValues(): void;
+}
+
+function makeParam(initial = 1): FakeParam {
+  const p: FakeParam = {
+    value: initial,
+    targets: [],
+    setValueAtTime(v) { p.value = v; },
+    linearRampToValueAtTime(v) { p.value = v; },
+    exponentialRampToValueAtTime(v) { p.value = v; },
+    setTargetAtTime(v) { p.value = v; p.targets.push(v); },
+    cancelScheduledValues() {},
+  };
+  return p;
+}
+
+class FakeSource {
+  buffer: unknown = null;
+  loop = false;
+  onended: (() => void) | null = null;
+  started = false;
+  stopped = false;
+  connect(next: unknown) { return next; }
+  disconnect() {}
+  start() { this.started = true; }
+  stop() {
+    if (this.stopped) return;
+    this.stopped = true;
+    const cb = this.onended;
+    if (cb) queueMicrotask(() => cb());
+  }
+}
+
+class FakeAudioContext {
+  static instances: FakeAudioContext[] = [];
+  currentTime = 0;
+  state = "running";
+  destination = {};
+  sources: FakeSource[] = [];
+  gains: Array<{ gain: FakeParam; connect: (n: unknown) => unknown }> = [];
+  decodeImpl: (() => Promise<unknown>) | null = null;
+
+  constructor() {
+    FakeAudioContext.instances.push(this);
+  }
+  createGain() {
+    const g = { gain: makeParam(1), connect: (n: unknown) => n };
+    this.gains.push(g);
+    return g;
+  }
+  createBufferSource() {
+    const s = new FakeSource();
+    this.sources.push(s);
+    return s;
+  }
+  createOscillator() {
+    return { type: "sine", frequency: { value: 0 }, connect: (n: unknown) => n, start() {}, stop() {} };
+  }
+  resume() { this.state = "running"; return Promise.resolve(); }
+  suspend() { this.state = "suspended"; return Promise.resolve(); }
+  decodeAudioData(_arr: ArrayBuffer): Promise<unknown> {
+    if (this.decodeImpl) return this.decodeImpl() as Promise<unknown>;
+    return Promise.resolve({ duration: 1.2 });
+  }
+}
+
+const MANIFEST: AudioManifest = {
+  version: 1,
+  clips: {
+    "ui:a": { file: "hu/a.mp3", source: "placeholder", category: "ui" },
+    "ui:b": { file: "hu/b.mp3", source: "placeholder", category: "ui" },
+    "ui:c": { file: "hu/c.mp3", source: "placeholder", category: "ui" },
+    "ui:d": { file: "hu/d.mp3", source: "placeholder", category: "ui" },
+  },
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+let originalWindow: unknown;
+let originalFetch: typeof fetch;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  originalWindow = (globalThis as Record<string, unknown>).window;
+  originalFetch = globalThis.fetch;
+  FakeAudioContext.instances = [];
+  (globalThis as Record<string, unknown>).window = globalThis;
+  (window as unknown as Record<string, unknown>).AudioContext = FakeAudioContext;
+  (globalThis as Record<string, unknown>).document = { baseURI: "http://localhost/" };
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  (globalThis as Record<string, unknown>).window = originalWindow;
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+async function makeEngine(): Promise<{ engine: AudioEngine; ctx: FakeAudioContext }> {
+  const engine = new AudioEngine();
+  engine.configure(MANIFEST);
+  await engine.unlock();
+  const ctx = FakeAudioContext.instances[0]!;
+  return { engine, ctx };
+}
+
+describe("AudioEngine music lifecycle", () => {
+  it("retries music after a failed load instead of staying silent forever", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    let fail = true;
+    globalThis.fetch = vi.fn(async () => {
+      if (fail) throw new Error("network down");
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } as unknown as Response;
+    });
+    const { engine, ctx } = await makeEngine();
+
+    engine.setMusic("otthon");
+    await vi.advanceTimersByTimeAsync(20);
+    expect(ctx.sources).toHaveLength(0);
+
+    fail = false;
+    engine.resumeMusicIfNeeded();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(ctx.sources.filter((s) => s.loop && !s.stopped)).toHaveLength(1);
+    expect(engine.log).toContain("music:otthon");
+  });
+
+  it("rapid map → island switch never starts overlapping loops or leaves runaway sources", async () => {
+    const bBuffer = deferred<ArrayBuffer>();
+    let bStartedLoading = false;
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = String(url);
+      return {
+        ok: true,
+        arrayBuffer: () => {
+          if (u.includes("allatok")) {
+            bStartedLoading = true;
+            return bBuffer.promise;
+          }
+          return Promise.resolve(new ArrayBuffer(8));
+        },
+      } as unknown as Response;
+    });
+    const { engine, ctx } = await makeEngine();
+
+    engine.setMusic("otthon");
+    await vi.advanceTimersByTimeAsync(20);
+    expect(engine.log).toContain("music:otthon");
+
+    // Map (null) → next island within 110ms, while next island's MP3 is still decoding/loading.
+    engine.setMusic(null);
+    await vi.advanceTimersByTimeAsync(110);
+    engine.setMusic("allatok");
+    await vi.advanceTimersByTimeAsync(150);
+    expect(bStartedLoading).toBe(true);
+
+    bBuffer.resolve(new ArrayBuffer(8));
+    await vi.advanceTimersByTimeAsync(1500);
+
+    const playingLoops = ctx.sources.filter((s) => s.loop && !s.stopped);
+    expect(playingLoops).toHaveLength(1);
+    expect(playingLoops[0]!.buffer).toBeDefined();
+    const musicLogs = engine.log.filter((l) => l.startsWith("music:"));
+    expect(musicLogs).toEqual(["music:otthon", "music:allatok"]);
+  });
+});
+
+describe("AudioEngine voice request sequencing", () => {
+  it("a slower older clip that finishes loading last never cuts off the newer clip", async () => {
+    const aFetch = deferred<ArrayBuffer>();
+    globalThis.fetch = vi.fn(async (url: unknown) => {
+      const u = String(url);
+      return {
+        ok: true,
+        arrayBuffer: () => (u.endsWith("/a.mp3") ? aFetch.promise : Promise.resolve(new ArrayBuffer(8))),
+      } as unknown as Response;
+    });
+    const { engine, ctx } = await makeEngine();
+
+    const pA = engine.playVoice("ui:a", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(5);
+    const pB = engine.playVoice("ui:b", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(20);
+
+    // B is playing now; A's slow fetch resolves after B started.
+    aFetch.resolve(new ArrayBuffer(8));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(await pA).toBe(false);
+
+    expect(engine.log.filter((l) => l.startsWith("voice:"))).toEqual(["voice:ui:b"]);
+    const bSource = ctx.sources[0]!;
+    expect(bSource.stopped).toBe(false);
+    bSource.onended?.();
+    expect(await pB).toBe(true);
+  });
+
+  it("stopVoice cancels a clip still loading and resolves false without playing", async () => {
+    const cFetch = deferred<ArrayBuffer>();
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: () => cFetch.promise,
+    } as unknown as Response));
+    const { engine, ctx } = await makeEngine();
+
+    const p = engine.playVoice("ui:c", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(5);
+    engine.stopVoice(20);
+    cFetch.resolve(new ArrayBuffer(8));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(await p).toBe(false);
+    expect(ctx.sources).toHaveLength(0);
+    expect(engine.log).not.toContain("voice:ui:c");
+  });
+
+  it("resolves false and unducks when a playing clip is stopped early", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+    const { engine, ctx } = await makeEngine();
+
+    engine.setMusic("otthon");
+    await vi.advanceTimersByTimeAsync(20);
+
+    const p = engine.playVoice("ui:d", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(20);
+    engine.stopVoice(20);
+
+    expect(await p).toBe(false);
+    await vi.advanceTimersByTimeAsync(300);
+    // Last music gain target must be the unducked volume (0.4 * 0.72), not the ducked 14%.
+    const musicBusGain = ctx.gains[2]!.gain;
+    expect(musicBusGain.targets[musicBusGain.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5);
+  });
+});

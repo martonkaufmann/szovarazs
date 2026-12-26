@@ -11,7 +11,7 @@ export interface ClipDef {
   readonly category: ClipCategory;
   /** Hungarian text the speaker records (for placeholders, espeak input). */
   readonly text: string;
-  /** Hungarian recording instruction shown in the recorder studio. */
+  /** Hungarian pronunciation tip for this clip. */
   readonly hint: string;
   readonly maxDurationMs: number;
   readonly islandId?: IslandId;
@@ -82,32 +82,8 @@ function ui(slug: string, text: string, hint: string): UiClipDef {
 
 export const UI_CLIPS: readonly UiClipDef[] = [
   ui("wake", "Szia! Gyere, olvassunk!", "Vidáman, kedvesen, mint egy barátságos kis barát: „Szia! Gyere, olvassunk!”"),
-  ui(
-    "intro_varazsszo",
-    "Rajzold át az ujjaddal a nagy betűket! Ha kész vagy egy betűvel, meghallod a hangját.",
-    "Bátorító, játékos hangon. A gyerek az ujjával a nagybetűt rajzolja át; a betű hangja csak a teljes átrajzolás után szólal meg.",
-  ),
-  ui(
-    "intro_melyik",
-    "Hallgasd meg a szót, és keresd meg az írott szót!",
-    "Kíváncsian, játékosan.",
-  ),
-  ui(
-    "intro_kincskereso",
-    "Olvasd el a szót, és találd meg a képen!",
-    "Kíváncsian, biztatóan.",
-  ),
-  ui("praise_1", "Ügyes vagy!", "Nagy lelkesedéssel, mosolyogva!"),
-  ui("praise_2", "Szuper!", "Vidáman, energiával!"),
-  ui("praise_3", "De szép olvasás!", "Csodálkozva, büszkén."),
-  ui("praise_4", "Hű, de ügyes vagy!", "Lelkesen, hangsúlyosan."),
-  ui("praise_5", "Bravó!", "Nagy ovációval!"),
+  ui("intro_kincskereso", "Olvasd el a szót, és találd meg a képen!", "Kíváncsian, biztatóan."),
   ui("praise_6", "Ez már igazi varázslat!", "Elvarázsolva, kacagva."),
-  ui("encourage_1", "Próbáld meg még egyszer, semmi baj!", "Melegen, nyugtatóan — soha ne legyen szigorú!"),
-  ui("encourage_2", "Nézd csak, segítek!", "Kedvesen, biztatóan."),
-  ui("encourage_3", "Hallgasd meg újra, és próbáld meg!", "Türelmesen, bátorítóan."),
-  ui("locked_one", "Kelts életre még egy szót ezen a szigeten!", "Kedvesen, kicsit titokzatosan."),
-  ui("locked_more", "Előbb kelts életre még több szót ezen a szigeten!", "Kedvesen, biztatóan."),
   ui("locked_island", "Ez a sziget még alszik. Kelts életre több szót az előző szigeten!", "Kedvesen, sejtelmesen."),
   ui("round_done", "Hűha, de szép munka! Jöhet a következő kör?", "Lelkesen, kíváncsian."),
   ui("new_island", "Új sziget ébredt fel!", "Ünnepélyesen, örömmel!"),
@@ -172,17 +148,9 @@ export const UI_CLIP_DEFS: readonly ClipDef[] = UI_CLIPS.map((c) => ({
   maxDurationMs: 6000,
 }));
 
-/** Every clip that must exist for the game to be complete (297 clips). */
+/** Every clip that must exist for the game to be complete (285 clips). */
 export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(
   ALL_CLIPS.map((c) => [c.key, c]),
 );
-
-export function clipsForIsland(islandId: IslandId): readonly ClipDef[] {
-  return ALL_CLIPS.filter((c) => c.islandId === islandId);
-}
-
-export function uiKey(slug: string): string {
-  return `ui:${slug}`;
-}

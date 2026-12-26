@@ -1,24 +1,11 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { txt } from "../ui.ts";
-import { TRACE_GLYPHS } from "../../data/traceGlyphs.ts";
-import { WORDS } from "../../data/words.ts";
-import { phonemeSlug } from "../../logic/tokenizer.ts";
 
 const A = (p: string): string => `./assets/${p}`;
 
-/** UI button icons served from downloaded Flaticon PNGs (others fall back to bundled sprites). */
-const FLATICON_UI_ICONS = new Set([
-  "back_map",
-  "album",
-  "adult",
-  "install",
-  "play_again",
-  "home",
-  "speaker",
-  "island_game",
-  "locked_island",
-]);
+/** The 7 UI icons actually rendered by screens (all clean Flaticon PNGs). */
+const UI_ICONS = ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game"] as const;
 
 export class BootScene extends Phaser.Scene {
   private bar!: Phaser.GameObjects.Graphics;
@@ -43,26 +30,11 @@ export class BootScene extends Phaser.Scene {
       this.drawBar(value);
     });
 
-    for (const name of art.backgrounds) this.load.image(`bg:${name}`, A(`bg/${name}.png`));
-    // Word objects are single clean Flaticon PNG illustrations (no layered badge art).
-    for (const word of WORDS) this.load.image(`wordimg:${word.id}`, A(`flaticon/words/${word.id}.png`));
-    // Szikra the mascot bee is a clean Flaticon illustration from the same family as the other icons.
+    // Load only small shared sprites at boot; scenes load their own backgrounds,
+    // word pictures and current trace glyph so first paint stays light.
     this.load.image("mascot:bee", A("flaticon/mascot/bee.png"));
-    for (const layer of art.pod.layers) this.load.image(`pod:${layer}`, A(`sprites/pod/${layer}.png`));
-    for (const id of art.patches) this.load.image(`patch:${id}`, A(`sprites/patches/${id}.png`));
-    for (const icon of art.uiIcons) {
-      const file = FLATICON_UI_ICONS.has(icon) ? `flaticon/ui/${icon}.png` : `sprites/ui/${icon}.png`;
-      this.load.image(`ui:${icon}`, A(file));
-    }
-    for (const icon of art.islandIcons) this.load.image(`island:${icon}`, A(`flaticon/islands/${icon}.png`));
+    for (const icon of UI_ICONS) this.load.image(`ui:${icon}`, A(`flaticon/ui/${icon}.png`));
     for (const fx of art.fx) this.load.image(`fx:${fx}`, A(`sprites/fx/${fx}.png`));
-    for (const s of art.mapSprites ?? []) this.load.image(`mapArt:${s.name}`, A(`sprites/map/${s.name}.png`));
-    // Uppercase tracing glyphs for Varázsszó (ghost guide + one ink PNG per stroke).
-    for (const [grapheme, glyph] of Object.entries(TRACE_GLYPHS)) {
-      const slug = phonemeSlug(grapheme);
-      this.load.image(`trace:${grapheme}:ghost`, A(`trace/${slug}_ghost.png`));
-      glyph.strokes.forEach((_, i) => this.load.image(`trace:${grapheme}:s${i}`, A(`trace/${slug}_s${i}.png`)));
-    }
   }
 
   private drawBar(value: number): void {

@@ -12,6 +12,7 @@ import {
   mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
+import { queueMissingImages } from "../assetLoader.ts";
 import { burstStars } from "../fx.ts";
 import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
@@ -78,6 +79,16 @@ export class MapScene extends Phaser.Scene {
 
   constructor() {
     super({ key: "Map" });
+  }
+
+  preload(): void {
+    queueMissingImages(this, [
+      { key: "bg:map", url: "./assets/bg/map.png" },
+      ...(gameState.art?.mapSprites ?? []).map((s) => ({
+        key: `mapArt:${s.name}`,
+        url: `./assets/sprites/map/${s.name}.png`,
+      })),
+    ]);
   }
 
   init(data: MapSceneData = {}): void {
@@ -313,8 +324,8 @@ export class MapScene extends Phaser.Scene {
     ];
     void this.mascot
       .flyAround(waypoints, 420)
-      .then(() => {
-        if (!this.scene.isActive()) return;
+      .then((finished) => {
+        if (!finished || !this.scene.isActive()) return;
         this.beeFlying = false;
         gameState.patchSnapshot({
           beeFlying: false,

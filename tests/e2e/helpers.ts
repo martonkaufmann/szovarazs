@@ -4,13 +4,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TRACE_GLYPHS } from "../../src/data/traceGlyphs.ts";
 
-export const CHROME =
-  process.env.SZ_CHROME ??
-  "/var/home/user/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";
-
 /** Fast-but-real timing overrides (only honoured when test=1). */
 export const FAST_QUERY =
-  "?test=1&wakeMs=250&varazsHintMs=6000&huntHintMs=2500&nextDelayMs=350&bloomMs=450&roundDoneDelayMs=250&holdMs=300";
+  "?test=1&wakeMs=250&varazsHintMs=6000&nextDelayMs=350&holdMs=300";
 
 export function withQuery(extra: string): string {
   return `${FAST_QUERY}&${extra}`;
@@ -71,6 +67,7 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
  * Waits until the next letter is unlocked or the word completes.
  */
 export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: number } = {}): Promise<void> {
+  await waitTraceLetterReady(page);
   const st = await getState(page);
   const scene = st.scene;
   const wordIndex: number = scene.index;
@@ -381,15 +378,30 @@ export async function enterIsland(page: Page, islandId = "otthon"): Promise<void
   await page.waitForTimeout(250);
 }
 
+async function waitTraceLetterReady(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => {
+      const st = (window as any).__szovarazs?.getState();
+      if (!st || st.activeScene !== "IslandGame") return true;
+      if (st.scene.mode !== "trace") return true;
+      return !st.scene.letterLocked && st.scene.strokeCount > 0;
+    },
+    null,
+    { timeout: 10_000 },
+  );
+}
+
 export async function enterIslandGame(page: Page): Promise<void> {
   const st = await getState(page);
   if (st.activeScene === "IslandGame" && st.scene?.islandId && st.scene?.mode) {
     await page.waitForTimeout(350); // already in the game (e.g. entered from a barren map island)
+    await waitTraceLetterReady(page);
     return;
   }
   await tapHotspot(page, "activity:island-game");
   await waitScene(page, "IslandGame");
-  await page.waitForTimeout(650); // cached audio preload + UI settle
+  await page.waitForTimeout(350); // UI settle
+  await waitTraceLetterReady(page);
 }
 
 /** Drag the next required ordering grapheme from the top tray to the active bottom slot. */

@@ -44,7 +44,7 @@ const scatterCache = new Map<string, MapPoint[]>();
  * while adapting smoothly to expanded phone/tablet logical dimensions.
  */
 export function mapScatterPositions(width: number, height: number): MapPoint[] {
-  const key = `${Math.round(width * 100)}x${Math.round(height * 100)}`;
+  const key = `${Math.round(width)}x${Math.round(height)}`;
   const cached = scatterCache.get(key);
   if (cached) return cached.map((p) => ({ ...p }));
 
@@ -102,6 +102,7 @@ export function mapScatterPositions(width: number, height: number): MapPoint[] {
   }
 
   const result = pts.map((p) => ({ x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 }));
+  scatterCache.clear();
   scatterCache.set(key, result);
   return result.map((p) => ({ ...p }));
 }

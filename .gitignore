@@ -6,8 +6,6 @@ dev-dist/
 artifacts/
 playwright-report/
 test-results/
-voice-takes/
-.recorder-state.json
 *.log
 .flaticon-cache/
 public/assets/flaticon/

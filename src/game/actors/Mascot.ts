@@ -54,23 +54,10 @@ export class Mascot extends Phaser.GameObjects.Container {
     this.setPosition(x, y);
   }
 
-  /** Fly smoothly to a point (stops at a hover offset). */
+  /** Fly smoothly to a point (always settles its promise, even if superseded). */
   flyTo(x: number, y: number, duration = 420): Promise<void> {
     if (this.stationary) return Promise.resolve();
-    this.recentFlight?.remove();
-    return new Promise((resolve) => {
-      this.recentFlight = this.scene.tweens.add({
-        targets: this,
-        x,
-        y,
-        duration,
-        ease: "Sine.InOut",
-        onComplete: () => {
-          this.recentFlight = null;
-          resolve();
-        },
-      });
-    });
+    return this.tweenPoint(x, y, duration);
   }
 
   private tweenPoint(x: number, y: number, duration: number): Promise<void> {
@@ -98,21 +85,22 @@ export class Mascot extends Phaser.GameObjects.Container {
     });
   }
 
-  /** Playful flight through a set of waypoints, then back home to baseX/baseY. */
-  flyAround(waypoints: ReadonlyArray<{ x: number; y: number }>, legDuration = 440): Promise<void> {
+  /** Playful flight through a set of waypoints, then back home. Resolves true only when completed. */
+  flyAround(waypoints: ReadonlyArray<{ x: number; y: number }>, legDuration = 440): Promise<boolean> {
     const token = ++this.flightToken;
     this.bob?.pause();
-    const run = async (): Promise<void> => {
+    const run = async (): Promise<boolean> => {
       for (const wp of waypoints) {
-        if (token !== this.flightToken || !this.active) return;
+        if (token !== this.flightToken || !this.active) return false;
         await this.tweenPoint(wp.x, wp.y, legDuration);
-        if (token !== this.flightToken || !this.active) return;
+        if (token !== this.flightToken || !this.active) return false;
       }
       await this.tweenPoint(this.baseX, this.baseY, legDuration);
-      if (token !== this.flightToken || !this.active) return;
+      if (token !== this.flightToken || !this.active) return false;
       this.recentFlight = null;
       this.setPosition(this.baseX, this.baseY);
       this.bob?.resume();
+      return true;
     };
     return run();
   }

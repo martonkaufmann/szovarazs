@@ -6,6 +6,7 @@ import { wordNormalKey } from "../../data/clipScript.ts";
 import { upperWord } from "../../logic/textDisplay.ts";
 import { wordProgress } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
+import { ensureImages, queueMissingImages } from "../assetLoader.ts";
 import { burstStars, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, setPageBackdrop, txt } from "../ui.ts";
 
@@ -34,6 +35,9 @@ export class StickerAlbumScene extends Phaser.Scene {
   private pageLayer!: Phaser.GameObjects.Container;
   private bgImage!: Phaser.GameObjects.Image;
   private tabObjs: Array<{ id: IslandId; ring: Phaser.GameObjects.Graphics; x: number; y: number }> = [];
+  private pageTweens: Phaser.Tweens.Tween[] = [];
+  private pageLoadToken = 0;
+  private cancelPageLoad: (() => void) | null = null;
 
   constructor() {
     super({ key: "StickerAlbum" });
@@ -44,6 +48,26 @@ export class StickerAlbumScene extends Phaser.Scene {
     this.returnIslandId = data.islandId;
     this.page = data.page ?? data.islandId ?? "otthon";
     this.tabObjs = [];
+    this.pageTweens = [];
+    this.pageLoadToken = 0;
+    this.cancelPageLoad = null;
+  }
+
+  private pageImages(islandId: IslandId) {
+    return [
+      { key: `bg:${islandId}_awake`, url: `./assets/bg/${islandId}_awake.png` },
+      ...ISLAND_WORDS[islandId].map((w) => ({
+        key: `wordimg:${w.id}`,
+        url: `./assets/flaticon/words/${w.id}.png`,
+      })),
+    ];
+  }
+
+  preload(): void {
+    queueMissingImages(this, [
+      ...this.pageImages(this.page),
+      ...ISLANDS.map((i) => ({ key: `island:${i.icon}`, url: `./assets/flaticon/islands/${i.icon}.png` })),
+    ]);
   }
 
   create(): void {
@@ -83,8 +107,15 @@ export class StickerAlbumScene extends Phaser.Scene {
         gameState.audio.playSfx("ui_page");
         this.page = island.id;
         gameState.audio.setMusic(this.page);
+        setPageBackdrop(island.skyColor, island.softColor, `${island.id}_awake`);
         this.redrawTabs();
-        this.drawPage();
+        const token = ++this.pageLoadToken;
+        this.cancelPageLoad?.();
+        this.cancelPageLoad = ensureImages(this, this.pageImages(island.id), () => {
+          this.cancelPageLoad = null;
+          if (token !== this.pageLoadToken || !this.scene.isActive()) return;
+          this.drawPage();
+        });
       });
       this.tabObjs.push({ id: island.id, ring, x, y });
       hotspot(this, { id: `tab:${island.id}`, x, y, r: 40, meta: { islandId: island.id, index: idx } });
@@ -115,6 +146,11 @@ export class StickerAlbumScene extends Phaser.Scene {
     }
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.pageLoadToken += 1;
+      this.cancelPageLoad?.();
+      this.cancelPageLoad = null;
+      for (const tw of this.pageTweens) tw.remove();
+      this.pageTweens = [];
       gameState.audio.stopVoice(20);
       gameState.clearHotspots("StickerAlbum");
     });
@@ -145,7 +181,9 @@ export class StickerAlbumScene extends Phaser.Scene {
   }
 
   private drawPage(): void {
-    // Remove previous page's stickers & rebuild cleanly.
+    // Remove previous page's stickers, tweens & rebuild cleanly.
+    for (const tw of this.pageTweens) tw.remove();
+    this.pageTweens = [];
     for (const key of [...gameState.hotspots.keys()]) {
       if (key.startsWith("sticker:")) gameState.removeHotspot(key);
     }
@@ -207,7 +245,9 @@ export class StickerAlbumScene extends Phaser.Scene {
         this.pageLayer.add(q);
         const z = this.add.image(pos.x + 58, pos.y - 56, "fx:z").setScale(0.5).setAlpha(0.55);
         this.pageLayer.add(z);
-        this.tweens.add({ targets: z, y: pos.y - 68, alpha: 0.35, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.InOut" });
+        this.pageTweens.push(
+          this.tweens.add({ targets: z, y: pos.y - 68, alpha: 0.35, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.InOut" }),
+        );
         hotspot(this, { id: `sticker:${word.id}`, x: pos.x, y: pos.y, r: 86, meta: { met: false, wordId: word.id } });
       }
     });
