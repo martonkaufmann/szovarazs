@@ -4,6 +4,7 @@ import { createRng, shuffle, type Rng } from "./rng.ts";
 
 export const PROGRESS_KEY = "szovarazs.progress.v2";
 export const LEGACY_PROGRESS_KEY = "szovarazs.progress.v1";
+export const BACKUP_PROGRESS_KEY = "szovarazs.progress.backup";
 export const PROGRESS_SCHEMA_VERSION = 2 as const;
 
 export type MiniGameMode = "trace" | "order" | "match";
@@ -295,17 +296,111 @@ function defaultStorage(): StorageLike | null {
   return null;
 }
 
+export function migrateLegacyProgress(raw: unknown): ProgressState {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as {
+    islands?: Record<string, Record<string, unknown>>;
+    settings?: Partial<Settings>;
+    stats?: { roundsCompleted?: unknown };
+  };
+  const islands: Record<string, Record<string, unknown>> = {};
+  const islandGoals: Record<string, { points: number }> = {};
+  for (const island of ISLANDS) {
+    const words: Record<string, unknown> = { ...(r.islands?.[island.id] ?? {}) };
+    // The original v1 curriculum used "mama" in Otthon before it became "anya".
+    if (island.id === "otthon" && words.anya === undefined && words.mama !== undefined) {
+      words.anya = words.mama;
+    }
+    islands[island.id] = words;
+    // v1 unlocked the next island at 5 met words (UNLOCK_WORDS_NEEDED). Mapping
+    // metCount 1:1 onto v2 points (capped at 5) keeps v1-unlocked islands unlocked.
+    const metWords = ISLAND_WORDS[island.id].filter((w) => normalizeWordProgress(words[w.id]).met).length;
+    islandGoals[island.id] = { points: Math.min(ISLAND_POINTS_NEEDED, metWords) };
+  }
+  return normalizeProgress({
+    schemaVersion: PROGRESS_SCHEMA_VERSION,
+    islands,
+    islandGoals,
+    settings: r.settings,
+    stats: r.stats,
+  });
+}
+
+function safeParseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+function backupRawProgress(storage: StorageLike, raw: string): void {
+  try {
+    if (storage.getItem(BACKUP_PROGRESS_KEY) === null) storage.setItem(BACKUP_PROGRESS_KEY, raw);
+  } catch {
+    /* best-effort backup; never blocks loading */
+  }
+}
+
+function removeLegacyKey(storage: StorageLike): void {
+  try {
+    storage.removeItem(LEGACY_PROGRESS_KEY);
+  } catch {
+    /* non-fatal once a valid v2 save exists */
+  }
+}
+
+/** True when localStorage accepts real writes (not merely getItem access). */
+export function checkStorageWritable(storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try {
+    const probeKey = "szovarazs.write-probe";
+    storage.setItem(probeKey, "1");
+    storage.removeItem(probeKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function loadProgress(storage: StorageLike | null = defaultStorage()): ProgressState {
   if (!storage) return createFreshProgress();
   try {
-    // Old v1 progress is intentionally discarded for this version.
-    storage.removeItem(LEGACY_PROGRESS_KEY);
-    const raw = storage.getItem(PROGRESS_KEY);
-    if (!raw) return createFreshProgress();
-    const parsed = JSON.parse(raw) as unknown;
-    if (typeof parsed !== "object" || parsed === null) return createFreshProgress();
-    if ((parsed as { schemaVersion?: unknown }).schemaVersion !== PROGRESS_SCHEMA_VERSION) return createFreshProgress();
-    return normalizeProgress(parsed);
+    const v2raw = storage.getItem(PROGRESS_KEY);
+    if (v2raw !== null) {
+      const parsed = safeParseJson(v2raw);
+      const version =
+        parsed && typeof parsed === "object" ? (parsed as { schemaVersion?: unknown }).schemaVersion : undefined;
+      if (version === PROGRESS_SCHEMA_VERSION) {
+        // A valid v2 save already exists — legacy v1 can never be needed again.
+        removeLegacyKey(storage);
+        return normalizeProgress(parsed);
+      }
+      if (version === 1 && parsed && typeof parsed === "object") {
+        // v1 payload stored inside the v2 key: migrate and persist into v2 slot.
+        const migrated = migrateLegacyProgress(parsed);
+        if (saveProgress(migrated, storage)) removeLegacyKey(storage);
+        return migrated;
+      }
+      // Unknown newer schema or corrupt JSON: back up original bytes and leave
+      // the original key untouched rather than destroying user data.
+      backupRawProgress(storage, v2raw);
+      return createFreshProgress();
+    }
+
+    const legacyRaw = storage.getItem(LEGACY_PROGRESS_KEY);
+    if (legacyRaw !== null) {
+      const parsed = safeParseJson(legacyRaw);
+      if (parsed && typeof parsed === "object") {
+        const migrated = migrateLegacyProgress(parsed);
+        // Write v2 FIRST; remove the v1 key only after a verified successful write.
+        if (saveProgress(migrated, storage)) removeLegacyKey(storage);
+        return migrated;
+      }
+      backupRawProgress(storage, legacyRaw);
+      return createFreshProgress();
+    }
+
+    return createFreshProgress();
   } catch {
     return createFreshProgress();
   }

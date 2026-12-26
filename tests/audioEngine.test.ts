@@ -43,6 +43,7 @@ class FakeSource {
 
 class FakeAudioContext {
   static instances: FakeAudioContext[] = [];
+  static hangResume = false;
   currentTime = 0;
   state = "running";
   destination = {};
@@ -51,6 +52,7 @@ class FakeAudioContext {
   decodeImpl: (() => Promise<unknown>) | null = null;
 
   constructor() {
+    if (FakeAudioContext.hangResume) this.state = "suspended";
     FakeAudioContext.instances.push(this);
   }
   createGain() {
@@ -66,7 +68,7 @@ class FakeAudioContext {
   createOscillator() {
     return { type: "sine", frequency: { value: 0 }, connect: (n: unknown) => n, start() {}, stop() {} };
   }
-  resume() { this.state = "running"; return Promise.resolve(); }
+  resume() { if (FakeAudioContext.hangResume) return new Promise<void>(() => {}); this.state = "running"; return Promise.resolve(); }
   suspend() { this.state = "suspended"; return Promise.resolve(); }
   decodeAudioData(_arr: ArrayBuffer): Promise<unknown> {
     if (this.decodeImpl) return this.decodeImpl() as Promise<unknown>;
@@ -102,6 +104,7 @@ beforeEach(() => {
   originalWindow = (globalThis as Record<string, unknown>).window;
   originalFetch = globalThis.fetch;
   FakeAudioContext.instances = [];
+  FakeAudioContext.hangResume = false;
   (globalThis as Record<string, unknown>).window = globalThis;
   (window as unknown as Record<string, unknown>).AudioContext = FakeAudioContext;
   (globalThis as Record<string, unknown>).document = { baseURI: "http://localhost/" };
@@ -250,5 +253,90 @@ describe("AudioEngine voice request sequencing", () => {
     // Last music gain target must be the unducked volume (0.4 * 0.72), not the ducked 14%.
     const musicBusGain = ctx.gains[2]!.gain;
     expect(musicBusGain.targets[musicBusGain.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5);
+  });
+});
+
+describe("AudioEngine suspended-context and timer honesty", () => {
+  const okFetch = () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+  };
+
+  it("never schedules a voice clip when the AudioContext stays suspended, and resolves false", async () => {
+    okFetch();
+    FakeAudioContext.hangResume = true;
+    const engine = new AudioEngine();
+    engine.configure(MANIFEST);
+    const unlockP = engine.unlock();
+    await vi.advanceTimersByTimeAsync(600); // unlock's 550ms bound elapses
+    await unlockP;
+    const ctx = FakeAudioContext.instances[0]!;
+    expect(ctx.state).toBe("suspended");
+    expect(engine.unlocked).toBe(true);
+
+    const p = engine.playVoice("ui:a");
+    await vi.advanceTimersByTimeAsync(250);
+    expect(await p).toBe(false);
+    expect(ctx.sources).toHaveLength(0); // nothing scheduled on frozen clock
+    expect(engine.log).toEqual([]);
+  });
+
+  it("never starts a voice if context suspends again while its MP3 is loading", async () => {
+    const clipFetch = deferred<ArrayBuffer>();
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: () => clipFetch.promise,
+    } as unknown as Response));
+    const { engine, ctx } = await makeEngine();
+
+    const p = engine.playVoice("ui:a");
+    await vi.advanceTimersByTimeAsync(10);
+    ctx.state = "suspended";
+    FakeAudioContext.hangResume = true;
+    clipFetch.resolve(new ArrayBuffer(8));
+    await vi.advanceTimersByTimeAsync(30);
+
+    expect(await p).toBe(false);
+    expect(ctx.sources).toHaveLength(0);
+    expect(engine.log).not.toContain("voice:ui:a");
+  });
+
+  it("fallback timer stops a stuck source and resolves false when context froze mid-clip", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+    engine.setMusic("otthon");
+    await vi.advanceTimersByTimeAsync(20);
+
+    const p = engine.playVoice("ui:d");
+    await vi.advanceTimersByTimeAsync(20);
+    const src = ctx.sources.find((s) => !s.loop)!;
+    expect(src.started).toBe(true);
+
+    // Context suspends mid-play: currentTime stops advancing and onended never fires.
+    ctx.state = "suspended";
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(await p).toBe(false);
+    expect(src.stopped).toBe(true); // source explicitly stopped, never left scheduled
+    await vi.advanceTimersByTimeAsync(300);
+    const musicBusGain = ctx.gains[2]!.gain;
+    expect(musicBusGain.targets[musicBusGain.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5);
+  });
+
+  it("fallback timer resolves true only when context advanced full duration and still cleans up source", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+
+    const p = engine.playVoice("ui:b");
+    await vi.advanceTimersByTimeAsync(20);
+    const src = ctx.sources[0]!;
+    // Simulate AudioContext clock advancing through full clip (no onended fired),
+    // then advance timers past the duration + 250ms fallback timeout.
+    ctx.currentTime += 1.3; // > 1.2s fake clip duration
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(await p).toBe(true);
+    expect(src.stopped).toBe(true);
   });
 });

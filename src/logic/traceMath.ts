@@ -14,9 +14,10 @@ export const TRACE_MIN_DRAG_TRAVEL = 6;
 export const TRACE_CHAIN_MAX_GAP = 24;
 /** Single-point accent dots: capped tap radius so the twin dots never overlap. */
 export const TRACE_DOT_START_RADIUS = 25;
-/** End-zone completion grace: min(corridor, max(floor, fraction of stroke arc)). */
-export const TRACE_END_GRACE_FRACTION = 0.28;
-export const TRACE_END_GRACE_MIN = 18;
+/** End-zone tip tolerance only: require ~95%+ of arc traced (small pixel tip allowance). */
+export const TRACE_END_GRACE_FRACTION = 0.05;
+export const TRACE_END_GRACE_MIN = 6;
+export const TRACE_END_GRACE_MAX = 12;
 /** Forward-progress epsilon (data px) below which motion counts as stationary. */
 const TRACE_ADVANCE_EPSILON = 0.05;
 
@@ -77,11 +78,8 @@ export function traceCorridorRadius(strokeWidth: number): number {
 }
 
 /** Forgiving end zone that also has a floor for short accent strokes. */
-export function traceFinishGrace(totalArc: number, strokeWidth: number): number {
-  return Math.min(
-    traceCorridorRadius(strokeWidth),
-    Math.max(TRACE_END_GRACE_MIN, totalArc * TRACE_END_GRACE_FRACTION),
-  );
+export function traceFinishGrace(totalArc: number, _strokeWidth: number): number {
+  return Math.min(TRACE_END_GRACE_MAX, Math.max(TRACE_END_GRACE_MIN, totalArc * TRACE_END_GRACE_FRACTION));
 }
 
 /** True once the finger has moved far enough from touch-down (or was already latched). */

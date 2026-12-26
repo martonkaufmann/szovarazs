@@ -69,7 +69,7 @@ export async function tapHotspot(page: Page, id: string): Promise<void> {
  * (or resumes at the current frontier) and follows the stroke forward only.
  * Waits until the next letter is unlocked or the word completes.
  */
-export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: number } = {}): Promise<void> {
+export async function traceCurrentLetter(page: Page, opts: { stopLastStrokeAtFraction?: number } = {}): Promise<void> {
   await waitTraceLetterReady(page);
   const st = await getState(page);
   const scene = st.scene;
@@ -90,7 +90,8 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
   ];
 
   let resumeProgress = Number(scene.strokeProgress ?? 0);
-  for (let strokeIdx = 0; strokeIdx < glyph.strokes.length; strokeIdx += 1) {
+  const startStroke = Math.min(glyph.strokes.length - 1, Math.max(0, Number(scene.strokeIndex ?? 0)));
+  for (let strokeIdx = startStroke; strokeIdx < glyph.strokes.length; strokeIdx += 1) {
     const pts = glyph.strokes[strokeIdx]!;
     if (pts.length === 1) {
       // Single-point accent dots are completed by touching the dot itself.
@@ -103,12 +104,13 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
       continue;
     }
     const startIdx = Math.min(pts.length - 1, Math.max(0, Math.floor(resumeProgress + 1e-6)));
-    // Stop-short end-zone test applies to the letter's final stroke only; earlier
-    // strokes draw fully so short crossbars never get stranded outside their end grace.
-    const stopShort = strokeIdx === glyph.strokes.length - 1 ? Math.max(0, opts.stopShortSamples ?? 0) : 0;
-    // Tests can intentionally stop a few samples before the end to verify the
-    // forgiving end-zone completion rule (real fingers rarely hit the last pixel).
-    const finalIdx = Math.max(startIdx, pts.length - 1 - stopShort);
+    // Early-stop fraction applies only to the letter's last stroke so tests can
+    // prove stopping short (e.g. 80%) does NOT auto-complete the letter.
+    const stopAtFraction =
+      strokeIdx === glyph.strokes.length - 1 && opts.stopLastStrokeAtFraction !== undefined
+        ? Math.max(0, Math.min(1, opts.stopLastStrokeAtFraction))
+        : 1;
+    const finalIdx = Math.max(startIdx, Math.min(pts.length - 1, Math.floor((pts.length - 1) * stopAtFraction)));
     const [sx, sy] = toScreen(pts[startIdx]![0], pts[startIdx]![1]);
     await page.mouse.move(sx, sy);
     await page.mouse.down();
@@ -127,6 +129,7 @@ export async function traceCurrentLetter(page: Page, opts: { stopShortSamples?: 
     resumeProgress = 0;
   }
 
+  if (opts.stopLastStrokeAtFraction !== undefined) return;
   // Wait for the letter's phoneme to finish and the next letter (or word end) to become ready.
   await page.waitForFunction(
     ({ wi, li }) => {

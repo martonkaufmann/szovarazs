@@ -14,6 +14,7 @@ import {
   recordSummon,
   resetProgress,
   saveProgress,
+  checkStorageWritable,
   updateSettings,
   wordProgress,
   type ProgressState,
@@ -57,15 +58,34 @@ class GameState {
   /** Set by main: called when any adult dialog opens/closes so Phaser input can be paused. */
   onModalChange: ((open: boolean) => void) | null = null;
   private structuralListeners: StructuralListener[] = [];
+  storageSaveFailed = false;
+  private storageListeners = new Set<(failed: boolean) => void>();
 
   init(): void {
     this.progress = loadProgress();
     this.audio.applySettings(this.progress.settings);
+    this.storageSaveFailed = !checkStorageWritable();
   }
 
   setProgress(next: ProgressState): void {
     this.progress = next;
-    saveProgress(next);
+    // saveProgress writes the complete snapshot, so a later successful write also
+    // persists any changes accumulated while storage was temporarily failing.
+    const ok = saveProgress(next);
+    this.setStorageFailed(!ok);
+  }
+
+  onStorageStatusChange(fn: (failed: boolean) => void): () => void {
+    this.storageListeners.add(fn);
+    return () => {
+      this.storageListeners.delete(fn);
+    };
+  }
+
+  private setStorageFailed(failed: boolean): void {
+    if (this.storageSaveFailed === failed) return;
+    this.storageSaveFailed = failed;
+    for (const fn of this.storageListeners) fn(failed);
   }
 
   /** Awaken/summon a word (with optional hint) without awarding island points. */

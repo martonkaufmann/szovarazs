@@ -79,7 +79,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Tracing challenge strict rules, stop-short completion, mixed round, points, awakening, round panel and album", async ({ page }) => {
+  test("Tracing strict direction, no completion at 80%, finish completes letter, mixed round, points, awakening, round panel and album", async ({ page }) => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
@@ -154,10 +154,21 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
-    // Finishing A while stopping ~10px short still completes the letter via the
-    // forgiving end zone (also inside short crossbar grace), plays its phoneme and fills its slot.
+    // Stopping at 80% of A's crossbar must NOT auto-complete or play the phoneme.
     await clearAudioLog(page);
-    await traceCurrentLetter(page, { stopShortSamples: 1 });
+    await traceCurrentLetter(page, { stopLastStrokeAtFraction: 0.8 });
+    st = await getState(page);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.letterIndex).toBe(0);
+    expect(st.scene.grapheme).toBe("a");
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene.strokeCoverage).toBeGreaterThan(0.6);
+    expect(st.scene.strokeCoverage).toBeLessThan(0.95);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+
+    // Tracing the remaining tail completes A, plays its pure phoneme and fills its slot.
+    await clearAudioLog(page);
+    await traceCurrentLetter(page);
     st = await getState(page);
     expect(st.scene.completedLetters).toBe(1);
     expect(st.scene.letterIndex).toBe(1);

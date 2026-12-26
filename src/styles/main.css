@@ -757,3 +757,61 @@ dialog.sz-dialog[open] {
     transition: none;
   }
 }
+
+/* ── Persistence failure alert (parent-facing, non-blocking) ───────────── */
+.storage-warning {
+  position: fixed;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(760px, calc(100vw - 24px));
+  padding: 0.65rem 0.9rem;
+  border-radius: 14px;
+  background: #fff4e5;
+  border: 3px solid #d99a1f;
+  color: #4a3728;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  box-shadow: 0 8px 24px rgb(74 55 40 / 22%);
+  user-select: text;
+  pointer-events: none;
+}
+.storage-warning-close {
+  pointer-events: auto;
+}
+
+.storage-warning[hidden] {
+  display: none;
+}
+
+.storage-warning-close {
+  flex: 0 0 auto;
+  border: 2px solid #d99a1f;
+  background: #fffbf3;
+  color: #4a3728;
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.save-status {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.save-status-ok {
+  color: #2f9b65;
+}
+
+.save-status-error {
+  color: #d9523f;
+  font-weight: 700;
+}

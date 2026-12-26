@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import {describe, expect, it, vi } from "vitest";
 import { ISLANDS, ISLAND_POINTS_NEEDED, type IslandId } from "../src/data/islands.ts";
 import { ISLAND_WORDS } from "../src/data/words.ts";
 import {
   LEGACY_PROGRESS_KEY,
+  BACKUP_PROGRESS_KEY,
   PROGRESS_KEY,
   awardIslandPoint,
+  checkStorageWritable,
   completeRound,
   createFreshProgress,
   createModeBag,
@@ -24,6 +26,7 @@ import {
   updateSettings,
   wordProgress,
 } from "../src/logic/progress.ts";
+import { gameState } from "../src/game/GameContext.ts";
 import { createRng } from "../src/logic/rng.ts";
 
 function summonFirst(state: ReturnType<typeof createFreshProgress>, islandId: IslandId, n: number, now = 1000) {
@@ -126,7 +129,7 @@ describe("progress rules (v2)", () => {
     expect(reset.settings).toEqual({ voiceVolume: 1, sfxVolume: 0, musicVolume: 0.25, unlockAll: false });
   });
 
-  it("persists/loads schema v2, discards legacy v1, and recovers from corrupt or unavailable storage", () => {
+  it("persists/loads schema v2 and removes legacy v1 only when a valid v2 save already exists", () => {
     const storage = memoryStorage();
     storage.setItem(LEGACY_PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { anya: { met: true } } } }));
     let state = summonFirst(createFreshProgress(), "otthon", 3, 500);
@@ -138,12 +141,18 @@ describe("progress rules (v2)", () => {
     expect(loaded).toEqual(state);
     expect(storage.getItem(PROGRESS_KEY)).toContain('"schemaVersion":2');
 
-    // Legacy schemaVersion in v2 slot is rejected as fresh.
-    storage.setItem(PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { anya: { met: true } } } }));
-    expect(loadProgress(storage)).toEqual(createFreshProgress());
-
+    // Corrupt JSON is backed up and original bytes left untouched (never destroyed).
     storage.setItem(PROGRESS_KEY, "{not valid json");
     expect(loadProgress(storage)).toEqual(createFreshProgress());
+    expect(storage.getItem(BACKUP_PROGRESS_KEY)).toBe("{not valid json");
+    expect(storage.getItem(PROGRESS_KEY)).toBe("{not valid json");
+
+    // Unknown future schema version is backed up, original key untouched.
+    const future = JSON.stringify({ schemaVersion: 99, custom: [1, 2, 3] });
+    storage.setItem(PROGRESS_KEY, future);
+    expect(loadProgress(storage)).toEqual(createFreshProgress());
+    expect(storage.getItem(PROGRESS_KEY)).toBe(future);
+    expect(storage.getItem(BACKUP_PROGRESS_KEY)).toBe("{not valid json"); // first backup preserved, not clobbered
 
     const broken = {
       getItem: () => {
@@ -156,6 +165,8 @@ describe("progress rules (v2)", () => {
     };
     expect(loadProgress(broken)).toEqual(createFreshProgress());
     expect(saveProgress(state, broken)).toBe(false);
+    expect(checkStorageWritable(broken)).toBe(false);
+    expect(checkStorageWritable(storage)).toBe(true);
 
     const merged = normalizeProgress({
       schemaVersion: 2,
@@ -300,5 +311,122 @@ describe("review weighting & mode bags", () => {
     }
     // Any of the three modes can be the singleton across shuffled bags.
     expect(singletonModes).toEqual(new Set(["trace", "order", "match"]));
+  });
+});
+
+describe("persistence migration and failure safety", () => {
+  it("migrates v1 legacy progress into v2 preserving words, mama→anya alias, settings and island unlocks", () => {
+    const storage = memoryStorage();
+    const legacy = {
+      schemaVersion: 1,
+      islands: {
+        otthon: {
+          mama: { met: true, summoned: 2, hinted: 1, lastPracticedAt: 12345 },
+          ...Object.fromEntries(ISLAND_WORDS.otthon.slice(1, 5).map((w) => [w.id, { met: true }])),
+        },
+      },
+      settings: { voiceVolume: 0.6, sfxVolume: 0.5, musicVolume: 0.2, unlockAll: false },
+      stats: { roundsCompleted: 7 },
+    };
+    storage.setItem(LEGACY_PROGRESS_KEY, JSON.stringify(legacy));
+
+    const loaded = loadProgress(storage);
+    expect(loaded.schemaVersion).toBe(2);
+    // mama's progress lands on anya
+    expect(loaded.islands.otthon.anya!.met).toBe(true);
+    expect(loaded.islands.otthon.anya!.summoned).toBe(2);
+    expect(loaded.islands.otthon.anya!.hinted).toBe(1);
+    expect(loaded.islands.otthon.anya!.lastPracticedAt).toBe(12345);
+    expect(metCount(loaded, "otthon")).toBe(5);
+    // 5 met words in v1 unlocked next island -> 5 points keeps it unlocked in v2
+    expect(islandPoints(loaded, "otthon")).toBe(5);
+    expect(isIslandUnlocked(loaded, "allatok")).toBe(true);
+    expect(isIslandUnlocked(loaded, "finomsagok")).toBe(false);
+    expect(loaded.settings.musicVolume).toBe(0.2);
+    expect(loaded.settings.voiceVolume).toBe(0.6);
+    expect(loaded.stats.roundsCompleted).toBe(7);
+    for (const island of ISLANDS) {
+      expect(loaded.islandGoals[island.id].modeBag).toHaveLength(5);
+    }
+
+    // v2 was persisted and legacy key removed ONLY after verified write succeeded.
+    expect(JSON.parse(storage.getItem(PROGRESS_KEY)!).schemaVersion).toBe(2);
+    expect(storage.getItem(LEGACY_PROGRESS_KEY)).toBeNull();
+
+    // Round-trip reload from v2 matches migrated state exactly.
+    expect(loadProgress(storage)).toEqual(loaded);
+  });
+
+  it("retains legacy v1 key when writing the migrated v2 save fails", () => {
+    const map = new Map<string, string>([[LEGACY_PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { apa: { met: true } } } })]]);
+    const quotaFull = {
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (k === PROGRESS_KEY) throw new Error("quota exceeded");
+        map.set(k, v);
+      },
+      removeItem: (k: string) => {
+        map.delete(k);
+      },
+    };
+    const loaded = loadProgress(quotaFull);
+    expect(loaded.islands.otthon.apa!.met).toBe(true); // session still gets migrated progress
+    expect(quotaFull.getItem(LEGACY_PROGRESS_KEY)).not.toBeNull(); // v1 NOT deleted on failed write
+    expect(quotaFull.getItem(PROGRESS_KEY)).toBeNull();
+  });
+
+  it("migrates a schemaVersion:1 payload found in the v2 slot and persists migrated v2", () => {
+    const storage = memoryStorage();
+    storage.setItem(PROGRESS_KEY, JSON.stringify({ schemaVersion: 1, islands: { otthon: { baba: { met: true, summoned: 3 } } }, settings: { sfxVolume: 0.1 } }));
+    const loaded = loadProgress(storage);
+    expect(loaded.schemaVersion).toBe(2);
+    expect(loaded.islands.otthon.baba!.met).toBe(true);
+    expect(loaded.settings.sfxVolume).toBe(0.1);
+    expect(JSON.parse(storage.getItem(PROGRESS_KEY)!).schemaVersion).toBe(2);
+  });
+  it("GameContext exposes save failure to listeners and self-heals accumulated progress on recovery", () => {
+    const backing = new Map<string, string>();
+    let failWrites = false;
+    const fakeStorage = {
+      getItem: (k: string) => backing.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        if (failWrites) throw new Error("quota");
+        backing.set(k, v);
+      },
+      removeItem: (k: string) => {
+        backing.delete(k);
+      },
+    };
+    vi.stubGlobal("localStorage", fakeStorage);
+    const events: boolean[] = [];
+    const unsub = gameState.onStorageStatusChange((failed) => events.push(failed));
+    try {
+      gameState.init();
+      expect(gameState.storageSaveFailed).toBe(false);
+
+      failWrites = true;
+      gameState.updateSettings({ musicVolume: 0.33 });
+      expect(gameState.storageSaveFailed).toBe(true);
+      expect(events).toEqual([true]);
+
+      // While failing, further progress accumulates in memory.
+      gameState.completeChallenge("otthon", "anya", { awardPoint: true });
+      expect(gameState.storageSaveFailed).toBe(true);
+      expect(events).toEqual([true]); // no duplicate spam
+
+      failWrites = false;
+      gameState.updateSettings({ sfxVolume: 0.44 });
+      expect(gameState.storageSaveFailed).toBe(false);
+      expect(events).toEqual([true, false]);
+
+      // Saved snapshot contains EVERYTHING earned while failing.
+      const persisted = JSON.parse(backing.get(PROGRESS_KEY)!);
+      expect(persisted.settings.musicVolume).toBe(0.33);
+      expect(persisted.settings.sfxVolume).toBe(0.44);
+      expect(persisted.islands.otthon.anya.met).toBe(true);
+    } finally {
+      unsub();
+      vi.unstubAllGlobals();
+    }
   });
 });

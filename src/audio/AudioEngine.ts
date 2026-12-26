@@ -219,26 +219,36 @@ export class AudioEngine {
           new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
         ]);
       } catch {
-        /* continue: a suspended context simply plays silently */
+        /* fall through to the running-state check below */
       }
     }
+    // NEVER queue sources onto a suspended context: ctx.currentTime is frozen, so
+    // timers would expire and later resume() would unleash all queued voices at once.
+    if (this.ctx.state !== "running") return false;
     const buffer = await this.loadClip(key);
-    if (!buffer || !this.ctx || !this.voiceGain || req !== this.voiceReq) return false;
+    if (!buffer || !this.ctx || !this.voiceGain || req !== this.voiceReq || this.ctx.state !== "running") return false;
     if (interrupt) this.stopActiveVoice(20);
 
-    const source = this.ctx.createBufferSource();
+    const ctx = this.ctx;
+    const source = ctx.createBufferSource();
     source.buffer = buffer;
-    const gain = this.ctx.createGain();
+    const gain = ctx.createGain();
     gain.gain.value = Math.max(0, volumeScale);
     source.connect(gain).connect(this.voiceGain);
 
     this.pushLog(`voice:${key}`);
     this.duck();
+    const startTime = ctx.currentTime;
     const finished = new Promise<boolean>((resolve) => {
       let settled = false;
+      let timer: number | null = null;
       const finish = (completed: boolean) => {
         if (settled) return;
         settled = true;
+        if (timer !== null) {
+          window.clearTimeout(timer);
+          timer = null;
+        }
         if (this.activeVoice?.source === source) this.activeVoice = null;
         source.onended = null;
         this.unduck();
@@ -248,7 +258,7 @@ export class AudioEngine {
         source,
         stop: (fadeMs: number) => {
           if (settled) return;
-          const t = this.ctx!.currentTime;
+          const t = ctx.currentTime;
           try {
             gain.gain.cancelScheduledValues(t);
             gain.gain.setValueAtTime(gain.gain.value, t);
@@ -261,8 +271,14 @@ export class AudioEngine {
         },
       };
       source.onended = () => finish(true);
-      // Safety: even if onended gets swallowed on a device, settle on a timer.
-      window.setTimeout(() => finish(true), Math.max(250, buffer.duration * 1000 + 250));
+      // Safety fallback for a swallowed onended: ALWAYS stop the source so nothing
+      // remains scheduled, and report true only when context time actually advanced
+      // through the full clip on a running context (never fake completion).
+      timer = window.setTimeout(() => {
+        const playedNaturally = ctx.state === "running" && ctx.currentTime - startTime >= buffer.duration - 0.02;
+        try { source.stop(); } catch { /* already stopped */ }
+        finish(playedNaturally);
+      }, Math.max(250, buffer.duration * 1000 + 250));
     });
     source.start();
     return finished;

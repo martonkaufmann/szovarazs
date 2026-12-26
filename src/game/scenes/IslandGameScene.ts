@@ -166,7 +166,6 @@ export class IslandGameScene extends Phaser.Scene {
   /** Cumulative arc length (logical px) for the current stroke's samples. */
   private strokeCum: number[] = [];
   private strokeIndex = 0;
-  private covered: boolean[][] = [];
   private strokeCoverage = 0;
   /** Forward progress along the current stroke in sample-index units (0..n-1). */
   private strokeProgress = 0;
@@ -183,7 +182,6 @@ export class IslandGameScene extends Phaser.Scene {
   private traceLayer: Phaser.GameObjects.Container | null = null;
   private traceKeyGroups: string[][] = [];
   private cancelTraceLoad: (() => void) | null = null;
-  private completedStrokesLayer: Phaser.GameObjects.Container | null = null;
   private highlightLayer: Phaser.GameObjects.Container | null = null;
   private markersLayer: Phaser.GameObjects.Container | null = null;
   private fillG: Phaser.GameObjects.Graphics | null = null;
@@ -410,7 +408,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.strokeIndex = 0;
     this.strokePoints = [];
     this.strokeCum = [];
-    this.covered = [];
     this.strokeCoverage = 0;
     this.lastCoverageDecile = -1;
     this.slots = [];
@@ -1389,7 +1386,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.glyph = glyph;
     this.strokePoints = glyph.strokes as Array<Array<[number, number]>>;
     this.strokeCum = cumulativeArc(this.strokePoints[0] ?? []);
-    this.covered = this.strokePoints.map((s) => s.map(() => false));
 
     this.stopTraceTweens();
     if (this.traceLayer?.active) this.traceLayer.destroy(true);
@@ -1427,12 +1423,12 @@ export class IslandGameScene extends Phaser.Scene {
       this.layer.add(traceLayer);
 
       const ghost = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${grapheme}:ghost`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
-      const completed = this.add.container(0, 0);
       const highlight = this.add.container(0, 0);
+      // fillG holds the child's REAL drawn ink across all strokes of this letter
+      // (never cleared per stroke; replaced only when the next letter builds its layer).
       const fillG = this.add.graphics();
       const markers = this.add.container(0, 0);
-      traceLayer.add([ghost, completed, highlight, fillG, markers]);
-      this.completedStrokesLayer = completed;
+      traceLayer.add([ghost, fillG, highlight, markers]);
       this.highlightLayer = highlight;
       this.fillG = fillG;
       this.markersLayer = markers;
@@ -1493,7 +1489,6 @@ export class IslandGameScene extends Phaser.Scene {
   private setupStroke(token: number, continueFinger?: { x: number; y: number }): void {
     if (token !== this.runToken || !this.glyph) return;
     this.clearHighlightAndMarkers();
-    this.fillG?.clear();
     this.tracing = false;
     this.strokeMoved = false;
     this.downPoint = null;
@@ -1806,9 +1801,8 @@ export class IslandGameScene extends Phaser.Scene {
   private traceMoveAt(x: number, y: number, token: number): void {
     if (token !== this.runToken || !this.glyph || !this.tracing || !this.strokeMoved) return;
     const pts = this.strokePoints[this.strokeIndex];
-    const cov = this.covered[this.strokeIndex];
     const g = this.fillG;
-    if (!pts || !cov || !g) return;
+    if (!pts || !g) return;
     const n = pts.length;
     if (n <= 1) return;
 
@@ -1816,23 +1810,26 @@ export class IslandGameScene extends Phaser.Scene {
     if (!advance) return; // off corridor, stationary or backwards: the star waits
 
     this.lastPointer = { x, y };
+    const prevProgress = this.strokeProgress;
     this.strokeProgress = advance.sampleIndex;
     this.setStar(advance.x, advance.y, true);
 
-    // Ink every uncovered prefix sample up to the new frontier, so small
-    // initial leads / catch-ups always render continuous ink from the star.
-    const newly: number[] = [];
-    const upTo = Math.min(n - 1, Math.floor(this.strokeProgress));
-    for (let i = 0; i <= upTo; i += 1) {
-      if (!cov[i]) {
-        cov[i] = true;
-        newly.push(i);
-      }
-    }
-    if (newly.length > 0) {
-      const r = this.glyph.strokeWidth * 0.5;
+    // Draw the child's own ink along the traced path segment (subdivided along the
+    // polyline so fast moves follow curves rather than cutting straight chords).
+    if (this.strokeProgress > prevProgress) {
+      const sw = this.glyph.strokeWidth;
+      const r = sw * 0.5;
+      g.lineStyle(sw, INK, 1);
       g.fillStyle(INK, 1);
-      for (const i of newly) g.fillCircle(pts[i]![0], pts[i]![1], r);
+      const span = this.strokeProgress - prevProgress;
+      const steps = Math.max(1, Math.ceil(span / 0.5));
+      let prev = pointAtSample(pts, prevProgress);
+      for (let k = 1; k <= steps; k += 1) {
+        const p = pointAtSample(pts, prevProgress + (span * k) / steps);
+        g.lineBetween(prev.x, prev.y, p.x, p.y);
+        g.fillCircle(p.x, p.y, r);
+        prev = p;
+      }
     }
     this.strokeCoverage = Math.min(1, this.strokeProgress / (n - 1));
     const decile = Math.floor(this.strokeCoverage * 10);
@@ -1846,22 +1843,34 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private completeStroke(token: number, opts: { stillDown?: boolean; x?: number; y?: number } = {}): void {
-    if (token !== this.runToken || this.letterLocked) return;
+    if (token !== this.runToken || this.letterLocked || !this.glyph) return;
     const finger = opts.x !== undefined && opts.y !== undefined ? { x: opts.x, y: opts.y } : this.lastPointer;
+    const finishedIdx = this.strokeIndex;
+    const pts = this.strokePoints[finishedIdx];
+    // Bridge ONLY the tiny remaining tip (<= strokeFinishGrace px) and keep the
+    // child's real ink intact — never repaint a pre-rendered font stroke PNG.
+    const g = this.fillG;
+    if (g && pts && pts.length > 0) {
+      const sw = this.glyph.strokeWidth;
+      const r = sw * 0.5;
+      g.lineStyle(sw, INK, 1);
+      g.fillStyle(INK, 1);
+      if (pts.length === 1) {
+        g.fillCircle(pts[0]![0], pts[0]![1], r);
+      } else {
+        const cur = pointAtSample(pts, this.strokeProgress);
+        const [ex, ey] = pts[pts.length - 1]!;
+        g.lineBetween(cur.x, cur.y, ex, ey);
+        g.fillCircle(ex, ey, r);
+      }
+    }
     this.tracing = false;
     this.strokeMoved = false;
     this.downPoint = null;
     this.lastPointer = null;
     this.strokeProgress = 0;
-    this.fillG?.clear();
-    const finishedIdx = this.strokeIndex;
     this.clearHighlightAndMarkers();
-
-    // Commit this stroke as crisp ink overlay.
-    const ink = this.add.image(TRACE_STAGE / 2, TRACE_STAGE / 2, `trace:${this.glyphKey}:s${finishedIdx}`).setDisplaySize(TRACE_STAGE, TRACE_STAGE);
-    this.completedStrokesLayer?.add(ink);
     gameState.audio.playSfx("ui_button", 0.55);
-    const pts = this.strokePoints[finishedIdx];
     if (pts && pts.length > 0) sparkleAt(this, STAGE_LEFT + pts[0]![0] * TRACE_SCALE, STAGE_TOP + pts[0]![1] * TRACE_SCALE, 0xffe27a);
 
     this.strokeIndex = finishedIdx + 1;

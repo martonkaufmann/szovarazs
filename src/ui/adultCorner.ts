@@ -22,6 +22,38 @@ const HOLD_CIRCUMFERENCE = 2 * Math.PI * 70;
 export function createAdultCorner(): AdultCornerHandle {
   let dirty = false;
 
+  // ── 0. Parent-visible persistence failure alert (never blocks gameplay) ──
+  const storageBanner = document.createElement("div");
+  storageBanner.id = "storage-warning";
+  storageBanner.className = "storage-warning";
+  storageBanner.setAttribute("role", "alert");
+  storageBanner.hidden = !gameState.storageSaveFailed;
+  const storageMsg = document.createElement("span");
+  storageMsg.textContent = "A haladás most nem mentődik el a böngésző tárhelyébe. Újratöltés vagy bezárás után az új haladás elveszhet!";
+  const storageClose = document.createElement("button");
+  storageClose.type = "button";
+  storageClose.className = "storage-warning-close";
+  storageClose.setAttribute("aria-label", "Figyelmeztetés bezárása");
+  storageClose.textContent = "✕";
+  storageClose.addEventListener("click", () => {
+    storageBanner.hidden = true;
+  });
+  storageBanner.append(storageMsg, storageClose);
+  document.body.append(storageBanner);
+  const saveStatusEl = document.createElement("p");
+  const syncSaveStatus = (): void => {
+    const failed = gameState.storageSaveFailed;
+    saveStatusEl.className = failed ? "save-status save-status-error" : "save-status save-status-ok";
+    saveStatusEl.textContent = failed
+      ? "⚠ A mentés nem sikerül — a haladás csak ideiglenesen marad meg ebben a munkamenetben."
+      : "✔ A haladás mentése működik.";
+  };
+  syncSaveStatus();
+  gameState.onStorageStatusChange((failed) => {
+    storageBanner.hidden = !failed;
+    syncSaveStatus();
+  });
+
   // ── 1. Hold-to-open gate ─────────────────────────────────────────────────
   const gate = document.createElement("dialog");
   gate.className = "sz-dialog gate-dialog";
@@ -335,6 +367,8 @@ export function createAdultCorner(): AdultCornerHandle {
 
   function renderProgress(): void {
     progressHost.replaceChildren();
+    progressHost.append(saveStatusEl);
+    syncSaveStatus();
     const state = gameState.progress;
     for (const island of ISLANDS) {
       const words = ISLAND_WORDS[island.id];

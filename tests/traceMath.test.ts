@@ -30,15 +30,16 @@ describe("trace tolerances", () => {
     expect(traceStartTouchRadius(25, false)).toBe(traceStartRadius(25));
   });
 
-  it("widens the corridor radius and keeps a floor for short accent strokes", () => {
+  it("keeps wide corridor radius but tight tip-only completion grace", () => {
     expect(traceCorridorRadius(38)).toBeCloseTo(45.6, 5);
     expect(traceCorridorRadius(30.6)).toBeCloseTo(36.72, 5);
     expect(traceCorridorRadius(25)).toBe(32);
-    // Short accent stroke (~44px): old grace was ~11px; new floor is ~18px.
-    expect(traceFinishGrace(44, 25)).toBe(18);
-    // Long stroke grace is capped by corridor width.
-    expect(traceFinishGrace(600, 38)).toBeCloseTo(traceCorridorRadius(38), 5);
-    expect(traceFinishGrace(80, 30.6)).toBeCloseTo(80 * 0.28, 5);
+    // Tip tolerance is tiny (6–12 data px), never 28% of the stroke.
+    expect(traceFinishGrace(44, 25)).toBe(6);
+    expect(traceFinishGrace(180, 30)).toBeCloseTo(9, 5);
+    expect(traceFinishGrace(600, 38)).toBe(12);
+    // 20% left on a 200px stroke (40px remaining) is well outside grace.
+    expect(traceFinishGrace(200, 30)).toBeLessThan(200 * 0.2);
   });
 });
 
