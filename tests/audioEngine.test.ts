@@ -349,11 +349,11 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
     } as unknown as Response));
   };
 
-  it("remembers pre-unlock map music and starts it softly after unlock with volumeScale 0.5", async () => {
+  it("remembers pre-unlock map music and starts it softly after unlock with volumeScale 0.65", async () => {
     okFetch();
     const engine = new AudioEngine();
     engine.configure(MANIFEST);
-    engine.setMusic("map", { volumeScale: 0.5 }); // called on Map.create before any user tap
+    engine.setMusic("map", { volumeScale: 0.65 }); // called on Map.create before any user tap
     expect(engine.log).toEqual([]); // still locked — no audio scheduled
 
     await engine.unlock();
@@ -370,7 +370,7 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
       return FakeAudioContext.instances[0]!;
     }
     const trackGain = ctxGainsOf(FakeAudioContext.instances[0]!)[3]!.gain;
-    expect(trackGain.value).toBeCloseTo(0.5, 5); // per-track scale, not bus gain
+    expect(trackGain.value).toBeCloseTo(0.65, 5); // per-track scale, not bus gain
   });
 
   function ctxGainsOf(ctx: FakeAudioContext) {
@@ -381,11 +381,11 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
     okFetch();
     const { engine, ctx } = await makeEngine();
 
-    engine.setMusic("map", { volumeScale: 0.5 });
+    engine.setMusic("map", { volumeScale: 0.65 });
     await vi.advanceTimersByTimeAsync(30);
     const oceanSrc = ctx.sources.filter((s) => s.loop && !s.stopped)[0]!;
     expect(oceanSrc).toBeDefined();
-    expect(ctx.gains[3]!.gain.value).toBeCloseTo(0.5, 5);
+    expect(ctx.gains[3]!.gain.value).toBeCloseTo(0.65, 5);
 
     engine.setMusic("otthon"); // default scale = 1 (no leakage of map's 0.5)
     await vi.advanceTimersByTimeAsync(1600);
@@ -401,7 +401,7 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
   it("music bus volume and ducking stay controlled by settings while track scale applies per loop", async () => {
     okFetch();
     const { engine, ctx } = await makeEngine();
-    engine.setMusic("map", { volumeScale: 0.5 });
+    engine.setMusic("map", { volumeScale: 0.65 });
     await vi.advanceTimersByTimeAsync(30);
 
     engine.applySettings({ voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0 });
