@@ -20,6 +20,7 @@ test.describe("Solar System sky explorer", () => {
     const mapSt = await getState(page);
     const skyBtn = mapSt.hotspots.find((h: { id: string }) => h.id === "solar-system-button");
     expect(skyBtn).toBeTruthy();
+    expect({ x: Math.round(skyBtn.x), y: Math.round(skyBtn.y) }).toEqual({ x: 640, y: 652 }); // screen bottom-center
     const islands = mapSt.hotspots.filter((h: { id: string }) => h.id.startsWith("island:"));
     expect(islands).toHaveLength(11);
     for (const isl of islands) {

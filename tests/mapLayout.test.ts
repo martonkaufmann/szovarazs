@@ -91,7 +91,8 @@ describe("organic single-screen 11-island map layout", () => {
     expect(ref.mascot).toEqual({ x: 1200, y: 652 });
     expect(ref.sun).toEqual({ x: 118, y: 112 });
     expect(ref.boat).toEqual({ x: 1125, y: 302 });
-    expect(ref.sky).toEqual({ x: 214, y: 652 });
+    expect(ref.sky).toEqual({ x: 640, y: 652 });
+    expect(mapHudLayout(1558, 720).sky).toEqual({ x: 779, y: 652 });
     expect(ref.layers).toEqual({ x: 960, y: 652 });
 
     const wide = mapHudLayout(1558, 720);

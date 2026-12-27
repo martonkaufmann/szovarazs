@@ -156,7 +156,7 @@ export class MapScene extends Phaser.Scene {
       size: 132,
       depth: 40,
       hotspot: "album",
-      pulse: true,
+      pulse: false,
       onClick: () => {
         startSceneWarm(this, "StickerAlbum", { returnTo: "Map" });
       },

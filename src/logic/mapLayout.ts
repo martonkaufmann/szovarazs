@@ -36,7 +36,7 @@ export function mapHudLayout(width: number, height: number): MapHudLayout {
     fullscreen: { x: width - 144, y: 46 },
     sun: { x: 118, y: 112 },
     boat: { x: width - 155, y: Math.round(height * 0.42) },
-    sky: { x: 214, y: height - 68 },
+    sky: { x: Math.round(width / 2), y: height - 68 },
     layers: { x: width - 320, y: height - 68 },
   };
 }
