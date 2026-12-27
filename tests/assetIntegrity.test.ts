@@ -7,6 +7,7 @@ import { ALL_GRAPHEMES, WORDS } from "../src/data/words.ts";
 import { ISLANDS } from "../src/data/islands.ts";
 import { TRACE_GLYPHS } from "../src/data/traceGlyphs.ts";
 import { phonemeSlug } from "../src/logic/tokenizer.ts";
+import { SPACE_ICON_FILES } from "../src/data/solarSystem.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pub = join(root, "public");
@@ -32,7 +33,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     for (const word of WORDS) {
       problems.push(...fileProblems(join(pub, `assets/sprites/patches/${word.id}.png`), `patches/${word.id}.png`, 400));
     }
-    const bgs = ["map", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
+    const bgs = ["map", "space", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
     for (const name of bgs) {
       problems.push(...fileProblems(join(pub, `assets/bg/${name}.png`), `bg/${name}.png`, 4000));
     }
@@ -57,7 +58,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
       const dim = pngSize(join(pub, rel));
       if (!dim || dim.width < 256 || dim.height < 256) problems.push(`invalid word icon PNG ${rel}: ${JSON.stringify(dim)}`);
     }
-    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game"]) {
+    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope"]) {
       const rel = `assets/flaticon/ui/${icon}.png`;
       problems.push(...fileProblems(join(pub, rel), rel, 2000));
       if (!pngSize(join(pub, rel))) problems.push(`not a valid PNG: ${rel}`);
@@ -70,6 +71,13 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     const mascotRel = "assets/flaticon/mascot/bee.png";
     problems.push(...fileProblems(join(pub, mascotRel), mascotRel, 2000));
     if (!pngSize(join(pub, mascotRel))) problems.push(`not a valid PNG: ${mascotRel}`);
+
+    for (const icon of SPACE_ICON_FILES) {
+      const rel = `assets/flaticon/space/${icon}.png`;
+      problems.push(...fileProblems(join(pub, rel), rel, 2000));
+      const dim = pngSize(join(pub, rel));
+      if (!dim || dim.width !== 512 || dim.height !== 512) problems.push(`${rel} expected 512x512, got ${JSON.stringify(dim)}`);
+    }
 
     const expectedIcons: Record<string, [number, number]> = {
       "icon-192.png": [192, 192],

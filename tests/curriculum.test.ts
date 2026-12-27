@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORE_ISLAND_COUNT, ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../src/data/islands.ts";
 import { ALL_GRAPHEMES, ISLAND_WORDS, WORD_BY_ID, WORDS, isMinimalPair } from "../src/data/words.ts";
-import { PHONEME_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
+import { PHONEME_CLIPS, SPACE_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
 import { isVowel, tokenize } from "../src/logic/tokenizer.ts";
 
 const EXPECTED_NEW_PER_PACK: readonly (readonly string[])[] = [
@@ -180,7 +180,8 @@ describe("88-word curriculum data", () => {
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
     }
-    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 8);
+    expect(SPACE_CLIPS).toHaveLength(40);
+    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 8 + SPACE_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

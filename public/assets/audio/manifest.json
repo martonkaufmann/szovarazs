@@ -2736,6 +2736,286 @@
       "category": "ui",
       "text": "Nézd meg a varázsalbumodat!",
       "durationSec": 2.02
+    },
+    "space:nap:fact1": {
+      "file": "hu/space_nap_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Nap egy hatalmas, izzó csillag, nem bolygó.",
+      "durationSec": 3.73
+    },
+    "space:nap:fact2": {
+      "file": "hu/space_nap_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ő adja a fényt és a meleget, ami a Földön az élethez kell.",
+      "durationSec": 4.68
+    },
+    "space:nap:fact3": {
+      "file": "hu/space_nap_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Nyolc bolygó kering körülötte a Naprendszerben.",
+      "durationSec": 3.49
+    },
+    "space:merkur:fact1": {
+      "file": "hu/space_merkur_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Merkúr van legközelebb a Naphoz, és a legkisebb bolygó.",
+      "durationSec": 4.55
+    },
+    "space:merkur:fact2": {
+      "file": "hu/space_merkur_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Nappal nagyon forró, éjszaka viszont fagyosan hideg rajta.",
+      "durationSec": 4.61
+    },
+    "space:merkur:fact3": {
+      "file": "hu/space_merkur_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Alig nyolcvannyolc nap alatt megkerüli a Napot — ő a leggyorsabb!",
+      "durationSec": 5.08
+    },
+    "space:venusz:fact1": {
+      "file": "hu/space_venusz_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Vénusz a legforróbb bolygó — még a Merkúrnál is melegebb!",
+      "durationSec": 4.72
+    },
+    "space:venusz:fact2": {
+      "file": "hu/space_venusz_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Vastag, sárga felhői teljesen eltakarják a felszínét.",
+      "durationSec": 4.73
+    },
+    "space:venusz:fact3": {
+      "file": "hu/space_venusz_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Egyetlen napja hosszabb, mint egy éve: lassabban forog, mint kering!",
+      "durationSec": 5.74
+    },
+    "space:fold:fact1": {
+      "file": "hu/space_fold_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Föld a mi otthonunk, az egyetlen ismert bolygó, ahol élet van.",
+      "durationSec": 5.14
+    },
+    "space:fold:fact2": {
+      "file": "hu/space_fold_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A felszíne nagy részét kék óceánok borítják, ezért kékgolyó.",
+      "durationSec": 5.4
+    },
+    "space:fold:fact3": {
+      "file": "hu/space_fold_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Csak egy Holdja van, és pont megfelelő távolságra van a Naptól.",
+      "durationSec": 5.1
+    },
+    "space:mars:fact1": {
+      "file": "hu/space_mars_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Mars a vörös bolygó, mert rozsdás por fedi a talaját.",
+      "durationSec": 4.15
+    },
+    "space:mars:fact2": {
+      "file": "hu/space_mars_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Naprendszer legmagasabb vulkánja, az Olympus mons itt van.",
+      "durationSec": 4.75
+    },
+    "space:mars:fact3": {
+      "file": "hu/space_mars_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Két kicsi, szabálytalan alakú hold kering körülötte.",
+      "durationSec": 4.23
+    },
+    "space:jupiter:fact1": {
+      "file": "hu/space_jupiter_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Jupiter a Naprendszer legnagyobb bolygója, főleg gázokból áll.",
+      "durationSec": 4.98
+    },
+    "space:jupiter:fact2": {
+      "file": "hu/space_jupiter_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Nagy Vörös Folt egy hatalmas vihar a felhőin, nagyobb a Földnél!",
+      "durationSec": 5.17
+    },
+    "space:jupiter:fact3": {
+      "file": "hu/space_jupiter_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Számtalan holdja kering körülötte, mintha mini naprendszer lenne.",
+      "durationSec": 4.87
+    },
+    "space:szaturnusz:fact1": {
+      "file": "hu/space_szaturnusz_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Szaturnuszt csodálatos, fénylő gyűrűk díszítik.",
+      "durationSec": 3.98
+    },
+    "space:szaturnusz:fact2": {
+      "file": "hu/space_szaturnusz_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A gyűrűk milliárdnyi jégdarabkából és kis kőzetből állnak.",
+      "durationSec": 4.82
+    },
+    "space:szaturnusz:fact3": {
+      "file": "hu/space_szaturnusz_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Sűrűsége kisebb a víznél, így egy óriásmedencében nem süllyedne el.",
+      "durationSec": 5.99
+    },
+    "space:uranusz:fact1": {
+      "file": "hu/space_uranusz_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Az Uránusz világoskék színét a metángáz okozza.",
+      "durationSec": 3.92
+    },
+    "space:uranusz:fact2": {
+      "file": "hu/space_uranusz_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Oldalára dőlve forog, mintha egy golyó gurulna a Nap körül.",
+      "durationSec": 4.52
+    },
+    "space:uranusz:fact3": {
+      "file": "hu/space_uranusz_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Jégóriás bolygó, ahol olyan hideg van, mint mínusz kétszáz fok alatt.",
+      "durationSec": 5.74
+    },
+    "space:neptunusz:fact1": {
+      "file": "hu/space_neptunusz_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Neptunusz a legtávolabbi bolygó a Naptól, és gyönyörűen kék.",
+      "durationSec": 4.83
+    },
+    "space:neptunusz:fact2": {
+      "file": "hu/space_neptunusz_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Naprendszer legerősebb szelei fújnak a felhői között.",
+      "durationSec": 4.21
+    },
+    "space:neptunusz:fact3": {
+      "file": "hu/space_neptunusz_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Egyetlen keringés a Nap körül neki százhatvanöt évbe telik.",
+      "durationSec": 4.62
+    },
+    "space:hold:fact1": {
+      "file": "hu/space_hold_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Hold a Föld egyetlen természetes holdja, mindig vele jár.",
+      "durationSec": 4.56
+    },
+    "space:hold:fact2": {
+      "file": "hu/space_hold_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Magától nem világít — a Nap fényét veri vissza felénk.",
+      "durationSec": 4.52
+    },
+    "space:hold:fact3": {
+      "file": "hu/space_hold_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Hold vonzása okozza a tengerek apályát és dagályát a Földön.",
+      "durationSec": 4.98
+    },
+    "space:kisbolygoov:fact1": {
+      "file": "hu/space_kisbolygoov_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A kisbolygóöv a Mars és a Jupiter bolygópályája között van.",
+      "durationSec": 4.44
+    },
+    "space:kisbolygoov:fact2": {
+      "file": "hu/space_kisbolygoov_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Milliónyi kőzet és sziklatömb kering itt a Nap körül.",
+      "durationSec": 3.99
+    },
+    "space:kisbolygoov:fact3": {
+      "file": "hu/space_kisbolygoov_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Olyanok, mintha egy bolygó építőkövei maradtak volna hátra.",
+      "durationSec": 4.85
+    },
+    "space:halley:fact1": {
+      "file": "hu/space_halley_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Az üstökös egy fénylő jéggolyó, aminek hosszú fényfarka van.",
+      "durationSec": 5.06
+    },
+    "space:halley:fact2": {
+      "file": "hu/space_halley_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Halley-üstökös a világ leghíresebb üstököse.",
+      "durationSec": 3.68
+    },
+    "space:halley:fact3": {
+      "file": "hu/space_halley_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Nagyjából hetvenhat évente tér vissza — legközelebb kétezerhatvanegyben!",
+      "durationSec": 6
+    },
+    "space:bennu:fact1": {
+      "file": "hu/space_bennu_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A Bennu egy kis, szénfekete kisbolygó, amely közel jár a Földhöz.",
+      "durationSec": 5.33
+    },
+    "space:bennu:fact2": {
+      "file": "hu/space_bennu_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Egy űrszonda megérintette a felszínét, és kőzetmintát gyűjtött.",
+      "durationSec": 5.3
+    },
+    "space:bennu:fact3": {
+      "file": "hu/space_bennu_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A hozott kőzetdarabokat ma már a Földön vizsgálják a kutatók.",
+      "durationSec": 4.87
+    },
+    "space:intro": {
+      "file": "hu/ui_space_intro.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Üdv a Naprendszerben! Koppints egy bolygóra, és hallj róla érdekességeket!",
+      "durationSec": 6.48
     }
   }
 }

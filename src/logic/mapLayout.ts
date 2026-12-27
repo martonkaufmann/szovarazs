@@ -23,6 +23,7 @@ export interface MapHudLayout {
   readonly fullscreen: MapPoint;
   readonly sun: MapPoint;
   readonly boat: MapPoint;
+  readonly sky: MapPoint;
 }
 
 /** Corner HUD anchors for the current logical map size. */
@@ -34,6 +35,7 @@ export function mapHudLayout(width: number, height: number): MapHudLayout {
     fullscreen: { x: width - 144, y: 46 },
     sun: { x: 118, y: 112 },
     boat: { x: width - 155, y: Math.round(height * 0.42) },
+    sky: { x: 214, y: height - 68 },
   };
 }
 
@@ -86,6 +88,7 @@ export function mapScatterPositions(width: number, height: number): MapPoint[] {
     for (const p of pts) {
       for (const [c, r] of [
         [hud.album, 160],
+        [hud.sky, 148],
         [hud.mascot, 168],
         [hud.sun, 192],
         [hud.boat, 150],

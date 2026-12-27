@@ -12,7 +12,9 @@ import {
   mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { prefetchPlayableIslands, startSceneWarm } from "../sceneNav.ts";
+import { prefetchPlayableIslands, startSceneWarm, solarSystemRefs } from "../sceneNav.ts";
+import { preloadInBackground } from "../assetLoader.ts";
+import { panUpToSky } from "../skyTransition.ts";
 import { burstStars } from "../fx.ts";
 import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
@@ -46,6 +48,7 @@ const CLOUD_SPAN_PAD = 560;
 const WAVE_EXTRA_WIDTH = 640;
 
 export class MapScene extends Phaser.Scene {
+  private skyBtn: Phaser.GameObjects.Container | null = null;
   private mascot!: Mascot;
   private sunGroup!: Phaser.GameObjects.Container;
   private boatGroup!: Phaser.GameObjects.Container;
@@ -121,6 +124,7 @@ export class MapScene extends Phaser.Scene {
       sunGroupAngle: 0,
       beeAngle: 0,
       beeFlying: false,
+      skyTilt: null,
     });
     // Subtle ocean waves + warm pad ambience on the islands map (starts softly on first tap audio unlock).
     gameState.audio.setMusic("map", { volumeScale: 0.65 });
@@ -155,6 +159,23 @@ export class MapScene extends Phaser.Scene {
         startSceneWarm(this, "StickerAlbum", { returnTo: "Map" });
       },
     });
+
+    // Sky / telescope button next to Album: opens the solar-system sky explorer.
+    const skyAnchor = mapHudLayout(this.logicalW, this.logicalH).sky;
+    this.skyBtn = addIconButton(this, {
+      x: skyAnchor.x,
+      y: skyAnchor.y,
+      icon: "telescope",
+      size: 104,
+      depth: 40,
+      hotspot: "solar-system-button",
+      pulse: true,
+      meta: { target: "SolarSystem" },
+      onClick: () => {
+        panUpToSky(this, solarSystemRefs());
+      },
+    });
+    this.skyBtn.setDepth(40);
 
     this.mascot = new Mascot(this, this.logicalW - 80, this.logicalH - 68, 0.5);
     this.mascot.setDepth(30);
@@ -193,6 +214,8 @@ export class MapScene extends Phaser.Scene {
 
     // Playable islands' hub/game textures load in the background while the map is open.
     prefetchPlayableIslands(this.textures, gameState.progress);
+    // Also prefetch solar-system sky art in the background so the telescope button opens instantly.
+    preloadInBackground(this.textures, solarSystemRefs(), { concurrency: 3 });
 
     // Boot straight into the islands map (no wake screen). Remove the opaque HTML
     // splash only after Map has painted its first complete frame, atomically with
@@ -671,6 +694,8 @@ export class MapScene extends Phaser.Scene {
     this.adultBtn.setPosition(hud.adult.x, hud.adult.y);
     this.fullscreenBtn?.setPosition(hud.fullscreen.x, hud.fullscreen.y);
     gameState.updateHotspot("album", { x: hud.album.x, y: hud.album.y });
+    this.skyBtn?.setPosition(hud.sky.x, hud.sky.y);
+    gameState.updateHotspot("solar-system-button", { x: hud.sky.x, y: hud.sky.y });
     gameState.updateHotspot("adult-gate", { x: hud.adult.x, y: hud.adult.y });
     if (this.fullscreenBtn) gameState.updateHotspot("fullscreen-toggle", { x: hud.fullscreen.x, y: hud.fullscreen.y });
     this.boatGroup.setPosition(hud.boat.x, hud.boat.y);

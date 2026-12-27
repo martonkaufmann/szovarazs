@@ -127,3 +127,16 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Word illustration `vonalzo` | Ruler | `5807334` | See source page | Teacher (Lineal color) | https://www.flaticon.com/free-icon/ruler_5807334 |
 | Word illustration `konyv` | Book | `207114` | See source page | See source page | https://www.flaticon.com/free-icon/book_207114 |
 | Island icon (`iskola`) | School | `11720154` | See source page | School Lineal Color | https://www.flaticon.com/free-icon/school_11720154 |
+| Sky explorer icon — Sun (`nap`) | Sun | `1266559` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/sun_1266559 |
+| Sky explorer planet — `merkur` | Mercury | `1266547` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/mercury_1266547 |
+| Sky explorer planet — `venusz` | Venus | `1266549` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/venus_1266549 |
+| Sky explorer planet — `fold` (Earth) | Earth | `1266538` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/planet-earth_1266538 |
+| Sky explorer planet — `mars` | Mars | `1266546` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/mars_1266546 |
+| Sky explorer planet — `jupiter` | Jupiter | `1266544` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/jupiter_1266544 |
+| Sky explorer planet — `szaturnusz` | Saturn | `1266557` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/saturn_1266557 |
+| Sky explorer planet — `uranusz` | Uranus | `8967303` | See source page | Space (color lineal-color) | https://www.flaticon.com/free-icon/uranus_8967303 |
+| Sky explorer planet — `neptunusz` | Neptune | `1266548` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/neptune_1266548 |
+| Sky explorer — Moon (`hold`) | Moon | `8605890` | See source page | Space (Lineal color) | https://www.flaticon.com/free-icon/moon_8605890 |
+| Sky explorer — asteroid / belt rocks | Asteroid | `2530826` | See source page | Space (Lineal Color) | https://www.flaticon.com/free-icon/asteroid_2530826 |
+| Sky explorer — Halley comet icon | Comet | `1266540` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/comet_1266540 |
+| Map sky button — telescope (`ui:telescope`) | Telescope | `4631319` | See source page | Space Technology (Lineal Color) | https://www.flaticon.com/free-icon/telescope_4631319 |

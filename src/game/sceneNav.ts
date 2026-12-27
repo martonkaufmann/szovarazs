@@ -1,9 +1,10 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { ISLANDS, ISLAND_BY_ID, type IslandId } from "../data/islands.ts";
 import { ISLAND_WORDS } from "../data/words.ts";
 import { islandPoints, isIslandUnlocked, type ProgressState } from "../logic/progress.ts";
 import { gameState } from "./GameContext.ts";
 import { loadImages, preloadInBackground, type ImageAssetRef } from "./assetLoader.ts";
+import { SPACE_ICON_FILES } from "../data/solarSystem.ts";
 
 const navTokens = new WeakMap<object, number>();
 
@@ -38,10 +39,20 @@ function islandGameRefs(islandId: IslandId): ImageAssetRef[] {
   ];
 }
 
+/** First-frame textures for the solar-system sky scene. */
+export function solarSystemRefs(): ImageAssetRef[] {
+  return [
+    imageRef("bg:space", "bg/space.png"),
+    ...SPACE_ICON_FILES.map((icon) => imageRef(`spaceArt:${icon}`, `flaticon/space/${icon}.png`)),
+  ];
+}
+
 function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAssetRef[] {
   switch (key) {
     case "Map":
       return mapOverviewRefs();
+    case "SolarSystem":
+      return solarSystemRefs();
     case "Island": {
       const id = (data.islandId as IslandId | undefined) ?? "otthon";
       return islandHubRefs(id);

@@ -1,6 +1,7 @@
 import { ALL_GRAPHEMES, WORDS, type WordDef } from "./words.ts";
 import { type IslandId } from "./islands.ts";
 import { phonemeFile, phonemeKey } from "../logic/tokenizer.ts";
+import { CELESTIAL_BODIES, SPACE_INTRO_FILE, SPACE_INTRO_KEY, SPACE_INTRO_TEXT, spaceFactFile, spaceFactKey } from "./solarSystem.ts";
 
 export type ClipCategory = "phoneme" | "word_slow" | "word_normal" | "phrase" | "ui";
 
@@ -149,8 +150,29 @@ export const UI_CLIP_DEFS: readonly ClipDef[] = UI_CLIPS.map((c) => ({
   maxDurationMs: 6000,
 }));
 
-/** Every clip that must exist for the game to be complete (310 clips). */
-export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS];
+export const SPACE_CLIPS: readonly ClipDef[] = [
+  ...CELESTIAL_BODIES.flatMap((body) =>
+    ([1, 2, 3] as const).map((n): ClipDef => ({
+      key: spaceFactKey(body.id, n),
+      file: spaceFactFile(body.id, n),
+      category: "phrase",
+      text: body.facts[n - 1]!,
+      hint: `Tiszta, érthető, mesélő hangon: „${body.facts[n - 1]}”`,
+      maxDurationMs: 9000,
+    })),
+  ),
+  {
+    key: SPACE_INTRO_KEY,
+    file: SPACE_INTRO_FILE,
+    category: "phrase",
+    text: SPACE_INTRO_TEXT,
+    hint: `Lelkes, barátságos hangon: „${SPACE_INTRO_TEXT}”`,
+    maxDurationMs: 8000,
+  },
+];
+
+/** Every clip that must exist for the game to be complete (350 clips). */
+export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS, ...SPACE_CLIPS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(
   ALL_CLIPS.map((c) => [c.key, c]),

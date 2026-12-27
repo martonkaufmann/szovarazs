@@ -7,6 +7,7 @@ import { MapScene } from "./game/scenes/MapScene.ts";
 import { IslandScene } from "./game/scenes/IslandScene.ts";
 import { IslandGameScene } from "./game/scenes/IslandGameScene.ts";
 import { StickerAlbumScene } from "./game/scenes/StickerAlbumScene.ts";
+import { SolarSystemScene } from "./game/scenes/SolarSystemScene.ts";
 import { createAdultCorner } from "./ui/adultCorner.ts";
 import { initInstallPrompt } from "./pwa/installPrompt.ts";
 import { installNavigationLock } from "./pwa/navigationLock.ts";
@@ -87,7 +88,7 @@ async function boot(): Promise<void> {
       input: {
         activePointers: 2,
       },
-      scene: [BootScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene],
+      scene: [BootScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene, SolarSystemScene],
     });
 
     // After an adult structural change (reset / unlock-all toggle) rebuild the
