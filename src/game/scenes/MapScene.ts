@@ -122,7 +122,8 @@ export class MapScene extends Phaser.Scene {
       beeAngle: 0,
       beeFlying: false,
     });
-    gameState.audio.setMusic(null);
+    // Subtle ocean waves + warm pad ambience on the islands map (starts softly on first tap audio unlock).
+    gameState.audio.setMusic("map", { volumeScale: 0.5 });
 
     // Map-only full-viewport scaling (other scenes stay on centered 16:9 FIT).
     this.scale.scaleMode = Phaser.Scale.EXPAND;

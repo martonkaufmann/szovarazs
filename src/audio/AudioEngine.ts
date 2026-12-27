@@ -43,6 +43,7 @@ export class AudioEngine {
   private musicSource: AudioBufferSourceNode | null = null;
   private musicSourceGain: GainNode | null = null;
   private musicId: string | null = null;
+  private musicVolumeScale = 1;
   private musicBuffer: AudioBuffer | null = null;
   private musicLoading: Promise<void> | null = null;
   private duckCount = 0;
@@ -441,13 +442,20 @@ export class AudioEngine {
   }
 
   // ── Music ────────────────────────────────────────────────────────────────
-  setMusic(islandId: string | null): void {
+  setMusic(islandId: string | null, opts: { volumeScale?: number } = {}): void {
+    const nextScale =
+      opts.volumeScale !== undefined && Number.isFinite(opts.volumeScale) ? Math.max(0, opts.volumeScale) : 1;
     if (this.musicId === islandId) {
+      this.musicVolumeScale = nextScale;
+      if (this.musicSourceGain && this.ctx) {
+        this.musicSourceGain.gain.setTargetAtTime(nextScale, this.ctx.currentTime, 0.25);
+      }
       this.resumeMusicIfNeeded();
       return;
     }
     this.stopMusicSource(300);
     this.musicId = islandId;
+    this.musicVolumeScale = nextScale;
     this.musicBuffer = null;
     if (!islandId || !this.unlocked || !this.ctx) return;
     this.kickResume();
@@ -474,7 +482,10 @@ export class AudioEngine {
     source.buffer = this.musicBuffer;
     source.loop = true;
     const gain = this.ctx.createGain();
-    gain.gain.value = 1;
+    // Gentle fade-in to per-track scale (ocean ambience sits well below melodic loops).
+    const t = this.ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(this.musicVolumeScale, t + 1.2);
     source.connect(gain).connect(this.musicGain);
     source.start();
     this.musicSource = source;

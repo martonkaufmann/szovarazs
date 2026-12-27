@@ -129,8 +129,8 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     for (const name of ["ui_sparkle", "ui_pop", "ui_hatch", "ui_oops", "ui_button", "ui_correct", "ui_zzz", "ui_island", "ui_round", "ui_page"]) {
       problems.push(...fileProblems(join(pub, `assets/audio/sfx/${name}.mp3`), `sfx/${name}.mp3`, 300));
     }
-    for (const island of ISLANDS) {
-      problems.push(...fileProblems(join(pub, `assets/audio/music/${island.id}.mp3`), `music/${island.id}.mp3`, 5000));
+    for (const id of ["map", ...ISLANDS.map((i) => i.id)]) {
+      problems.push(...fileProblems(join(pub, `assets/audio/music/${id}.mp3`), `music/${id}.mp3`, 5000));
     }
     expect(problems).toEqual([]);
   });

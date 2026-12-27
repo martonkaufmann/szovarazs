@@ -340,3 +340,75 @@ describe("AudioEngine suspended-context and timer honesty", () => {
     expect(src.stopped).toBe(true);
   });
 });
+
+describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
+  const okFetch = () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+  };
+
+  it("remembers pre-unlock map music and starts it softly after unlock with volumeScale 0.5", async () => {
+    okFetch();
+    const engine = new AudioEngine();
+    engine.configure(MANIFEST);
+    engine.setMusic("map", { volumeScale: 0.5 }); // called on Map.create before any user tap
+    expect(engine.log).toEqual([]); // still locked — no audio scheduled
+
+    await engine.unlock();
+    engine.resumeMusicIfNeeded();
+    await vi.advanceTimersByTimeAsync(30);
+
+    expect(engine.log).toContain("music:map");
+    const loops = ctxLoopsPlaying();
+    expect(loops).toHaveLength(1);
+    function ctxLoopsPlaying() {
+      return engineCtx().sources.filter((s) => s.loop && !s.stopped);
+    }
+    function engineCtx() {
+      return FakeAudioContext.instances[0]!;
+    }
+    const trackGain = ctxGainsOf(FakeAudioContext.instances[0]!)[3]!.gain;
+    expect(trackGain.value).toBeCloseTo(0.5, 5); // per-track scale, not bus gain
+  });
+
+  function ctxGainsOf(ctx: FakeAudioContext) {
+    return ctx.gains;
+  }
+
+  it("switching map ocean → island music stops ocean loop and resets island track scale back to 1", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+
+    engine.setMusic("map", { volumeScale: 0.5 });
+    await vi.advanceTimersByTimeAsync(30);
+    const oceanSrc = ctx.sources.filter((s) => s.loop && !s.stopped)[0]!;
+    expect(oceanSrc).toBeDefined();
+    expect(ctx.gains[3]!.gain.value).toBeCloseTo(0.5, 5);
+
+    engine.setMusic("otthon"); // default scale = 1 (no leakage of map's 0.5)
+    await vi.advanceTimersByTimeAsync(1600);
+
+    expect(oceanSrc.stopped).toBe(true);
+    const playing = ctx.sources.filter((s) => s.loop && !s.stopped);
+    expect(playing).toHaveLength(1);
+    expect(playing[0]).not.toBe(oceanSrc);
+    expect(ctx.gains[4]!.gain.value).toBeCloseTo(1, 5);
+    expect(engine.log.filter((l) => l.startsWith("music:"))).toEqual(["music:map", "music:otthon"]);
+  });
+
+  it("music bus volume and ducking stay controlled by settings while track scale applies per loop", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+    engine.setMusic("map", { volumeScale: 0.5 });
+    await vi.advanceTimersByTimeAsync(30);
+
+    engine.applySettings({ voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0 });
+    const musicBus = ctx.gains[2]!.gain;
+    expect(musicBus.targets[musicBus.targets.length - 1]).toBe(0); // music slider at 0 silences ocean
+
+    engine.applySettings({ voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0.4 });
+    expect(musicBus.targets[musicBus.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5); // bus unchanged by track scale
+  });
+});

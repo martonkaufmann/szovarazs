@@ -54,6 +54,8 @@ test.describe("Islands map & unified island game (tracing)", () => {
     await expectAudioContains(page, "voice:ui:locked_island");
     await expect.poll(async () => (await getState(page)).audio.unlocked).toBe(true);
     expect((await getState(page)).activeScene).toBe("Map");
+    // Subtle ocean ambience starts on Map after first-tap audio unlock.
+    await expectAudioContains(page, "music:map");
     await snap(page, "02-map-locked-refusal");
 
     // Starting a barren (0-point) island from the map jumps straight into the game,
@@ -70,12 +72,19 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect((st.hotspots as any[]).filter((h) => h.id.startsWith("object:"))).toHaveLength(0);
     expect(st.hotspots.some((h: any) => h.id === "pod")).toBe(false);
     expect(st.hotspots.some((h: any) => h.id.startsWith("activity:"))).toBe(false);
+    // Entering island game switches from map ocean ambience to island music.
+    await expectAudioContains(page, "music:otthon");
     await snap(page, "03-barren-island-direct-game");
 
     // Leaving the still-barren game via back returns to the map, not the empty hub.
     await tapHotspot(page, "back-to-island");
     await waitScene(page, "Map");
     expect((await getState(page)).activeScene).toBe("Map");
+    // Returning to the map brings back the ocean ambience.
+    await expect.poll(async () => {
+      const logs = (await getState(page)).audio.log as string[];
+      return logs.filter((l) => l.startsWith("music:")).at(-1);
+    }, { timeout: 10_000 }).toBe("music:map");
     expect(errors).toEqual([]);
   });
 
