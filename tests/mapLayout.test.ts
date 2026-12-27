@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ISLANDS } from "../src/data/islands.ts";
 import {
+  HUD_BOOK_ICON_SIZE,
   MAP_ISLAND_HIT_RADIUS,
   MAP_REFERENCE_HEIGHT,
   MAP_REFERENCE_WIDTH,
@@ -88,6 +89,7 @@ describe("organic single-screen 11-island map layout", () => {
     expect(ref.adult).toEqual({ x: 1232, y: 46 });
     expect(ref.fullscreen).toEqual({ x: 1136, y: 46 });
     expect(ref.album).toEqual({ x: 82, y: 652 });
+    expect(HUD_BOOK_ICON_SIZE).toBe(132);
     expect(ref.mascot).toEqual({ x: 1200, y: 652 });
     expect(ref.sun).toEqual({ x: 118, y: 112 });
     expect(ref.boat).toEqual({ x: 1125, y: 302 });

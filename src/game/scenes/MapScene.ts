@@ -3,6 +3,7 @@ import { gameState } from "../GameContext.ts";
 import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandDef, type IslandId } from "../../data/islands.ts";
 import { islandPoints, isIslandBarren, isIslandUnlocked, metCount } from "../../logic/progress.ts";
 import {
+  HUD_BOOK_ICON_SIZE,
   MAP_ISLAND_HIT_RADIUS,
   MAP_REFERENCE_HEIGHT,
   MAP_REFERENCE_WIDTH,
@@ -153,7 +154,7 @@ export class MapScene extends Phaser.Scene {
       x: 82,
       y: this.logicalH - 68,
       icon: "album",
-      size: 132,
+      size: HUD_BOOK_ICON_SIZE,
       depth: 40,
       hotspot: "album",
       pulse: false,

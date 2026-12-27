@@ -4,6 +4,8 @@ import { createRng } from "./rng.ts";
 export const MAP_REFERENCE_WIDTH = 1280;
 export const MAP_REFERENCE_HEIGHT = 720;
 export const MAP_ISLAND_HIT_RADIUS = 80;
+/** Shared Album book icon size on Map HUD and island hub bottom bar so placement looks identical. */
+export const HUD_BOOK_ICON_SIZE = 132;
 /** Minimum center-to-center spacing between islands after relaxation. */
 export const MIN_ISLAND_SPACING = 184;
 /** Total islands on the single-screen map (11 with Iskola). */

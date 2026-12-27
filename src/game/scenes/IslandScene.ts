@@ -1,3 +1,4 @@
+import { HUD_BOOK_ICON_SIZE, mapHudLayout } from "../../logic/mapLayout.ts";
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND, type IslandId } from "../../data/islands.ts";
@@ -188,14 +189,17 @@ export class IslandScene extends Phaser.Scene {
       onClick: () => gameState.openAdultGate(),
     });
 
-    // Bottom bar: ONE main island game + album.
+    // Bottom bar: main island game in center, album book bottom-left and bee bottom-right —
+    // identical placement and size to MapScene HUD (driven by shared mapHudLayout + HUD_BOOK_ICON_SIZE).
     this.createMainGameButton(islandColor, points);
 
+    const bottomHud = mapHudLayout(this.scale.width, this.scale.height);
     addIconButton(this, {
-      x: 1186,
-      y: 646,
+      x: bottomHud.album.x,
+      y: bottomHud.album.y,
       icon: "album",
-      size: 112,
+      size: HUD_BOOK_ICON_SIZE,
+      pulse: false,
       hotspot: "album",
       onClick: () => {
         if (this.panelVisible) return;
@@ -203,7 +207,7 @@ export class IslandScene extends Phaser.Scene {
       },
     });
 
-    this.mascot = new Mascot(this, 104, 634, 0.46);
+    this.mascot = new Mascot(this, bottomHud.mascot.x, bottomHud.mascot.y, 0.5);
     this.mascot.setDepth(30);
 
     if (roundDone) {
