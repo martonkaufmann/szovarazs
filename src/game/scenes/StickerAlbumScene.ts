@@ -132,12 +132,20 @@ export class StickerAlbumScene extends Phaser.Scene {
     this.drawPage();
     gameState.audio.setMusic(this.page);
 
+    // Ambient album greeting never competes with or cancels a tapped sticker/tab voice.
+    let ambientGreetTimer: Phaser.Time.TimerEvent | null = null;
+    const cancelAmbientGreeting = (): void => {
+      ambientGreetTimer?.remove(false);
+      ambientGreetTimer = null;
+    };
     if (!gameState.albumGreeted) {
       gameState.albumGreeted = true;
-      this.time.delayedCall(380, () => {
+      ambientGreetTimer = this.time.delayedCall(380, () => {
+        ambientGreetTimer = null;
         if (this.scene.isActive()) void gameState.audio.playVoice("ui:album_greeting");
       });
     }
+    this.input.once(Phaser.Input.Events.POINTER_DOWN, cancelAmbientGreeting);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.pageLoadToken += 1;

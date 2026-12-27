@@ -210,12 +210,21 @@ export class MapScene extends Phaser.Scene {
       this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null);
     }
 
+    // Ambient map greeting only speaks if the child hasn't interacted yet; any
+    // pointer-down cancels it so it can never interrupt a tapped island/icon voice.
+    let ambientGreetTimer: Phaser.Time.TimerEvent | null = null;
+    const cancelAmbientGreeting = (): void => {
+      ambientGreetTimer?.remove(false);
+      ambientGreetTimer = null;
+    };
     if (!gameState.mapGreeted) {
       gameState.mapGreeted = true;
-      this.time.delayedCall(450, () => {
+      ambientGreetTimer = this.time.delayedCall(450, () => {
+        ambientGreetTimer = null;
         if (this.scene.isActive() && !celebrationTarget) void gameState.audio.playVoice("ui:map_greeting");
       });
     }
+    this.input.once(Phaser.Input.Events.POINTER_DOWN, cancelAmbientGreeting);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleScaleResize);

@@ -91,10 +91,25 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     }
     await snap(page, "continent-01-map-single-screen");
 
-    // Tapping a locked continent island on the same screen plays only the gentle locked feedback.
+    // Deterministic regression: slow locked-island MP3 still loading past the 450ms
+    // ambient map_greeting window must NEVER be cancelled by the greeting voice.
     await clearAudioLog(page);
-    await tapHotspot(page, "island:afrika");
+    let releaseSlowClip: (() => void) | null = null;
+    const slowGate = new Promise<void>((resolve) => {
+      releaseSlowClip = resolve;
+    });
+    await page.route("**/ui_locked_island.mp3", async (route) => {
+      await slowGate;
+      await route.continue().catch(() => undefined);
+    });
+    await tapHotspot(page, "island:afrika"); // first user pointer-down on map (cancels ambient greeting timer)
+    await page.waitForTimeout(600); // well past 450ms greeting timer while clip is still held
+    releaseSlowClip!();
     await expectAudioContains(page, "voice:ui:locked_island");
+    expect((await getState(page)).audio.log).not.toContain("voice:ui:map_greeting");
+    await page.unroute("**/ui_locked_island.mp3");
+    st = await getState(page);
+    expect(st.activeScene).toBe("Map");
     st = await getState(page);
     expect(st.activeScene).toBe("Map");
 
