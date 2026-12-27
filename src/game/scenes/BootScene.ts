@@ -5,7 +5,7 @@ import { startSceneWarm } from "../sceneNav.ts";
 const A = (p: string): string => `./assets/${p}`;
 
 /** The 8 UI icons actually rendered by screens (all clean Flaticon PNGs). */
-const UI_ICONS = ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope"] as const;
+const UI_ICONS = ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope", "earth_layers"] as const;
 
 /** Loads small shared sprites while the inline HTML splash stays visible, then warm-starts Map. */
 export class BootScene extends Phaser.Scene {

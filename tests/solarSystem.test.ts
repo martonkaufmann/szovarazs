@@ -9,7 +9,7 @@ import {
   spaceFactKey,
 } from "../src/data/solarSystem.ts";
 import { computeSolarLayout, orbitForOffset, spotInLayout } from "../src/logic/solarLayout.ts";
-import { ALL_CLIPS, CLIP_BY_KEY, SPACE_CLIPS } from "../src/data/clipScript.ts";
+import { ALL_CLIPS, CLIP_BY_KEY, EARTH_CLIPS, SPACE_CLIPS } from "../src/data/clipScript.ts";
 import { upperWord } from "../src/logic/textDisplay.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -217,7 +217,7 @@ describe("solar system sky explorer data, responsive layout and clips", () => {
     expect(((300 / rx) ** 2 + (124 / ry) ** 2)).toBeCloseTo(1, 8);
 
     expect(SPACE_CLIPS).toHaveLength(40);
-    expect(ALL_CLIPS).toHaveLength(350);
+    expect(ALL_CLIPS).toHaveLength(350 + EARTH_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
     expect(SPACE_INTRO_KEY).toBe("space:intro");

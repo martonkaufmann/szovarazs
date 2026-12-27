@@ -140,3 +140,4 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Sky explorer — asteroid / belt rocks | Asteroid | `2530826` | See source page | Space (Lineal Color) | https://www.flaticon.com/free-icon/asteroid_2530826 |
 | Sky explorer — Halley comet icon | Comet | `1266540` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/comet_1266540 |
 | Map sky button — telescope (`ui:telescope`) | Telescope | `4631319` | See source page | Space Technology (Lineal Color) | https://www.flaticon.com/free-icon/telescope_4631319 |
+| Map Earth's layers button icon | Geology (Earth layers cutaway) | `14114647` | See source page | Geology (Lineal Color) | https://www.flaticon.com/free-icon/geology_14114647 |

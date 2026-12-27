@@ -2,6 +2,7 @@ import { ALL_GRAPHEMES, WORDS, type WordDef } from "./words.ts";
 import { type IslandId } from "./islands.ts";
 import { phonemeFile, phonemeKey } from "../logic/tokenizer.ts";
 import { CELESTIAL_BODIES, SPACE_INTRO_FILE, SPACE_INTRO_KEY, SPACE_INTRO_TEXT, spaceFactFile, spaceFactKey } from "./solarSystem.ts";
+import { EARTH_INTRO_FILE, EARTH_INTRO_KEY, EARTH_INTRO_TEXT, EARTH_LAYERS, earthFactFile, earthFactKey } from "./earthLayers.ts";
 
 export type ClipCategory = "phoneme" | "word_slow" | "word_normal" | "phrase" | "ui";
 
@@ -171,8 +172,29 @@ export const SPACE_CLIPS: readonly ClipDef[] = [
   },
 ];
 
-/** Every clip that must exist for the game to be complete (350 clips). */
-export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS, ...SPACE_CLIPS];
+export const EARTH_CLIPS: readonly ClipDef[] = [
+  ...EARTH_LAYERS.flatMap((layer) =>
+    ([1, 2, 3] as const).map((n): ClipDef => ({
+      key: earthFactKey(layer.id, n),
+      file: earthFactFile(layer.id, n),
+      category: "phrase",
+      text: layer.facts[n - 1]!,
+      hint: `Tiszta, érthető, mesélő hangon: „${layer.facts[n - 1]}”`,
+      maxDurationMs: 12000,
+    })),
+  ),
+  {
+    key: EARTH_INTRO_KEY,
+    file: EARTH_INTRO_FILE,
+    category: "phrase",
+    text: EARTH_INTRO_TEXT,
+    hint: `Lelkes, barátságos hangon: „${EARTH_INTRO_TEXT}”`,
+    maxDurationMs: 9000,
+  },
+];
+
+/** Every clip that must exist for the game to be complete (369 clips). */
+export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS, ...SPACE_CLIPS, ...EARTH_CLIPS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(
   ALL_CLIPS.map((c) => [c.key, c]),

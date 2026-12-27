@@ -33,7 +33,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     for (const word of WORDS) {
       problems.push(...fileProblems(join(pub, `assets/sprites/patches/${word.id}.png`), `patches/${word.id}.png`, 400));
     }
-    const bgs = ["map", "space", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
+    const bgs = ["map", "space", "earth_layers", ...ISLANDS.flatMap((i) => [`${i.id}_awake`, `${i.id}_sleeping`])];
     for (const name of bgs) {
       problems.push(...fileProblems(join(pub, `assets/bg/${name}.png`), `bg/${name}.png`, 4000));
     }
@@ -58,7 +58,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
       const dim = pngSize(join(pub, rel));
       if (!dim || dim.width < 256 || dim.height < 256) problems.push(`invalid word icon PNG ${rel}: ${JSON.stringify(dim)}`);
     }
-    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope"]) {
+    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope", "earth_layers"]) {
       const rel = `assets/flaticon/ui/${icon}.png`;
       problems.push(...fileProblems(join(pub, rel), rel, 2000));
       if (!pngSize(join(pub, rel))) problems.push(`not a valid PNG: ${rel}`);

@@ -3016,6 +3016,139 @@
       "category": "phrase",
       "text": "Üdv a Naprendszerben! Koppints egy bolygóra, és hallj róla érdekességeket!",
       "durationSec": 6.48
+    },
+    "earth:kereg:fact1": {
+      "file": "hu/earth_kereg_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A kéreg az óceánok alatt 5 és 10 km vastag, szárazföldön 30 és 40 km körül.",
+      "durationSec": 8.55
+    },
+    "earth:kereg:fact2": {
+      "file": "hu/earth_kereg_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A szárazföldben gránit van, az óceánok alatt bazalt — a könnyebb gránit magasabban úszik.",
+      "durationSec": 7.55
+    },
+    "earth:kereg:fact3": {
+      "file": "hu/earth_kereg_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A kéreg alsó határa a Moho-határ: itt a földrengéshullámok sebessége hirtelen megugrik.",
+      "durationSec": 7.4
+    },
+    "earth:litoszfera:fact1": {
+      "file": "hu/earth_litoszfera_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A litoszféra a merev külső héj: a földkéreg és a köpeny legfelső, szilárd része együtt.",
+      "durationSec": 7.44
+    },
+    "earth:litoszfera:fact2": {
+      "file": "hu/earth_litoszfera_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A lemezek évente 1 és 15 centimétert mozdulnak — nagyjából olyan gyorsan, mint a körmünk nő.",
+      "durationSec": 7.96
+    },
+    "earth:litoszfera:fact3": {
+      "file": "hu/earth_litoszfera_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ahol a lemezek ütköznek vagy egymás alá merülnek, ott szoktak földrengések és vulkánok lenni.",
+      "durationSec": 7.53
+    },
+    "earth:asztenszfera:fact1": {
+      "file": "hu/earth_asztenszfera_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A litoszféra alatt helyezkedik el ez a lágyabb kőzetréteg, amelyen a lemezek elcsúszhatnak.",
+      "durationSec": 7.11
+    },
+    "earth:asztenszfera:fact2": {
+      "file": "hu/earth_asztenszfera_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Nem olvadt magma-tenger, hanem szilárd kőzet, amely nagyon lassan folyik, mint a gyanta.",
+      "durationSec": 6.78
+    },
+    "earth:asztenszfera:fact3": {
+      "file": "hu/earth_asztenszfera_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A benne lévő kis mennyiségű víz és az 1300 fok körüli hő teszi lágyabbá a kőzetet.",
+      "durationSec": 7.46
+    },
+    "earth:kopeny:fact1": {
+      "file": "hu/earth_kopeny_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A köpeny körülbelül 2900 km vastag — a Föld térfogatának körülbelül 84 százaléka.",
+      "durationSec": 9.28
+    },
+    "earth:kopeny:fact2": {
+      "file": "hu/earth_kopeny_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Szilárd kőzet, mégis millió évek alatt lassan áramlik, mint a lassan csúszó gleccser.",
+      "durationSec": 7.17
+    },
+    "earth:kopeny:fact3": {
+      "file": "hu/earth_kopeny_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A köpeny alján két kontinensnyi rejtélyes kőzettömb van — egy Afrikával, egy a Csendes-óceán alatt.",
+      "durationSec": 8.46
+    },
+    "earth:kulsomag:fact1": {
+      "file": "hu/earth_kulsomag_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A külső mag folyékony és körülbelül 2200 km vastag: a nyíróhullámok nem hatolnak át rajta.",
+      "durationSec": 8.98
+    },
+    "earth:kulsomag:fact2": {
+      "file": "hu/earth_kulsomag_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Folyékony vas-nikkel 4000 és 5500 fok között — könnyű elemekkel, hidrogénnel is.",
+      "durationSec": 7.74
+    },
+    "earth:kulsomag:fact3": {
+      "file": "hu/earth_kulsomag_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A folyékony fém kavarogása teremti a Föld mágneses terét, amely a napszél ellen véd.",
+      "durationSec": 6.72
+    },
+    "earth:belsomag:fact1": {
+      "file": "hu/earth_belsomag_fact1.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Olyan forró, mint a Nap felszíne, mégis szilárd: a nyomás 3,6 millió légköri nyomásnak felel meg.",
+      "durationSec": 9.17
+    },
+    "earth:belsomag:fact2": {
+      "file": "hu/earth_belsomag_fact2.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Évente körülbelül 1 milliméterrel nő a külső magból fagyó vasból — nagyjából 1 milliárd éves lehet.",
+      "durationSec": 8.41
+    },
+    "earth:belsomag:fact3": {
+      "file": "hu/earth_belsomag_fact3.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "A 2025-ös kutatások szerint forgása is változó, a felső rétege pedig enyhén deformálódhat.",
+      "durationSec": 8.7
+    },
+    "earth:intro": {
+      "file": "hu/ui_earth_intro.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Üdv a Föld belsejében! Koppints egy rétegre, és hallj róla érdekességeket!",
+      "durationSec": 6.76
     }
   }
 }

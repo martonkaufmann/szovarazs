@@ -12,9 +12,10 @@ import {
   mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { prefetchPlayableIslands, startSceneWarm, solarSystemRefs } from "../sceneNav.ts";
+import { earthLayersRefs, prefetchPlayableIslands, startSceneWarm, solarSystemRefs } from "../sceneNav.ts";
 import { preloadInBackground } from "../assetLoader.ts";
 import { panUpToSky } from "../skyTransition.ts";
+import { diveDownToEarthLayers } from "../earthDiveTransition.ts";
 import { burstStars } from "../fx.ts";
 import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
 
@@ -49,6 +50,7 @@ const WAVE_EXTRA_WIDTH = 640;
 
 export class MapScene extends Phaser.Scene {
   private skyBtn: Phaser.GameObjects.Container | null = null;
+  private layersBtn: Phaser.GameObjects.Container | null = null;
   private mascot!: Mascot;
   private sunGroup!: Phaser.GameObjects.Container;
   private boatGroup!: Phaser.GameObjects.Container;
@@ -177,6 +179,23 @@ export class MapScene extends Phaser.Scene {
     });
     this.skyBtn.setDepth(40);
 
+    // Earth's layers button in the open ocean area bottom-right-left of mascot: opens Föld rétegei explorer.
+    const layersAnchor = mapHudLayout(this.logicalW, this.logicalH).layers;
+    this.layersBtn = addIconButton(this, {
+      x: layersAnchor.x,
+      y: layersAnchor.y,
+      icon: "earth_layers",
+      size: 104,
+      depth: 40,
+      hotspot: "earth-layers-button",
+      pulse: true,
+      meta: { target: "EarthLayers" },
+      onClick: () => {
+        diveDownToEarthLayers(this, earthLayersRefs());
+      },
+    });
+    this.layersBtn.setDepth(40);
+
     this.mascot = new Mascot(this, this.logicalW - 80, this.logicalH - 68, 0.5);
     this.mascot.setDepth(30);
     this.mascot.setInteractive(new Phaser.Geom.Circle(0, 0, 78), Phaser.Geom.Circle.Contains);
@@ -216,6 +235,7 @@ export class MapScene extends Phaser.Scene {
     prefetchPlayableIslands(this.textures, gameState.progress);
     // Also prefetch solar-system sky art in the background so the telescope button opens instantly.
     preloadInBackground(this.textures, solarSystemRefs(), { concurrency: 3 });
+    preloadInBackground(this.textures, earthLayersRefs(), { concurrency: 2 });
 
     // Boot straight into the islands map (no wake screen). Remove the opaque HTML
     // splash only after Map has painted its first complete frame, atomically with
@@ -696,6 +716,8 @@ export class MapScene extends Phaser.Scene {
     gameState.updateHotspot("album", { x: hud.album.x, y: hud.album.y });
     this.skyBtn?.setPosition(hud.sky.x, hud.sky.y);
     gameState.updateHotspot("solar-system-button", { x: hud.sky.x, y: hud.sky.y });
+    this.layersBtn?.setPosition(hud.layers.x, hud.layers.y);
+    gameState.updateHotspot("earth-layers-button", { x: hud.layers.x, y: hud.layers.y });
     gameState.updateHotspot("adult-gate", { x: hud.adult.x, y: hud.adult.y });
     if (this.fullscreenBtn) gameState.updateHotspot("fullscreen-toggle", { x: hud.fullscreen.x, y: hud.fullscreen.y });
     this.boatGroup.setPosition(hud.boat.x, hud.boat.y);

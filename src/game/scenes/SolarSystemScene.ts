@@ -10,7 +10,7 @@ import {
   type SolarLayoutResult,
   type SpaceBodySpot,
 } from "../../logic/solarLayout.ts";
-import { addCard, addIconButton, hotspot, setPageBackdrop, txt } from "../ui.ts";
+import { addCard, addIconButton, drawCard, hotspot, setPageBackdrop, txt } from "../ui.ts";
 import { upperWord } from "../../logic/textDisplay.ts";
 import { panDownToMap } from "../skyTransition.ts";
 
@@ -350,25 +350,15 @@ export class SolarSystemScene extends Phaser.Scene {
     this.hdrRight.setPosition(W - 32, 46);
     gameState.updateHotspot("space-back", { x: 56, y: 46 });
 
-    // Card layout (redraw card background if dimensions changed).
+    // Card layout — keep same container instance so reveal tween targets stay valid.
     const c = layout.card;
-    const prevCardContainer = this.cardHandle.container;
+    this.cardHandle.container.setPosition(c.x, c.y);
     if (c.w !== this.cardW || c.h !== this.cardH) {
       this.cardW = c.w;
       this.cardH = c.h;
-      this.cardHandle.container.destroy(true);
-      this.cardHandle = addCard(this, c.x, c.y, c.w, c.h, {
-        radius: 32,
-        fill: 0xfffdf8,
-        stroke: 0xffd23f,
-        strokeWidth: 4,
-        shadow: true,
-      }, 40);
-      this.cardHandle.container.setAlpha(this.cardAlpha);
-    } else {
-      this.cardHandle.container.setPosition(c.x, c.y);
+      this.cardHandle.g.clear();
+      drawCard(this.cardHandle.g, c.w, c.h, { radius: 32, fill: 0xfffdf8, stroke: 0xffd23f, strokeWidth: 4, shadow: true });
     }
-    this.uiRevealTargets = [...new Set(this.uiRevealTargets.map((o) => (o === prevCardContainer ? this.cardHandle.container : o)))];
 
     this.previewImg.setPosition(c.previewX, c.y).setDisplaySize(c.h - 34, c.h - 34);
     this.nameText.setPosition(c.textX, c.y - 28).setWordWrapWidth(c.leftColW);

@@ -39,6 +39,14 @@ function islandGameRefs(islandId: IslandId): ImageAssetRef[] {
   ];
 }
 
+/** First-frame textures for the Earth's layers explorer scene. */
+export function earthLayersRefs(): ImageAssetRef[] {
+  return [
+    imageRef("bg:earth_layers", "bg/earth_layers.png"),
+    imageRef("ui:earth_layers", "flaticon/ui/earth_layers.png"),
+  ];
+}
+
 /** First-frame textures for the solar-system sky scene. */
 export function solarSystemRefs(): ImageAssetRef[] {
   return [
@@ -53,6 +61,8 @@ function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAss
       return mapOverviewRefs();
     case "SolarSystem":
       return solarSystemRefs();
+    case "EarthLayers":
+      return earthLayersRefs();
     case "Island": {
       const id = (data.islandId as IslandId | undefined) ?? "otthon";
       return islandHubRefs(id);
