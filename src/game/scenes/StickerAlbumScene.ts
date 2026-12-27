@@ -87,8 +87,8 @@ export class StickerAlbumScene extends Phaser.Scene {
     });
 
     ISLANDS.forEach((island, idx) => {
-      // Compact single row fits all 10 islands between the Back button and the Adult padlock.
-      const x = 228 + idx * 94;
+      // Compact single row fits all 11 islands between the Back button and the Adult padlock.
+      const x = 212 + idx * 92;
       const y = 68;
       const c = this.add.container(x, y).setDepth(44);
       const ring = this.add.graphics();

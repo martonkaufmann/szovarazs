@@ -24,7 +24,8 @@ const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>>
 
 // Expansion packs introduce new graphemes (zs in Afrika, ly in Ázsia) and
 // relax the short-word/syllable/cluster limits so real animal names fit.
-const EXPANSION_NEW_GRAPHEMES: readonly (readonly string[])[] = [["zs"], [], ["ly"], []];
+// Expansion packs in ISLANDS order after the 6 core packs: Iskola, Afrika, Dél-Amerika, Ázsia, Ausztrália.
+const EXPANSION_NEW_GRAPHEMES: readonly (readonly string[])[] = [[], ["zs"], [], ["ly"], []];
 
 function adjacentConsonantPairs(wordId: string): string[] {
   const word = WORD_BY_ID[wordId]!;
@@ -68,12 +69,12 @@ describe("Hungarian grapheme tokenizer", () => {
   });
 });
 
-describe("80-word curriculum data", () => {
-  it("contains exactly 10 islands × 8 words = 80 unique words", () => {
-    expect(ISLANDS).toHaveLength(10);
-    expect(WORDS).toHaveLength(80);
-    expect(new Set(WORDS.map((w) => w.id)).size).toBe(80);
-    expect(new Set(WORDS.map((w) => w.text)).size).toBe(80);
+describe("88-word curriculum data", () => {
+  it("contains exactly 11 islands × 8 words = 88 unique words", () => {
+    expect(ISLANDS).toHaveLength(11);
+    expect(WORDS).toHaveLength(88);
+    expect(new Set(WORDS.map((w) => w.id)).size).toBe(88);
+    expect(new Set(WORDS.map((w) => w.text)).size).toBe(88);
     for (const island of ISLANDS) {
       expect(ISLAND_WORDS[island.id]).toHaveLength(WORDS_PER_ISLAND);
       expect(ISLAND_WORDS[island.id].map((w) => w.order)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
@@ -139,7 +140,7 @@ describe("80-word curriculum data", () => {
     }
   });
 
-  it("covers core digraphs including ny in Otthon, introduces ly/zs in expansion packs; dz stays deferred", () => {
+  it("covers core digraphs including ny in Otthon, introduces ly/zs in continent expansion packs (Iskola adds none); dz stays deferred", () => {
     const digraphsUsed = ALL_GRAPHEMES.filter((g) => g.length > 1).sort();
     expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "ly", "ny", "sz", "ty", "zs"]);
     for (const deferred of ["dz"]) {
@@ -179,7 +180,7 @@ describe("80-word curriculum data", () => {
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
     }
-    expect(ALL_CLIPS).toHaveLength(38 + 80 * 3 + 8);
+    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 8);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

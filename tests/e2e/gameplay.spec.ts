@@ -42,7 +42,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     await snap(page, "01-map-initial");
 
     const islandHotspots = (st.hotspots as any[]).filter((h) => h.id.startsWith("island:"));
-    expect(islandHotspots).toHaveLength(10);
+    expect(islandHotspots).toHaveLength(11);
     expect(islandHotspots.find((h) => h.id === "island:otthon").meta).toMatchObject({ unlocked: true, points: 0 });
     expect(islandHotspots.find((h) => h.id === "island:allatok").meta.unlocked).toBe(false);
     expect(islandHotspots.find((h) => h.id === "island:afrika").meta.unlocked).toBe(false);

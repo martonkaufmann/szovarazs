@@ -90,7 +90,17 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "cipo", islandId: "ruhak", syllables: ["ci", "pő"], phrase: "Cipő! Új cipő!", sfx: "step", color: "#7C6FE8" },
   { id: "zokni", islandId: "ruhak", syllables: ["zok", "ni"], phrase: "Zokni! Meleg zokni!", sfx: "tickle", color: "#F2B04B" },
 
-  // ── 7. Afrika ── continent animal expansion pack (adds zs digraph tile)
+  // ── 7. Iskola — school essentials (expansion-length pack, no new graphemes) ──
+  { id: "toll", islandId: "iskola", syllables: ["toll"], phrase: "Toll! Ír a toll!", sfx: "swish", color: "#4C78B8" },
+  { id: "fuzet", islandId: "iskola", syllables: ["fü", "zet"], phrase: "Füzet! Írok a füzetbe!", sfx: "rustle", color: "#5B9BD5" },
+  { id: "tabla", islandId: "iskola", syllables: ["táb", "la"], phrase: "Tábla! Fekete a tábla!", sfx: "knock", color: "#3F7D5C" },
+  { id: "ceruza", islandId: "iskola", syllables: ["ce", "ru", "za"], phrase: "Ceruza! Hegyes a ceruza!", sfx: "brush", color: "#F2B134" },
+  { id: "taska", islandId: "iskola", syllables: ["tás", "ka"], phrase: "Táska! Tele a táska!", sfx: "thump", color: "#D9534F" },
+  { id: "radir", islandId: "iskola", syllables: ["ra", "dír"], phrase: "Radír! Töröl a radír!", sfx: "pat", color: "#F2789F" },
+  { id: "vonalzo", islandId: "iskola", syllables: ["vo", "nal", "zó"], phrase: "Vonalzó! Egyenes a vonalzó!", sfx: "ding", color: "#F4C430" },
+  { id: "konyv", islandId: "iskola", syllables: ["könyv"], phrase: "Könyv! Szép a könyv!", sfx: "clink", color: "#8E6BB8" },
+
+  // ── 8. Afrika ── continent animal expansion pack (adds zs digraph tile)
   { id: "zsiraf", islandId: "afrika", syllables: ["zsi", "ráf"], phrase: "Zsiráf! Magas a zsiráf!", sfx: "squeak", color: "#F4B63F" },
   { id: "zebra", islandId: "afrika", syllables: ["ze", "bra"], phrase: "Zebra! Csíkos a zebra!", sfx: "clop", color: "#8A8FA3" },
   { id: "gepard", islandId: "afrika", syllables: ["ge", "párd"], phrase: "Gepárd! Gyors a gepárd!", sfx: "pat", color: "#F2C14E" },
@@ -100,7 +110,7 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "antilop", islandId: "afrika", syllables: ["an", "ti", "lop"], phrase: "Antilop! Szalad az antilop!", sfx: "step", color: "#E8B86B" },
   { id: "oroszlan", islandId: "afrika", syllables: ["o", "rosz", "lán"], phrase: "Oroszlán! Üvölt az oroszlán!", sfx: "fanfare", color: "#F0A33A" },
 
-  // ── 8. Dél-Amerika ── continent animal expansion pack (longer real animal words, 3 syllables)
+  // ── 9. Dél-Amerika ── continent animal expansion pack (longer real animal words, 3 syllables)
   { id: "ara", islandId: "damerika", syllables: ["a", "ra"], phrase: "Ara! Színes az ara!", sfx: "screech", color: "#E85D75" },
   { id: "puma", islandId: "damerika", syllables: ["pu", "ma"], phrase: "Puma! Ugrál a puma!", sfx: "pat", color: "#D9B48F" },
   { id: "lama", islandId: "damerika", syllables: ["lá", "ma"], phrase: "Láma! Szőrös a láma!", sfx: "swish", color: "#EAC9A3" },
@@ -110,7 +120,7 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "piranha", islandId: "damerika", syllables: ["pi", "ran", "ha"], phrase: "Piranha! Éhes a piranha!", sfx: "bubble", color: "#D96B5B" },
   { id: "krokodil", islandId: "damerika", syllables: ["kro", "ko", "dil"], phrase: "Krokodil! Zöld a krokodil!", sfx: "clap", color: "#6FA457" },
 
-  // ── 9. Ázsia ── continent animal expansion pack (adds ly digraph tile via bivaly; reinforces sz, gy)
+  // ── 10. Ázsia ── continent animal expansion pack (adds ly digraph tile via bivaly; reinforces sz, gy)
   { id: "kigyo", islandId: "azsia", syllables: ["kí", "gyó"], phrase: "Kígyó! Kúszik a kígyó!", sfx: "pssh", color: "#7BC47F" },
   { id: "bivaly", islandId: "azsia", syllables: ["bi", "valy"], phrase: "Bivaly! Erős a bivaly!", sfx: "thump", color: "#7A6A5E" },
   { id: "panda", islandId: "azsia", syllables: ["pan", "da"], phrase: "Panda! Rágja a bambuszt a panda!", sfx: "crunch", color: "#EDEDED" },
@@ -120,7 +130,7 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "makako", islandId: "azsia", syllables: ["ma", "ká", "kó"], phrase: "Makákó! Ugrál a makákó!", sfx: "giggle", color: "#C99A6B" },
   { id: "varanusz", islandId: "azsia", syllables: ["va", "rá", "nusz"], phrase: "Varánusz! Nagy gyík a varánusz!", sfx: "slime", color: "#7D9B5B" },
 
-  // ── 10. Ausztrália ── continent animal expansion pack
+  // ── 11. Ausztrália ── continent animal expansion pack
   { id: "emu", islandId: "ausztralia", syllables: ["e", "mu"], phrase: "Emu! Fut az emu!", sfx: "step", color: "#C9A98A" },
   { id: "kivi", islandId: "ausztralia", syllables: ["ki", "vi"], phrase: "Kivi! Kicsi a kivi!", sfx: "tickle", color: "#8B6F4E" },
   { id: "foka", islandId: "ausztralia", syllables: ["fó", "ka"], phrase: "Fóka! Úszik a fóka!", sfx: "bubble", color: "#9AA7B5" },

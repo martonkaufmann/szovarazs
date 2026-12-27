@@ -1,4 +1,4 @@
-/** Pure single-screen layout & progression helpers for the 10-island map. */
+/** Pure single-screen layout & progression helpers for the 11-island map. */
 import { createRng } from "./rng.ts";
 
 export const MAP_REFERENCE_WIDTH = 1280;
@@ -6,6 +6,8 @@ export const MAP_REFERENCE_HEIGHT = 720;
 export const MAP_ISLAND_HIT_RADIUS = 80;
 /** Minimum center-to-center spacing between islands after relaxation. */
 export const MIN_ISLAND_SPACING = 184;
+/** Total islands on the single-screen map (11 with Iskola). */
+export const MAP_ISLAND_COUNT = 11;
 /** 6 greenery stages (0 = desert … 5 = fully lush green at 5 island points). */
 export const MAP_LUSH_STAGES = 6;
 
@@ -54,12 +56,12 @@ export function mapScatterPositions(width: number, height: number): MapPoint[] {
   const maxY = height - 150;
   const hud = mapHudLayout(width, height);
   const rng = createRng(0x51a7c0de);
-  const pts: Array<{ x: number; y: number }> = Array.from({ length: 10 }, () => ({
+  const pts: Array<{ x: number; y: number }> = Array.from({ length: MAP_ISLAND_COUNT }, () => ({
     x: minX + rng() * (maxX - minX),
     y: minY + rng() * (maxY - minY),
   }));
 
-  for (let iter = 0; iter < 150; iter += 1) {
+  for (let iter = 0; iter < 240; iter += 1) {
     for (let i = 0; i < pts.length; i += 1) {
       for (let j = i + 1; j < pts.length; j += 1) {
         const a = pts[i]!;

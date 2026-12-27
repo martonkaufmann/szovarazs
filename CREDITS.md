@@ -118,3 +118,12 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Word illustration `balna` | Whale | `7414947` | inipagistudio | Ocean Life | https://www.flaticon.com/free-sticker/whale_7414947 |
 | Word illustration `kakadu` | Cockatoo | `17682248` | Slamlabs | Exotic Pets | https://www.flaticon.com/free-icon/cockatoo_17682248 |
 | Word illustration `kenguru` | Kangaroo | `12690984` | Stickers | Australia | https://www.flaticon.com/free-sticker/kangaroo_12690984 |
+| Word illustration `toll` | Pen | `6300651` | See source page | Pens and Pencils (Lineal Color) | https://www.flaticon.com/free-icon/pen_6300651 |
+| Word illustration `fuzet` | Notebook | `2098298` | Freepik | Workplace (Special Lineal color) | https://www.flaticon.com/free-icon/notebook_2098298 |
+| Word illustration `tabla` | Chalkboard | `17651708` | See source page | School Set 1 (color lineal-color) | https://www.flaticon.com/free-icon/chalkboard_17651708 |
+| Word illustration `ceruza` | Pencil | `11720135` | See source page | School Lineal Color | https://www.flaticon.com/free-icon/pencil_11720135 |
+| Word illustration `taska` | School bag | `3275938` | See source page | See source page | https://www.flaticon.com/free-icon/school-bag_3275938 |
+| Word illustration `radir` | Eraser | `1661324` | See source page | Office (Lineal color) | https://www.flaticon.com/free-icon/eraser_1661324 |
+| Word illustration `vonalzo` | Ruler | `5807334` | See source page | Teacher (Lineal color) | https://www.flaticon.com/free-icon/ruler_5807334 |
+| Word illustration `konyv` | Book | `207114` | See source page | See source page | https://www.flaticon.com/free-icon/book_207114 |
+| Island icon (`iskola`) | School | `11720154` | See source page | School Lineal Color | https://www.flaticon.com/free-icon/school_11720154 |

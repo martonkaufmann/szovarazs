@@ -1601,6 +1601,222 @@
       "islandId": "ruhak",
       "wordId": "zokni"
     },
+    "word:toll:slow": {
+      "file": "hu/word_toll_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "toll",
+      "durationSec": 0.56,
+      "islandId": "iskola",
+      "wordId": "toll"
+    },
+    "word:toll:normal": {
+      "file": "hu/word_toll_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "toll",
+      "durationSec": 0.41,
+      "islandId": "iskola",
+      "wordId": "toll"
+    },
+    "word:toll:phrase": {
+      "file": "hu/word_toll_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Toll! Ír a toll!",
+      "durationSec": 1.66,
+      "islandId": "iskola",
+      "wordId": "toll"
+    },
+    "word:fuzet:slow": {
+      "file": "hu/word_fuzet_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "füzet",
+      "durationSec": 0.81,
+      "islandId": "iskola",
+      "wordId": "fuzet"
+    },
+    "word:fuzet:normal": {
+      "file": "hu/word_fuzet_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "füzet",
+      "durationSec": 0.56,
+      "islandId": "iskola",
+      "wordId": "fuzet"
+    },
+    "word:fuzet:phrase": {
+      "file": "hu/word_fuzet_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Füzet! Írok a füzetbe!",
+      "durationSec": 2.28,
+      "islandId": "iskola",
+      "wordId": "fuzet"
+    },
+    "word:tabla:slow": {
+      "file": "hu/word_tabla_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "tábla",
+      "durationSec": 0.86,
+      "islandId": "iskola",
+      "wordId": "tabla"
+    },
+    "word:tabla:normal": {
+      "file": "hu/word_tabla_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "tábla",
+      "durationSec": 0.58,
+      "islandId": "iskola",
+      "wordId": "tabla"
+    },
+    "word:tabla:phrase": {
+      "file": "hu/word_tabla_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Tábla! Fekete a tábla!",
+      "durationSec": 2.31,
+      "islandId": "iskola",
+      "wordId": "tabla"
+    },
+    "word:ceruza:slow": {
+      "file": "hu/word_ceruza_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "ceruza",
+      "durationSec": 0.97,
+      "islandId": "iskola",
+      "wordId": "ceruza"
+    },
+    "word:ceruza:normal": {
+      "file": "hu/word_ceruza_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "ceruza",
+      "durationSec": 0.68,
+      "islandId": "iskola",
+      "wordId": "ceruza"
+    },
+    "word:ceruza:phrase": {
+      "file": "hu/word_ceruza_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Ceruza! Hegyes a ceruza!",
+      "durationSec": 2.46,
+      "islandId": "iskola",
+      "wordId": "ceruza"
+    },
+    "word:taska:slow": {
+      "file": "hu/word_taska_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "táska",
+      "durationSec": 0.92,
+      "islandId": "iskola",
+      "wordId": "taska"
+    },
+    "word:taska:normal": {
+      "file": "hu/word_taska_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "táska",
+      "durationSec": 0.64,
+      "islandId": "iskola",
+      "wordId": "taska"
+    },
+    "word:taska:phrase": {
+      "file": "hu/word_taska_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Táska! Tele a táska!",
+      "durationSec": 2.17,
+      "islandId": "iskola",
+      "wordId": "taska"
+    },
+    "word:radir:slow": {
+      "file": "hu/word_radir_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "radír",
+      "durationSec": 0.84,
+      "islandId": "iskola",
+      "wordId": "radir"
+    },
+    "word:radir:normal": {
+      "file": "hu/word_radir_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "radír",
+      "durationSec": 0.56,
+      "islandId": "iskola",
+      "wordId": "radir"
+    },
+    "word:radir:phrase": {
+      "file": "hu/word_radir_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Radír! Töröl a radír!",
+      "durationSec": 2.11,
+      "islandId": "iskola",
+      "wordId": "radir"
+    },
+    "word:vonalzo:slow": {
+      "file": "hu/word_vonalzo_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "vonalzó",
+      "durationSec": 1.23,
+      "islandId": "iskola",
+      "wordId": "vonalzo"
+    },
+    "word:vonalzo:normal": {
+      "file": "hu/word_vonalzo_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "vonalzó",
+      "durationSec": 0.8,
+      "islandId": "iskola",
+      "wordId": "vonalzo"
+    },
+    "word:vonalzo:phrase": {
+      "file": "hu/word_vonalzo_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Vonalzó! Egyenes a vonalzó!",
+      "durationSec": 2.67,
+      "islandId": "iskola",
+      "wordId": "vonalzo"
+    },
+    "word:konyv:slow": {
+      "file": "hu/word_konyv_slow.mp3",
+      "source": "placeholder",
+      "category": "word_slow",
+      "text": "könyv",
+      "durationSec": 0.75,
+      "islandId": "iskola",
+      "wordId": "konyv"
+    },
+    "word:konyv:normal": {
+      "file": "hu/word_konyv_normal.mp3",
+      "source": "placeholder",
+      "category": "word_normal",
+      "text": "könyv",
+      "durationSec": 0.55,
+      "islandId": "iskola",
+      "wordId": "konyv"
+    },
+    "word:konyv:phrase": {
+      "file": "hu/word_konyv_phrase.mp3",
+      "source": "placeholder",
+      "category": "phrase",
+      "text": "Könyv! Szép a könyv!",
+      "durationSec": 2,
+      "islandId": "iskola",
+      "wordId": "konyv"
+    },
     "word:zsiraf:slow": {
       "file": "hu/word_zsiraf_slow.mp3",
       "source": "placeholder",

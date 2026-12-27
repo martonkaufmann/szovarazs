@@ -85,7 +85,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
     expect(mapHotspotIds).toEqual(
       expect.arrayContaining(["island:otthon", "island:allatok", "album", "adult-gate", "fullscreen-toggle"]),
     );
-    expect(mapHotspotIds.filter((id: string) => id.startsWith("island:"))).toHaveLength(10);
+    expect(mapHotspotIds.filter((id: string) => id.startsWith("island:"))).toHaveLength(11);
     expect(mapHotspotIds.some((id: string) => id.startsWith("map-page-"))).toBe(false);
     expect(st.hotspots.some((h: any) => h.id === "round-continue" || h.id === "round-map")).toBe(false);
     expect(st.hotspots.find((h: any) => h.id === "island:allatok").meta).toMatchObject({ unlocked: true, points: 0 });

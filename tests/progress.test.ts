@@ -231,22 +231,22 @@ describe("progress rules (v2)", () => {
     expect(new Set(loaded.islandGoals.otthon.modeBag)).toEqual(new Set(["trace", "order", "match"]));
   });
 
-  it("unlocks the four continent animal islands sequentially after Ruhák", () => {
+  it("unlocks Iskola and the four continent animal islands sequentially after Ruhák", () => {
     let state = createFreshProgress();
     state = updateSettings(state, { unlockAll: false });
-    const chain: IslandId[] = ["otthon", "allatok", "finomsagok", "termeszet", "jatekok", "ruhak", "afrika", "damerika", "azsia", "ausztralia"];
+    const chain: IslandId[] = ["otthon", "allatok", "finomsagok", "termeszet", "jatekok", "ruhak", "iskola", "afrika", "damerika", "azsia", "ausztralia"];
     expect(ISLANDS.map((i) => i.id)).toEqual(chain);
-    // Award points through Ruhák (indices 0..5).
+    // Award points through Ruhák (indices 0..5) -> unlocks Iskola only, Afrika still sleeping.
     for (const id of chain.slice(0, 6)) {
       state = awardPoints(state, id, 5);
     }
-    const continents: IslandId[] = ["afrika", "damerika", "azsia", "ausztralia"];
-    expect(isIslandUnlocked(state, "afrika")).toBe(true);
-    expect(isIslandUnlocked(state, "damerika")).toBe(false);
-    for (let i = 0; i < continents.length; i += 1) {
-      const id = continents[i]!;
+    expect(isIslandUnlocked(state, "iskola")).toBe(true);
+    expect(isIslandUnlocked(state, "afrika")).toBe(false);
+    const afterCore: IslandId[] = ["iskola", "afrika", "damerika", "azsia", "ausztralia"];
+    for (let i = 0; i < afterCore.length; i += 1) {
+      const id = afterCore[i]!;
       expect(isIslandUnlocked(state, id)).toBe(true);
-      const next = continents[i + 1];
+      const next = afterCore[i + 1];
       if (next) expect(isIslandUnlocked(state, next)).toBe(false);
       state = awardPoints(state, id, 5);
       if (next) expect(isIslandUnlocked(state, next)).toBe(true);
@@ -275,7 +275,9 @@ describe("progress rules (v2)", () => {
     expect(loaded.islands.otthon["anya"]).toMatchObject({ met: true, summoned: 2, hinted: 1 });
     expect(loaded.islandGoals.ruhak.points).toBe(4);
     expect(loaded.stats.roundsCompleted).toBe(3);
+    expect(isIslandUnlocked(loaded, "iskola")).toBe(false);
     expect(isIslandUnlocked(loaded, "afrika")).toBe(false);
+    expect(loaded.islandGoals.iskola.points).toBe(0);
     for (const id of ["afrika", "damerika", "azsia", "ausztralia"] as const) {
       expect(ISLAND_WORDS[id]).toHaveLength(8);
       for (const w of ISLAND_WORDS[id]) expect(loaded.islands[id][w.id]).toEqual({ met: false, summoned: 0, hinted: 0, lastPracticedAt: null });

@@ -21,11 +21,11 @@ const VIEWPORTS: ReadonlyArray<readonly [number, number, string]> = [
   [1680, 720, "21:9 ultrawide"],
 ];
 
-describe("organic single-screen 10-island map layout", () => {
+describe("organic single-screen 11-island map layout", () => {
   it("is deterministic (fixed organic scatter between visits) and matches islands.ts mapPos", () => {
     const a = mapScatterPositions(MAP_REFERENCE_WIDTH, MAP_REFERENCE_HEIGHT);
     const b = mapScatterPositions(MAP_REFERENCE_WIDTH, MAP_REFERENCE_HEIGHT);
-    expect(a).toHaveLength(10);
+    expect(a).toHaveLength(ISLANDS.length);
     expect(a).toEqual(b);
     expect(a).not.toBe(b); // defensive copy so callers cannot mutate cached scatter
     ISLANDS.forEach((island, index) => expect(island.mapPos).toEqual(a[index]));
@@ -43,11 +43,11 @@ describe("organic single-screen 10-island map layout", () => {
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(40);
   });
 
-  it("keeps all 10 hit areas non-overlapping and clear of HUD corners across logical viewports", () => {
+  it("keeps all 11 hit areas non-overlapping and clear of HUD corners across logical viewports", () => {
     for (const [W, H, label] of VIEWPORTS) {
       const positions = mapScatterPositions(W, H);
       const hud = mapHudLayout(W, H);
-      expect(positions).toHaveLength(10);
+      expect(positions).toHaveLength(ISLANDS.length);
       for (let i = 0; i < positions.length; i += 1) {
         const p = positions[i]!;
         // Landmass visual footprint (~208×156) plus top icons stay inside viewport.

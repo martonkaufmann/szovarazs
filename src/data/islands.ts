@@ -7,12 +7,13 @@ export type IslandId =
   | "termeszet"
   | "jatekok"
   | "ruhak"
+  | "iskola"
   | "afrika"
   | "damerika"
   | "azsia"
   | "ausztralia";
 
-export type IslandIcon = "house" | "paw" | "apple" | "tree" | "ball" | "shirt" | "lion" | "parrot" | "panda" | "koala";
+export type IslandIcon = "house" | "paw" | "apple" | "tree" | "ball" | "shirt" | "school" | "lion" | "parrot" | "panda" | "koala";
 
 export interface SpotDef {
   readonly x: number;
@@ -117,47 +118,58 @@ export const ISLANDS: readonly IslandDef[] = [
     spots: spots(2, 0),
   },
   {
-    id: "afrika",
+    id: "iskola",
     index: 6,
+    nameHu: "Iskola",
+    icon: "school",
+    color: "#E85D5D",
+    softColor: "#FBD5D2",
+    skyColor: "#FFF1EE",
+    mapPos: mapReferencePosition(6),
+    spots: spots(6, 0),
+  },
+  {
+    id: "afrika",
+    index: 7,
     nameHu: "Afrika",
     icon: "lion",
     color: "#F2A93B",
     softColor: "#FCE8BC",
     skyColor: "#FFF4DC",
-    mapPos: mapReferencePosition(6),
+    mapPos: mapReferencePosition(7),
     spots: spots(8, 0),
   },
   {
     id: "damerika",
-    index: 7,
+    index: 8,
     nameHu: "Dél-Amerika",
     icon: "parrot",
     color: "#46B886",
     softColor: "#CCF1E1",
     skyColor: "#EAFBF3",
-    mapPos: mapReferencePosition(7),
+    mapPos: mapReferencePosition(8),
     spots: spots(4, 10),
   },
   {
     id: "azsia",
-    index: 8,
+    index: 9,
     nameHu: "Ázsia",
     icon: "panda",
     color: "#E8758A",
     softColor: "#FAD6DF",
     skyColor: "#FFF0F4",
-    mapPos: mapReferencePosition(8),
+    mapPos: mapReferencePosition(9),
     spots: spots(10, 0),
   },
   {
     id: "ausztralia",
-    index: 9,
+    index: 10,
     nameHu: "Ausztrália",
     icon: "koala",
     color: "#E9884F",
     softColor: "#FCE0CE",
     skyColor: "#FFF2EA",
-    mapPos: mapReferencePosition(9),
+    mapPos: mapReferencePosition(10),
     spots: spots(2, 10),
   },
 ];

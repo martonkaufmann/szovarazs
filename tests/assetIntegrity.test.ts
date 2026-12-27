@@ -115,7 +115,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     expect(problems).toEqual([]);
   });
 
-  it("ships all 286 voice clips in audio manifest, plus every SFX and island music loop", () => {
+  it(`ships all ${ALL_CLIPS.length} voice clips in audio manifest, plus every SFX and music loop`, () => {
     const problems: string[] = [];
     const audio = JSON.parse(readFileSync(join(pub, "assets/audio/manifest.json"), "utf8"));
     for (const clip of ALL_CLIPS) {

@@ -34,7 +34,7 @@ async function backdropPlate(page: Page): Promise<string> {
 }
 
 test.describe("Continent animal islands & single-screen islands map", () => {
-  test("Single-screen islands map shows all 10 islands at once without pagination; album shows 10 tabs", async ({ page }) => {
+  test("Single-screen islands map shows all 11 islands at once without pagination; album shows 11 tabs", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await openApp(page);
@@ -50,13 +50,14 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       "termeszet",
       "jatekok",
       "ruhak",
+      "iskola",
       "afrika",
       "damerika",
       "azsia",
       "ausztralia",
     ];
     expect(ids).toEqual(expect.arrayContaining(islandIds.map((id) => `island:${id}`)));
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(10);
+    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(11);
     expect(ids).not.toContain("map-page-prev");
     expect(ids).not.toContain("map-page-next");
     for (const id of ["afrika", "damerika", "azsia", "ausztralia"]) {
@@ -68,7 +69,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     }
     expect(await backdropPlate(page)).toContain("bg/map.png");
 
-    // All 10 bubbles fit inside the logical viewport without overlapping hit areas.
+    // All 11 bubbles fit inside the logical viewport without overlapping hit areas.
     const canvasInfo = await page.evaluate(() => {
       const c = document.querySelector("#game-root canvas") as HTMLCanvasElement;
       const r = c.getBoundingClientRect();
@@ -97,13 +98,13 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     st = await getState(page);
     expect(st.activeScene).toBe("Map");
 
-    // Sticker album shows all 10 island tabs in one non-overlapping row.
+    // Sticker album shows all 11 island tabs in one non-overlapping row.
     await tapHotspot(page, "album");
     await waitScene(page, "StickerAlbum");
     await page.waitForTimeout(300);
     st = await getState(page);
     const tabs = (st.hotspots as any[]).filter((h) => h.id.startsWith("tab:")).sort((a, b) => a.x - b.x);
-    expect(tabs).toHaveLength(10);
+    expect(tabs).toHaveLength(11);
     expect(tabs.map((t) => t.id)).toEqual([
       "tab:otthon",
       "tab:allatok",
@@ -111,13 +112,14 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       "tab:termeszet",
       "tab:jatekok",
       "tab:ruhak",
+      "tab:iskola",
       "tab:afrika",
       "tab:damerika",
       "tab:azsia",
       "tab:ausztralia",
     ]);
     expect(tabs[0]!.x).toBeGreaterThan(150);
-    expect(tabs[9]!.x).toBeLessThan(1160);
+    expect(tabs[10]!.x).toBeLessThan(1160);
     for (let i = 1; i < tabs.length; i += 1) {
       expect(tabs[i]!.x - tabs[i - 1]!.x).toBeGreaterThanOrEqual(80);
     }
@@ -135,7 +137,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Completing Ruhák's 5th point goes straight to the single-screen map, celebrates Afrika and opens its game", async ({ page }) => {
+  test("Completing Ruhák's 5th point unlocks and celebrates Iskola on the single-screen map, opens Iskola's game while Afrika stays locked", async ({ page }) => {
     test.setTimeout(150_000);
     const errors = trackErrors(page);
     await seedProgress(
@@ -168,39 +170,40 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     st = await getState(page);
     expect(st.scene.points).toBe(5);
     expect(st.progress.islands.ruhak.points).toBe(5);
-    expect(st.recentlyUnlocked).toBe("afrika");
+    expect(st.recentlyUnlocked).toBe("iskola");
 
-    // The milestone goes directly to the single-screen islands map with Afrika unlocked.
+    // The milestone goes directly to the single-screen islands map with Iskola unlocked.
     await waitScene(page, "Map", 25_000);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.celebratingIsland === "afrika", null, { timeout: 6000 });
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.celebratingIsland === "iskola", null, { timeout: 6000 });
     st = await getState(page);
-    expect(st.scene).toMatchObject({ celebratingIsland: "afrika" });
+    expect(st.scene).toMatchObject({ celebratingIsland: "iskola" });
     expect(st.scene.mapPage).toBeUndefined();
     expect(st.hotspots.some((h: any) => h.id === "round-continue" || h.id === "round-map")).toBe(false);
-    expect(st.hotspots.find((h: any) => h.id === "island:afrika").meta).toMatchObject({ unlocked: true, points: 0 });
+    expect(st.hotspots.find((h: any) => h.id === "island:iskola").meta).toMatchObject({ unlocked: true, points: 0 });
+    expect(st.hotspots.find((h: any) => h.id === "island:afrika").meta).toMatchObject({ unlocked: false, points: 0 });
     expect(st.hotspots.find((h: any) => h.id === "island:damerika").meta).toMatchObject({ unlocked: false, points: 0 });
-    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(10);
+    expect((st.hotspots as any[]).filter((h) => h.id.startsWith("island:"))).toHaveLength(11);
     expect(st.hotspots.some((h: any) => h.id === "island:otthon")).toBe(true);
     await expectAudioContains(page, "sfx:ui_island");
     await expectAudioContains(page, "voice:ui:new_island");
     expect(await backdropPlate(page)).toContain("bg/map.png");
     await page.waitForTimeout(550);
-    await snap(page, "continent-04-ruhak-5points-afrika-unlocked");
+    await snap(page, "continent-04-ruhak-5points-iskola-unlocked");
 
-    // Afrika is barren (0 points): tapping it on the map jumps straight into its game.
-    await tapHotspot(page, "island:afrika");
+    // Iskola is barren (0 points): tapping it on the map jumps straight into its school game.
+    await tapHotspot(page, "island:iskola");
     await waitScene(page, "IslandGame", 8000);
     await page.waitForTimeout(650);
     st = await getState(page);
-    expect(st.scene.islandId).toBe("afrika");
+    expect(st.scene.islandId).toBe("iskola");
     expect(st.scene.points).toBe(0);
     expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
-    expect(await backdropPlate(page)).toContain("bg/afrika_awake.png");
-    expect(st.scene.roundIds).toEqual(["zsiraf", "zebra", "gepard"]);
-    expect(st.scene.wordId).toBe("zsiraf");
-    expect(st.scene.graphemes).toEqual(["zs", "i", "r", "á", "f"]);
+    expect(await backdropPlate(page)).toContain("bg/iskola_awake.png");
+    expect(st.scene.roundIds).toEqual(["toll", "fuzet", "tabla"]);
+    expect(st.scene.wordId).toBe("toll");
+    expect(st.scene.graphemes).toEqual(["t", "o", "l", "l"]);
     await page.waitForTimeout(350);
-    await snap(page, "continent-06-afrika-game-zsiraf");
+    await snap(page, "iskola-01-iskola-game-toll");
     expect(errors).toEqual([]);
   });
 
@@ -214,6 +217,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       {
         ...FULL_CORE_GOALS,
         ruhak: { points: 5 },
+        iskola: { points: 5 },
         afrika: { points: 0, modeBag: ["trace", "trace", "order", "match", "order"] },
       },
     );

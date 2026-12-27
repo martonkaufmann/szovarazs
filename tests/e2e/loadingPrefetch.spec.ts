@@ -20,7 +20,7 @@ test.describe("Background asset prefetch and blank-free transitions", () => {
     });
 
     await page.addInitScript(() => {
-      const ids = ["otthon", "allatok", "finomsagok", "termeszet", "jatekok", "ruhak", "afrika", "damerika", "azsia", "ausztralia"];
+      const ids = ["otthon", "allatok", "finomsagok", "termeszet", "jatekok", "ruhak", "iskola", "afrika", "damerika", "azsia", "ausztralia"];
       const islandGoals = Object.fromEntries(ids.map((id) => [id, { points: 0, modeBag: ["trace", "order", "match", "trace", "order"] }]));
       localStorage.setItem(
         "szovarazs.progress.v2",
