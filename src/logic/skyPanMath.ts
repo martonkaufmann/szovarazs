@@ -3,11 +3,10 @@
  *
  * Model: the viewer stands on the islands and tilts a pinhole camera UP by angle α
  * from 0 (looking straight at the islands map) to α_final (looking up at the night
- * sky). Both the islands view and the starry sky patch live on one continuous sky
- * sphere; a horizontal seam at elevation `halfFov` joins Map's top edge to the
- * bottom edge of the pure-sky patch with zero gap or overlap at every pitch angle.
- * At α = 0 Map projects 1:1 onto the viewport; at α = α_final the sky patch projects
- * 1:1 onto the 1280×720 FIT box where SolarSystemScene will render.
+ * sky). Map and the pure-sky canvas share the exact same full-bleed EXPAND logical
+ * viewport `W × H`, joined along a great-circle horizon seam at elevation `halfFov`
+ * with zero gap or overlap at every pitch angle. At α = 0 Map projects 1:1 onto the
+ * viewport; at α = α_final the sky canvas projects 1:1 onto the same viewport.
  */
 
 export const SKY_PAN_DURATION_MS = 1500;
@@ -40,13 +39,11 @@ export interface SkyTiltGeometry {
 
 export function skyTiltGeometry(width: number, height: number): SkyTiltGeometry {
   const f = (height / 2) / Math.tan(SKY_PAN_HALF_FOV_RAD);
-  const fitScale = Math.min(width / 1280, height / 720);
-  const fitW = 1280 * fitScale;
-  const fitH = 720 * fitScale;
-  const fitX = (width - fitW) / 2;
-  const fitY = (height - fitH) / 2;
-  // Elevation of sky patch bottom edge (at FIT bottom) must equal Map top edge (halfFov):
-  // atan(YcamBottom / f) + alphaFinal = halfFov.
+  // Full-bleed sky source covers the entire logical viewport (both scenes use EXPAND).
+  const fitX = 0;
+  const fitY = 0;
+  const fitW = width;
+  const fitH = height;
   const ycamBottom = height / 2 - (fitY + fitH);
   const alphaFinal = SKY_PAN_HALF_FOV_RAD - Math.atan2(ycamBottom, f);
   return { width, height, cx: width / 2, cy: height / 2, f, fitX, fitY, fitW, fitH, alphaFinal };
@@ -77,10 +74,10 @@ export function mapPixelRay(g: SkyTiltGeometry, x: number, y: number): Ray3 {
   return worldRayAtPitch(g, 0, x, y);
 }
 
-/** World ray for a pixel `(xLocal, yLocal)` in the 1280×720 pure-sky source patch. */
+/** World ray for a pixel `(xLocal, yLocal)` in the full-viewport (`W × H`) pure-sky source canvas. */
 export function skyPixelRay(g: SkyTiltGeometry, xLocal: number, yLocal: number): Ray3 {
-  const xFit = g.fitX + (xLocal / 1280) * g.fitW;
-  const yFit = g.fitY + (yLocal / 720) * g.fitH;
+  const xFit = g.fitX + (xLocal / g.width) * g.fitW;
+  const yFit = g.fitY + (yLocal / g.height) * g.fitH;
   return worldRayAtPitch(g, g.alphaFinal, xFit, yFit);
 }
 

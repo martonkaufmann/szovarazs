@@ -2762,169 +2762,169 @@
       "file": "hu/space_merkur_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Merkúr van legközelebb a Naphoz, és a legkisebb bolygó.",
-      "durationSec": 4.55
+      "text": "A Merkúr a Naptól számítva az első bolygó, és a legkisebb is a nyolc közül.",
+      "durationSec": 6.36
     },
     "space:merkur:fact2": {
       "file": "hu/space_merkur_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Nappal nagyon forró, éjszaka viszont fagyosan hideg rajta.",
-      "durationSec": 4.61
+      "text": "Nappal nagyon forró, éjszaka viszont fagyosan hideg van az első bolygón.",
+      "durationSec": 5.74
     },
     "space:merkur:fact3": {
       "file": "hu/space_merkur_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Alig nyolcvannyolc nap alatt megkerüli a Napot — ő a leggyorsabb!",
-      "durationSec": 5.08
+      "text": "Az első bolygó pályája a leggyorsabb: nyolcvannyolc nap alatt kerüli meg a Napot.",
+      "durationSec": 6.37
     },
     "space:venusz:fact1": {
       "file": "hu/space_venusz_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Vénusz a legforróbb bolygó — még a Merkúrnál is melegebb!",
-      "durationSec": 4.72
+      "text": "A Vénusz a Naptól számítva a második bolygó, és mégis a legforróbb közülük.",
+      "durationSec": 6.06
     },
     "space:venusz:fact2": {
       "file": "hu/space_venusz_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Vastag, sárga felhői teljesen eltakarják a felszínét.",
-      "durationSec": 4.73
+      "text": "A második bolygó vastag, sárga felhői teljesen eltakarják a felszínét.",
+      "durationSec": 6.02
     },
     "space:venusz:fact3": {
       "file": "hu/space_venusz_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Egyetlen napja hosszabb, mint egy éve: lassabban forog, mint kering!",
-      "durationSec": 5.74
+      "text": "A második bolygón egyetlen nap hosszabb, mint egy év — olyan lassan forog.",
+      "durationSec": 5.84
     },
     "space:fold:fact1": {
       "file": "hu/space_fold_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Föld a mi otthonunk, az egyetlen ismert bolygó, ahol élet van.",
-      "durationSec": 5.14
+      "text": "A Föld a Naptól számítva a harmadik bolygó — a mi otthonunk, ahol élet van.",
+      "durationSec": 6.03
     },
     "space:fold:fact2": {
       "file": "hu/space_fold_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A felszíne nagy részét kék óceánok borítják, ezért kékgolyó.",
-      "durationSec": 5.4
+      "text": "A harmadik bolygó felszínét nagyrészt kék óceánok borítják, ezért kék golyó.",
+      "durationSec": 6.51
     },
     "space:fold:fact3": {
       "file": "hu/space_fold_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Csak egy Holdja van, és pont megfelelő távolságra van a Naptól.",
-      "durationSec": 5.1
+      "text": "A harmadik bolygónak egyetlen holdja van, és pont jó távolságra van a Naptól.",
+      "durationSec": 6.24
     },
     "space:mars:fact1": {
       "file": "hu/space_mars_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Mars a vörös bolygó, mert rozsdás por fedi a talaját.",
-      "durationSec": 4.15
+      "text": "A Mars a Naptól számítva a negyedik bolygó — vörös színű, mert rozsdás por fedi.",
+      "durationSec": 6.29
     },
     "space:mars:fact2": {
       "file": "hu/space_mars_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Naprendszer legmagasabb vulkánja, az Olympus mons itt van.",
-      "durationSec": 4.75
+      "text": "A negyedik bolygón található a Naprendszer legmagasabb vulkánja, az Olympus Mons.",
+      "durationSec": 6.38
     },
     "space:mars:fact3": {
       "file": "hu/space_mars_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Két kicsi, szabálytalan alakú hold kering körülötte.",
-      "durationSec": 4.23
+      "text": "A negyedik bolygónak két kicsi, szabálytalan alakú holdja kering a bolygó körül.",
+      "durationSec": 6.09
     },
     "space:jupiter:fact1": {
       "file": "hu/space_jupiter_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Jupiter a Naprendszer legnagyobb bolygója, főleg gázokból áll.",
-      "durationSec": 4.98
+      "text": "A Jupiter a Naptól számítva az ötödik bolygó, és a legnagyobb az egész Naprendszerben.",
+      "durationSec": 6.48
     },
     "space:jupiter:fact2": {
       "file": "hu/space_jupiter_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Nagy Vörös Folt egy hatalmas vihar a felhőin, nagyobb a Földnél!",
-      "durationSec": 5.17
+      "text": "Az ötödik bolygó főleg gázokból áll — Nagy Vörös Foltja nagyobb is, mint a Föld!",
+      "durationSec": 6.53
     },
     "space:jupiter:fact3": {
       "file": "hu/space_jupiter_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Számtalan holdja kering körülötte, mintha mini naprendszer lenne.",
-      "durationSec": 4.87
+      "text": "Az ötödik bolygónak sok-sok holdja kering, mintha mini naprendszer lenne körülötte.",
+      "durationSec": 6.21
     },
     "space:szaturnusz:fact1": {
       "file": "hu/space_szaturnusz_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Szaturnuszt csodálatos, fénylő gyűrűk díszítik.",
-      "durationSec": 3.98
+      "text": "A Szaturnusz a Naptól számítva a hatodik bolygó — fénylő gyűrűk díszítik.",
+      "durationSec": 5.83
     },
     "space:szaturnusz:fact2": {
       "file": "hu/space_szaturnusz_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A gyűrűk milliárdnyi jégdarabkából és kis kőzetből állnak.",
-      "durationSec": 4.82
+      "text": "A hatodik bolygó gyűrűi milliárdnyi jégdarabkából és kis kőzetből állnak.",
+      "durationSec": 5.93
     },
     "space:szaturnusz:fact3": {
       "file": "hu/space_szaturnusz_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Sűrűsége kisebb a víznél, így egy óriásmedencében nem süllyedne el.",
-      "durationSec": 5.99
+      "text": "A hatodik bolygó átlagos sűrűsége kisebb a víznél — egy óriásmedencében úszna.",
+      "durationSec": 7.07
     },
     "space:uranusz:fact1": {
       "file": "hu/space_uranusz_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Az Uránusz világoskék színét a metángáz okozza.",
-      "durationSec": 3.92
+      "text": "Az Uránusz a Naptól számítva a hetedik bolygó — világoskék színét a metángáz okozza.",
+      "durationSec": 6.97
     },
     "space:uranusz:fact2": {
       "file": "hu/space_uranusz_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Oldalára dőlve forog, mintha egy golyó gurulna a Nap körül.",
-      "durationSec": 4.52
+      "text": "A hetedik bolygó oldalára dőlve forog, mintha egy labda gurulna a Nap körül.",
+      "durationSec": 5.77
     },
     "space:uranusz:fact3": {
       "file": "hu/space_uranusz_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Jégóriás bolygó, ahol olyan hideg van, mint mínusz kétszáz fok alatt.",
-      "durationSec": 5.74
+      "text": "A hetedik bolygó egy jégóriás, ahol mínusz kétszáz fok alatti hideg uralkodik.",
+      "durationSec": 6.41
     },
     "space:neptunusz:fact1": {
       "file": "hu/space_neptunusz_fact1.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Neptunusz a legtávolabbi bolygó a Naptól, és gyönyörűen kék.",
-      "durationSec": 4.83
+      "text": "A Neptunusz a Naptól számítva a nyolcadik, legtávolabbi bolygó — és gyönyörűen kék.",
+      "durationSec": 6.78
     },
     "space:neptunusz:fact2": {
       "file": "hu/space_neptunusz_fact2.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "A Naprendszer legerősebb szelei fújnak a felhői között.",
-      "durationSec": 4.21
+      "text": "A nyolcadik bolygón fújják a Naprendszer legerősebb szeleit a felhők között.",
+      "durationSec": 5.91
     },
     "space:neptunusz:fact3": {
       "file": "hu/space_neptunusz_fact3.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Egyetlen keringés a Nap körül neki százhatvanöt évbe telik.",
-      "durationSec": 4.62
+      "text": "A nyolcadik bolygónak százhatvanöt évbe telik, mire egyszer megkerüli a Napot.",
+      "durationSec": 6.03
     },
     "space:hold:fact1": {
       "file": "hu/space_hold_fact1.mp3",

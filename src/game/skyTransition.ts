@@ -1,8 +1,8 @@
 import type Phaser from "phaser";
 import { gameState } from "./GameContext.ts";
 import { loadImages, type ImageAssetRef } from "./assetLoader.ts";
-import { CELESTIAL_BODIES } from "../data/solarSystem.ts";
-import { orbitForOffset, SOLAR_HEIGHT, SOLAR_WIDTH, SPACE_BELT_ROCKS, SPACE_BODY_SPOTS, type SpaceBodySpot } from "../logic/solarLayout.ts";
+import { CELESTIAL_BODY_BY_ID } from "../data/solarSystem.ts";
+import { computeSolarLayout, halleyCurvePoint, halleyTailTriangles, spotInLayout, type SolarLayoutResult } from "../logic/solarLayout.ts";
 import {
   SKY_PAN_DURATION_MS,
   SKY_PAN_HALF_FOV_RAD,
@@ -43,107 +43,110 @@ function textureSourceImage(scene: Phaser.Scene, key: string): CanvasImageSource
   return src ?? null;
 }
 
-function spotById(id: string): SpaceBodySpot {
-  const sp = SPACE_BODY_SPOTS.find((s) => s.id === id);
-  if (!sp) throw new Error(`Missing space spot ${id}`);
-  return sp;
-}
-
 /**
- * Compose the pure celestial sky layer (starry background, orbit ellipses, Moon orbit,
- * asteroid belt, Halley comet curve & tail, and all 13 bodies at their exact SolarSystem
- * coordinates) WITHOUT any HUD card, labels or buttons. Kept in sync with
- * SolarSystemScene.create() so the landing frame matches pixel-for-pixel.
+ * Draw the pure celestial sky layer (cover-scaled starfield, nested planet orbits,
+ * belt track arcs, Moon orbit, Halley curve & tail, belt rocks and all 13 bodies at
+ * their exact SolarSystemScene positions) WITHOUT any HUD card, labels or buttons.
+ * Uses the exact same computeSolarLayout(W, H) and helpers as SolarSystemScene.
  */
-export function buildSkySourceCanvas(scene: Phaser.Scene): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = SOLAR_WIDTH;
-  canvas.height = SOLAR_HEIGHT;
-  const ctx = canvas.getContext("2d")!;
-
+export function drawPureSkyIntoContext(ctx: CanvasRenderingContext2D, scene: Phaser.Scene, layout: SolarLayoutResult): void {
+  const W = layout.width, H = layout.height;
   const bg = textureSourceImage(scene, "bg:space");
-  if (bg) ctx.drawImage(bg, 0, 0, SOLAR_WIDTH, SOLAR_HEIGHT);
-  else {
+  if (bg) {
+    const cover = Math.max(W / 1280, H / 720);
+    const bw = 1280 * cover, bh = 720 * cover;
+    ctx.drawImage(bg, (W - bw) / 2, (H - bh) / 2, bw, bh);
+  } else {
     ctx.fillStyle = "#0B1437";
-    ctx.fillRect(0, 0, SOLAR_WIDTH, SOLAR_HEIGHT);
+    ctx.fillRect(0, 0, W, H);
   }
 
-  const sunSpot = spotById("nap");
-  // Planet orbit ellipses (matches orbitG.strokeEllipse with lineStyle(2, 0x8ec5ff, 0.2)).
+  const sunSpot = spotInLayout(layout, "nap");
   ctx.lineWidth = 2;
   ctx.strokeStyle = "rgba(142, 197, 255, 0.2)";
-  for (const b of CELESTIAL_BODIES) {
-    if (b.kind !== "planet") continue;
-    const sp = spotById(b.id);
-    const { rx, ry } = orbitForOffset(sp.x - sunSpot.x, sp.y - sunSpot.y, 0.62);
+  for (const sp of layout.spots) {
+    if (sp.orbitRx <= 0 || sp.orbitRy <= 0) continue;
     ctx.beginPath();
-    ctx.ellipse(sunSpot.x, sunSpot.y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.ellipse(sunSpot.x, sunSpot.y, sp.orbitRx, sp.orbitRy, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Moon orbit circle around Earth.
-  const foldSpot = spotById("fold");
-  const holdSpot = spotById("hold");
+  // Belt track arch segments (faint warm arcs through the rock band).
+  ctx.strokeStyle = "rgba(217, 160, 102, 0.26)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const [x0, y0, x1, y1] of layout.beltTrackSegments) {
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+  }
+  ctx.stroke();
+
+  // Moon's orbit circle around Earth.
+  const foldSpot = spotInLayout(layout, "fold");
+  const holdSpot = spotInLayout(layout, "hold");
   ctx.strokeStyle = "rgba(191, 227, 255, 0.38)";
   ctx.beginPath();
   ctx.arc(foldSpot.x, foldSpot.y, Math.hypot(foldSpot.x - holdSpot.x, foldSpot.y - holdSpot.y), 0, Math.PI * 2);
   ctx.stroke();
 
-  // Halley dashed-style sweeping orbit curve (same 40-step quadratic Bezier segments).
-  const halleySpot = spotById("halley");
+  // Halley sweeping dashed orbit curve.
+  const halleySpot = spotInLayout(layout, "halley");
   ctx.strokeStyle = "rgba(156, 232, 255, 0.4)";
   ctx.lineWidth = 3;
-  const curvePt = (t: number): [number, number] => {
-    const p0x = 1245, p0y = 70, p1x = 1180, p1y = 300;
-    return [
-      (1 - t) * (1 - t) * p0x + 2 * (1 - t) * t * p1x + t * t * halleySpot.x,
-      (1 - t) * (1 - t) * p0y + 2 * (1 - t) * t * p1y + t * t * halleySpot.y,
-    ];
-  };
   for (let i = 0; i <= 40; i += 2) {
-    const [ax, ay] = curvePt(i / 40);
-    const [bx, by] = curvePt((i + 1) / 40);
+    const [ax, ay] = halleyCurvePoint(i / 40, halleySpot, W, H);
+    const [bx, by] = halleyCurvePoint((i + 1) / 40, halleySpot, W, H);
     ctx.beginPath();
     ctx.moveTo(ax, ay);
     ctx.lineTo(bx, by);
     ctx.stroke();
   }
 
+  // Halley comet tail glow triangles (away from Sun).
+  const [outer, inner] = halleyTailTriangles(halleySpot, sunSpot);
+  ctx.fillStyle = "rgba(156, 232, 255, 0.1)";
+  ctx.beginPath();
+  ctx.moveTo(outer[0]!, outer[1]!);
+  ctx.lineTo(outer[2]!, outer[3]!);
+  ctx.lineTo(outer[4]!, outer[5]!);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(156, 232, 255, 0.16)";
+  ctx.beginPath();
+  ctx.moveTo(inner[0]!, inner[1]!);
+  ctx.lineTo(inner[2]!, inner[3]!);
+  ctx.lineTo(inner[4]!, inner[5]!);
+  ctx.closePath();
+  ctx.fill();
+
   // Asteroid belt rocks.
   const rockImg = textureSourceImage(scene, "spaceArt:asteroid");
   if (rockImg) {
     ctx.save();
     ctx.globalAlpha = 0.92;
-    for (const rock of SPACE_BELT_ROCKS) {
+    for (const rock of layout.beltRocks) {
       ctx.drawImage(rockImg, rock.x - rock.size / 2, rock.y - rock.size / 2, rock.size, rock.size);
     }
     ctx.restore();
   }
 
-  // Halley comet tail glow triangles.
-  ctx.fillStyle = "rgba(156, 232, 255, 0.1)";
-  ctx.beginPath();
-  ctx.moveTo(halleySpot.x + 6, halleySpot.y - 8);
-  ctx.lineTo(halleySpot.x + 98, halleySpot.y - 150);
-  ctx.lineTo(halleySpot.x + 140, halleySpot.y - 110);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "rgba(156, 232, 255, 0.16)";
-  ctx.beginPath();
-  ctx.moveTo(halleySpot.x + 4, halleySpot.y - 6);
-  ctx.lineTo(halleySpot.x + 86, halleySpot.y - 124);
-  ctx.lineTo(halleySpot.x + 118, halleySpot.y - 94);
-  ctx.closePath();
-  ctx.fill();
-
-  // All non-belt celestial body icons at their exact scene positions and display sizes.
-  for (const body of CELESTIAL_BODIES) {
-    if (body.kind === "belt") continue;
-    const sp = spotById(body.id);
-    const img = textureSourceImage(scene, `spaceArt:${body.icon}`);
+  // All non-belt celestial body icons at exact scene positions & sizes.
+  for (const sp of layout.spots) {
+    if (sp.id === "kisbolygoov" || sp.size <= 0) continue;
+    const img = textureSourceImage(scene, `spaceArt:${bodyIconFor(sp.id)}`);
     if (img) ctx.drawImage(img, sp.x - sp.size / 2, sp.y - sp.size / 2, sp.size, sp.size);
   }
+}
 
+function bodyIconFor(id: string): string {
+  return CELESTIAL_BODY_BY_ID[id]?.icon ?? id;
+}
+
+export function buildSkySourceCanvas(scene: Phaser.Scene, layout: SolarLayoutResult): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(layout.width);
+  canvas.height = Math.round(layout.height);
+  drawPureSkyIntoContext(canvas.getContext("2d")!, scene, layout);
   return canvas;
 }
 
@@ -184,7 +187,6 @@ function drawTiltFrame(
   skyCanvas: HTMLCanvasElement,
   alpha: number,
   glowStrength: number,
-  letterboxSettle = 0,
 ): void {
   const mapSrcW = mapImg.naturalWidth || mapImg.width || g.width;
   const mapSrcH = mapImg.naturalHeight || mapImg.height || g.height;
@@ -204,7 +206,7 @@ function drawTiltFrame(
   const skyRowAt = (ys: number): number => {
     const betaDest = alpha + Math.atan((g.cy - ys) / g.f);
     const yFit = g.cy - g.f * Math.tan(betaDest - g.alphaFinal);
-    return ((yFit - g.fitY) / g.fitH) * 720;
+    return (yFit / g.height) * skyCanvas.height;
   };
 
   for (let i = 0; i < count; i += 1) {
@@ -226,20 +228,15 @@ function drawTiltFrame(
       // Cylindrical-panorama horizontal mapping keeps vertical columns straight (no sideways drift).
       ctx.drawImage(mapImg, 0, sy, mapSrcW, sh, 0, yTop, g.width, BAND_PX + 0.35);
     } else {
-      // Sky row above horizon seam — sample pure celestial sky patch.
+      // Sky row above horizon seam — full-bleed from full-viewport pure sky canvas.
+      const skyW = skyCanvas.width;
+      const skyH = skyCanvas.height;
       const ys0 = skyRowAt(yTop);
       const ys1 = skyRowAt(yTop + BAND_PX);
-      const skyCenter = Math.max(0, Math.min(720, (ys0 + ys1) * 0.5));
-      const sh = Math.max(0.8, Math.min(720, Math.abs(ys1 - ys0) || BAND_PX));
-      const sy = Math.max(0, Math.min(720 - sh, skyCenter - sh * 0.5));
-
-      // Sky patch aligned horizontally to its FIT box (pixel-perfect at landing). Paint any side
-      // letterbox strips with edge columns of the sky so every row stays 100% full-bleed.
-      if (g.fitX > 0.5) {
-        ctx.drawImage(skyCanvas, 0, sy, 2, sh, 0, yTop, g.fitX + 1, BAND_PX + 0.35);
-        ctx.drawImage(skyCanvas, 1278, sy, 2, sh, g.fitX + g.fitW - 1, yTop, g.width - (g.fitX + g.fitW) + 1, BAND_PX + 0.35);
-      }
-      ctx.drawImage(skyCanvas, 0, sy, 1280, sh, g.fitX, yTop, g.fitW, BAND_PX + 0.35);
+      const rawCenter = (ys0 + ys1) * 0.5;
+      const sh = Math.max(0.8, Math.min(skyH, Math.abs(ys1 - ys0) || BAND_PX));
+      const sy = Math.max(0, Math.min(skyH - sh, rawCenter - sh * 0.5));
+      ctx.drawImage(skyCanvas, 0, sy, skyW, sh, 0, yTop, g.width, BAND_PX + 0.35);
     }
   }
 
@@ -259,22 +256,6 @@ function drawTiltFrame(
       ctx.fillStyle = grad;
       ctx.fillRect(0, glowTop, g.width, glowH);
     }
-  }
-
-  // In the final 10% of motion, settle any letterbox bars outside the 1280×720 FIT box to the
-  // exact deep-space page backdrop so SolarSystemScene's FIT letterboxing matches seamlessly.
-  if (letterboxSettle > 0 && (g.fitX > 0.5 || g.fitY > 0.5)) {
-    ctx.fillStyle = "#101B44";
-    ctx.globalAlpha = letterboxSettle;
-    if (g.fitY > 0.5) {
-      ctx.fillRect(0, 0, g.width, g.fitY + 1);
-      ctx.fillRect(0, g.fitY + g.fitH - 1, g.width, g.height - (g.fitY + g.fitH) + 1);
-    }
-    if (g.fitX > 0.5) {
-      ctx.fillRect(0, 0, g.fitX + 1, g.height);
-      ctx.fillRect(g.fitX + g.fitW - 1, 0, g.width - (g.fitX + g.fitW) + 1, g.height);
-    }
-    ctx.globalAlpha = 1;
   }
 
   ctx.restore();
@@ -318,8 +299,7 @@ function runTiltAnimation(opts: RunTiltOptions): boolean {
     const clamped = Math.max(0, Math.min(1, t));
     const alpha = skyTiltPitch(direction, clamped, g.alphaFinal);
     const envelope = direction === "up" ? Math.sin(Math.PI * clamped) : Math.sin(Math.PI * (1 - clamped));
-    const settle = Math.max(0, (clamped - 0.9) / 0.1);
-    drawTiltFrame(ctx, canvasTex, g, mapImg, skyCanvas, alpha, envelope, settle);
+    drawTiltFrame(ctx, canvasTex, g, mapImg, skyCanvas, alpha, envelope);
   };
 
   const finish = (): void => {
@@ -376,7 +356,8 @@ export function panUpToSky(fromScene: Phaser.Scene, refs: readonly ImageAssetRef
       const logicalH = fromScene.scale.height || 720;
       const mapImg = await captureGameFrame(game);
       lastMapFrame = { img: mapImg, logicalW, logicalH };
-      const skyCanvas = buildSkySourceCanvas(fromScene);
+      const layout = computeSolarLayout(logicalW, logicalH);
+      const skyCanvas = buildSkySourceCanvas(fromScene, layout);
       gameState.audio.playSfx("wind", 0.35);
       gameState.audio.setMusic(null);
 
@@ -415,9 +396,18 @@ export function panDownToMap(fromScene: Phaser.Scene): void {
     return;
   }
 
+  const curW = fromScene.scale.width || lastMapFrame.logicalW;
+  const curH = fromScene.scale.height || lastMapFrame.logicalH;
+  if (Math.abs(curW - lastMapFrame.logicalW) > 2 || Math.abs(curH - lastMapFrame.logicalH) > 2) {
+    // Viewport changed while exploring space — return directly on the fresh live map.
+    fromScene.scene.start("Map");
+    return;
+  }
+
   activePan = true;
   try {
-    const skyCanvas = buildSkySourceCanvas(fromScene);
+    const layout = computeSolarLayout(lastMapFrame.logicalW, lastMapFrame.logicalH);
+    const skyCanvas = buildSkySourceCanvas(fromScene, layout);
     gameState.audio.playSfx("wind", 0.3);
 
     const ok = runTiltAnimation({

@@ -9,9 +9,14 @@ export interface CelestialBodyDef {
   /** Icon base name: texture key `spaceArt:<icon>` → public/assets/flaticon/space/<icon>.png. */
   readonly icon: string;
   readonly accent: string;
-  /** Three short, self-contained Hungarian facts (no digits/symbols so TTS reads them cleanly). */
+  /** Distance order from the Sun (1–8 for planets; undefined for non-planets). */
+  readonly planetOrder?: number;
+  /** Three short, self-contained Hungarian facts (spoken cleanly by TTS; planets state their ordinal). */
   readonly facts: readonly [string, string, string];
 }
+
+/** Hungarian ordinal words for planets 1–8 from the Sun (used in spoken facts and tests). */
+export const PLANET_ORDINAL_HU = ["első", "második", "harmadik", "negyedik", "ötödik", "hatodik", "hetedik", "nyolcadik"] as const;
 
 export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
   {
@@ -32,10 +37,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "merkur",
     accent: "#B8B2A8",
+    planetOrder: 1,
     facts: [
-      "A Merkúr van legközelebb a Naphoz, és a legkisebb bolygó.",
-      "Nappal nagyon forró, éjszaka viszont fagyosan hideg rajta.",
-      "Alig nyolcvannyolc nap alatt megkerüli a Napot — ő a leggyorsabb!",
+      "A Merkúr a Naptól számítva az első bolygó, és a legkisebb is a nyolc közül.",
+      "Nappal nagyon forró, éjszaka viszont fagyosan hideg van az első bolygón.",
+      "Az első bolygó pályája a leggyorsabb: nyolcvannyolc nap alatt kerüli meg a Napot.",
     ],
   },
   {
@@ -44,10 +50,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "venusz",
     accent: "#F5C96B",
+    planetOrder: 2,
     facts: [
-      "A Vénusz a legforróbb bolygó — még a Merkúrnál is melegebb!",
-      "Vastag, sárga felhői teljesen eltakarják a felszínét.",
-      "Egyetlen napja hosszabb, mint egy éve: lassabban forog, mint kering!",
+      "A Vénusz a Naptól számítva a második bolygó, és mégis a legforróbb közülük.",
+      "A második bolygó vastag, sárga felhői teljesen eltakarják a felszínét.",
+      "A második bolygón egyetlen nap hosszabb, mint egy év — olyan lassan forog.",
     ],
   },
   {
@@ -56,10 +63,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "fold",
     accent: "#4C9BE8",
+    planetOrder: 3,
     facts: [
-      "A Föld a mi otthonunk, az egyetlen ismert bolygó, ahol élet van.",
-      "A felszíne nagy részét kék óceánok borítják, ezért kékgolyó.",
-      "Csak egy Holdja van, és pont megfelelő távolságra van a Naptól.",
+      "A Föld a Naptól számítva a harmadik bolygó — a mi otthonunk, ahol élet van.",
+      "A harmadik bolygó felszínét nagyrészt kék óceánok borítják, ezért kék golyó.",
+      "A harmadik bolygónak egyetlen holdja van, és pont jó távolságra van a Naptól.",
     ],
   },
   {
@@ -68,10 +76,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "mars",
     accent: "#E56B4E",
+    planetOrder: 4,
     facts: [
-      "A Mars a vörös bolygó, mert rozsdás por fedi a talaját.",
-      "A Naprendszer legmagasabb vulkánja, az Olympus mons itt van.",
-      "Két kicsi, szabálytalan alakú hold kering körülötte.",
+      "A Mars a Naptól számítva a negyedik bolygó — vörös színű, mert rozsdás por fedi.",
+      "A negyedik bolygón található a Naprendszer legmagasabb vulkánja, az Olympus Mons.",
+      "A negyedik bolygónak két kicsi, szabálytalan alakú holdja kering a bolygó körül.",
     ],
   },
   {
@@ -80,10 +89,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "jupiter",
     accent: "#D9A066",
+    planetOrder: 5,
     facts: [
-      "A Jupiter a Naprendszer legnagyobb bolygója, főleg gázokból áll.",
-      "A Nagy Vörös Folt egy hatalmas vihar a felhőin, nagyobb a Földnél!",
-      "Számtalan holdja kering körülötte, mintha mini naprendszer lenne.",
+      "A Jupiter a Naptól számítva az ötödik bolygó, és a legnagyobb az egész Naprendszerben.",
+      "Az ötödik bolygó főleg gázokból áll — Nagy Vörös Foltja nagyobb is, mint a Föld!",
+      "Az ötödik bolygónak sok-sok holdja kering, mintha mini naprendszer lenne körülötte.",
     ],
   },
   {
@@ -92,10 +102,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "szaturnusz",
     accent: "#E8CF8C",
+    planetOrder: 6,
     facts: [
-      "A Szaturnuszt csodálatos, fénylő gyűrűk díszítik.",
-      "A gyűrűk milliárdnyi jégdarabkából és kis kőzetből állnak.",
-      "Sűrűsége kisebb a víznél, így egy óriásmedencében nem süllyedne el.",
+      "A Szaturnusz a Naptól számítva a hatodik bolygó — fénylő gyűrűk díszítik.",
+      "A hatodik bolygó gyűrűi milliárdnyi jégdarabkából és kis kőzetből állnak.",
+      "A hatodik bolygó átlagos sűrűsége kisebb a víznél — egy óriásmedencében úszna.",
     ],
   },
   {
@@ -104,10 +115,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "uranusz",
     accent: "#7AD9E6",
+    planetOrder: 7,
     facts: [
-      "Az Uránusz világoskék színét a metángáz okozza.",
-      "Oldalára dőlve forog, mintha egy golyó gurulna a Nap körül.",
-      "Jégóriás bolygó, ahol olyan hideg van, mint mínusz kétszáz fok alatt.",
+      "Az Uránusz a Naptól számítva a hetedik bolygó — világoskék színét a metángáz okozza.",
+      "A hetedik bolygó oldalára dőlve forog, mintha egy labda gurulna a Nap körül.",
+      "A hetedik bolygó egy jégóriás, ahol mínusz kétszáz fok alatti hideg uralkodik.",
     ],
   },
   {
@@ -116,10 +128,11 @@ export const CELESTIAL_BODIES: readonly CelestialBodyDef[] = [
     kind: "planet",
     icon: "neptunusz",
     accent: "#4A6FE3",
+    planetOrder: 8,
     facts: [
-      "A Neptunusz a legtávolabbi bolygó a Naptól, és gyönyörűen kék.",
-      "A Naprendszer legerősebb szelei fújnak a felhői között.",
-      "Egyetlen keringés a Nap körül neki százhatvanöt évbe telik.",
+      "A Neptunusz a Naptól számítva a nyolcadik, legtávolabbi bolygó — és gyönyörűen kék.",
+      "A nyolcadik bolygón fújják a Naprendszer legerősebb szeleit a felhők között.",
+      "A nyolcadik bolygónak százhatvanöt évbe telik, mire egyszer megkerüli a Napot.",
     ],
   },
   {

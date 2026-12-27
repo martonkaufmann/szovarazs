@@ -51,10 +51,10 @@ test.describe("Solar System sky explorer", () => {
       expect(bodyHotspots.some((h: { id: string }) => h.id === `space-body:${b.id}`)).toBe(true);
     }
     for (const h of bodyHotspots) {
-      expect(h.x - h.r).toBeGreaterThanOrEqual(24);
-      expect(h.x + h.r).toBeLessThanOrEqual(1256);
-      expect(h.y - h.r).toBeGreaterThanOrEqual(96);
-      expect(h.y + h.r).toBeLessThanOrEqual(548);
+      expect(h.x - h.r).toBeGreaterThanOrEqual(8);
+      expect(h.x + h.r).toBeLessThanOrEqual(st0.scene.logicalW - 8);
+      expect(h.y - h.r).toBeGreaterThanOrEqual(78);
+      expect(h.y + h.r).toBeLessThanOrEqual(st0.scene.cardTop);
       for (const o of bodyHotspots) {
         if (o.id === h.id) continue;
         expect(Math.hypot(h.x - o.x, h.y - o.y)).toBeGreaterThanOrEqual(h.r + o.r);
@@ -151,6 +151,66 @@ test.describe("Solar System sky explorer", () => {
     const st = await getState(page);
     expect(st.scene.bodyCount).toBe(13);
     expect(st.hotspots.filter((h: { id: string }) => h.id.startsWith("space-body:"))).toHaveLength(13);
+    expect(errors).toEqual([]);
+  });
+
+  test("fills full viewport on 16:10, ultrawide and 4:3 (no FIT letterbox cramming) and relayouts cleanly on live resize", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+
+    await page.setViewportSize({ width: 1440, height: 900 }); // 16:10 laptop
+    await openApp(page, FAST_QUERY);
+    await tapHotspot(page, "solar-system-button");
+    await waitScene(page, "SolarSystem", 15_000);
+    await expect.poll(async () => (await getState(page)).scene.skyTilt).toBeNull();
+    await page.waitForTimeout(600);
+
+    async function assertFullBleedAndClean(expectedCssW: number, expectedCssH: number): Promise<void> {
+      const box = await page.evaluate(() => {
+        const r = document.querySelector("canvas")!.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      });
+      expect(Math.abs(box.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.w - expectedCssW)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.h - expectedCssH)).toBeLessThanOrEqual(1);
+
+      const st = await getState(page);
+      const hs = st.hotspots.filter((h: { id: string }) => h.id.startsWith("space-body:"));
+      expect(hs).toHaveLength(13);
+      for (const h of hs) {
+        expect(h.x - h.r).toBeGreaterThanOrEqual(8);
+        expect(h.x + h.r).toBeLessThanOrEqual(st.scene.logicalW - 8);
+        expect(h.y - h.r).toBeGreaterThanOrEqual(78);
+        expect(h.y + h.r).toBeLessThanOrEqual(st.scene.cardTop);
+        for (const o of hs) {
+          if (o.id === h.id) continue;
+          expect(Math.hypot(h.x - o.x, h.y - o.y)).toBeGreaterThanOrEqual(h.r + o.r);
+        }
+      }
+      const xs = hs.map((h: { x: number }) => h.x);
+      const spanRatio = (Math.max(...xs) - Math.min(...xs)) / st.scene.logicalW;
+      expect(spanRatio).toBeGreaterThan(0.78);
+    }
+
+    await assertFullBleedAndClean(1440, 900);
+    await tapHotspot(page, "space-body:fold");
+    await expect.poll(async () => (await getState(page)).scene.selectedBody).toBe("fold");
+    await snap(page, "space-06-wide-16x10");
+
+    await page.setViewportSize({ width: 2560, height: 1080 });
+    await page.waitForTimeout(350);
+    await assertFullBleedAndClean(2560, 1080);
+    await snap(page, "space-07-ultrawide");
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(350);
+    await assertFullBleedAndClean(1024, 768);
+    await tapHotspot(page, "space-body:szaturnusz");
+    await expect.poll(async () => (await getState(page)).scene.selectedBody).toBe("szaturnusz");
+    await expectAudioContains(page, "voice:space:szaturnusz:fact1");
+    await snap(page, "space-08-tablet-4x3");
+
     expect(errors).toEqual([]);
   });
 });
