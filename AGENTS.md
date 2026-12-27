@@ -4,7 +4,7 @@ Agent operating rules, owner UX decisions, non-obvious traps and release workflo
 
 ## Documentation map (owner's explicit boundary — keep clean)
 
-- **`README.md` — general information about the game only.** What it is, how parents/kids install and play it, features and general credits/licenses. Do **not** put build/test commands, project structure, architecture details, test counts, bundle sizes or developer setup instructions into `README.md`.
+- **`README.md` — general information about the game only, written entirely in Hungarian (zero English text).** The owner explicitly requires no English text anywhere in `README.md` — including headings, descriptions, credits and documentation links (filenames and URLs stay as-is, labels Hungarian; proper brand names like Chrome/Android/Flaticon are fine). Do **not** put build/test commands, project structure, architecture details, test counts, bundle sizes or developer setup instructions into `README.md`.
 - **`DEVELOPMENT.md` — all development & maintainer documentation.** Architecture/gameplay rules, pinned versions, commands, project structure, HUD anchor details, curriculum gates, audio choreography, voice/Flaticon pipelines, explorer specs, scientific citations, PWA/scale modes, **exact test counts and bundle/precache sizes**, CI/deploy notes. Keep this the single source of truth for counts and sizes and update them there after changes.
 - **`AGENTS.md` — agent rules & workflows** (this file). Reference `DEVELOPMENT.md` sections by name instead of copying long specs into this file.
 - **`CREDITS.md` — per-icon Flaticon IDs, authors and URLs.** Keep existing rows intact (`mascot.test.ts` checks mascot provenance `347297`, `Magnific`); add verified rows only.
