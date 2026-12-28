@@ -2737,6 +2737,13 @@
       "text": "Nézd meg a varázsalbumodat!",
       "durationSec": 2.02
     },
+    "ui:island_all_done": {
+      "file": "hu/ui_island_all_done.mp3",
+      "source": "placeholder",
+      "category": "ui",
+      "text": "Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!",
+      "durationSec": 5.45
+    },
     "space:nap:fact1": {
       "file": "hu/space_nap_fact1.mp3",
       "source": "placeholder",

@@ -21,7 +21,7 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe("Island 5-point completion milestone & practice", () => {
-  test("Reaching 5 points goes straight to the islands map with celebration; practice rounds keep 5/5 and return hub", async ({ page }) => {
+  test("Reaching 5 points celebrates on map; finishing all 8 word games gives fanfare, praise and only the home button", async ({ page }) => {
     test.setTimeout(240_000);
     const errors = trackErrors(page);
 
@@ -128,38 +128,49 @@ test.describe("Island 5-point completion milestone & practice", () => {
       st = await getState(page);
       expect(st.scene.points).toBe(5); // practice never changes the 5/5 meter
       expect(st.scene.completed).toBe(true);
-      if (i < 2) {
-        await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
-        await tapHotspot(page, "next-arrow");
-      }
+      await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
+      if (i === 2) await clearAudioLog(page);
+      await tapHotspot(page, "next-arrow");
     }
 
-    // Practice round at 5/5 ends with the regular round panel (not milestone gold);
-    // ▶ on a completed 5/5 island returns to the hub instead of looping.
+    // Finishing all 8 games (8/8 awakened words) shows a dedicated fanfare + praise card
+    // with ONLY the home button (no play button that dead-ends back onto the hub).
     await waitScene(page, "Island", 25_000);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
     st = await getState(page);
     expect(st.scene).toMatchObject({
       roundDone: "island-game",
       roundMilestone: false,
+      allGamesDone: true,
       points: 5,
       metCount: 8,
       islandComplete: true,
     });
-    await expectAudioContains(page, "voice:ui:round_done");
-    expect(st.progress.stats.roundsCompleted).toBe(2);
-    await page.waitForTimeout(350);
-    await snap(page, "42-island-practice-round-panel");
-    await tapHotspot(page, "round-continue");
-    await page.waitForFunction(() => {
-      const state = (window as any).__szovarazs.getState();
-      return state.activeScene === "Island" && state.scene.roundDone === null && state.scene.panelVisible === false;
-    }, null, { timeout: 6000 });
+    await expectAudioContains(page, "sfx:fanfare");
+    await expectAudioContains(page, "voice:ui:island_all_done");
     st = await getState(page);
-    expect(st.scene).toMatchObject({ points: 5, metCount: 8, islandComplete: true });
-    expect(st.hotspots.some((h: any) => h.id === "object:nap")).toBe(true);
+    expect(st.audio.log).not.toContain("voice:ui:round_done");
+
+    const panelHotspotIds = st.hotspots.map((h: any) => h.id);
+    expect(panelHotspotIds).toContain("round-map");
+    expect(panelHotspotIds).not.toContain("round-continue");
+    expect(panelHotspotIds).not.toContain("activity:island-game"); // no hidden play CTA under modal
+    await page.waitForTimeout(600);
+    await snap(page, "42-island-all-8-games-done-fanfare");
+
+    // Home button returns to the islands map, where this island shines with its golden aura (8/8 words).
+    await tapHotspot(page, "round-map");
+    await waitScene(page, "Map", 15_000);
+    st = await getState(page);
+    expect(st.hotspots.find((h: any) => h.id === "island:otthon").meta).toMatchObject({
+      unlocked: true,
+      points: 5,
+      met: 8,
+      goldenAura: true,
+    });
+    expect(st.hotspots.some((h: any) => h.id === "round-map" || h.id === "round-continue")).toBe(false);
     await page.waitForTimeout(400);
-    await snap(page, "43-island-10of10-complete");
+    await snap(page, "43-island-golden-aura-after-all-8");
     expect(errors).toEqual([]);
   });
 });

@@ -217,7 +217,7 @@ describe("solar system sky explorer data, responsive layout and clips", () => {
     expect(((300 / rx) ** 2 + (124 / ry) ** 2)).toBeCloseTo(1, 8);
 
     expect(SPACE_CLIPS).toHaveLength(40);
-    expect(ALL_CLIPS).toHaveLength(350 + EARTH_CLIPS.length);
+    expect(ALL_CLIPS).toHaveLength(351 + EARTH_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
     expect(SPACE_INTRO_KEY).toBe("space:intro");

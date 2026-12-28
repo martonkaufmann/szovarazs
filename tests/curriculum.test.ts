@@ -182,7 +182,7 @@ describe("88-word curriculum data", () => {
     }
     expect(SPACE_CLIPS).toHaveLength(40);
     expect(EARTH_CLIPS).toHaveLength(19);
-    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 8 + SPACE_CLIPS.length + EARTH_CLIPS.length);
+    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 9 + SPACE_CLIPS.length + EARTH_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

@@ -1,4 +1,4 @@
-import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../data/islands.ts";
+import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND, type IslandId } from "../data/islands.ts";
 import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
 import { createRng, shuffle, type Rng } from "./rng.ts";
 
@@ -193,6 +193,11 @@ export function isIslandBarren(points: number): boolean {
 
 export function islandComplete(state: ProgressState, islandId: IslandId): boolean {
   return islandPoints(state, islandId) >= ISLAND_POINTS_NEEDED;
+}
+
+/** All 8 word games on the island completed (every word awakened — earns the golden aura). */
+export function allIslandWordsComplete(state: ProgressState, islandId: IslandId): boolean {
+  return metCount(state, islandId) >= WORDS_PER_ISLAND;
 }
 
 export function isIslandUnlocked(state: ProgressState, islandId: IslandId): boolean {

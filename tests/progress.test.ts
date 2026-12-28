@@ -5,6 +5,7 @@ import {
   LEGACY_PROGRESS_KEY,
   BACKUP_PROGRESS_KEY,
   PROGRESS_KEY,
+  allIslandWordsComplete,
   awardIslandPoint,
   checkStorageWritable,
   completeRound,
@@ -284,6 +285,24 @@ describe("progress rules (v2)", () => {
       expect(loaded.islandGoals[id]).toMatchObject({ points: 0 });
       expect(loaded.islandGoals[id].modeBag).toHaveLength(5);
     }
+  });
+});
+
+describe("all 8 island word games completed rule", () => {
+  it("is true only when all 8 words are awakened (metCount === 8), distinct from the 5-point island unlock goal", () => {
+    let s = createFreshProgress();
+    s = awardPoints(s, "otthon", ISLAND_POINTS_NEEDED);
+    expect(islandComplete(s, "otthon")).toBe(true);
+    expect(allIslandWordsComplete(s, "otthon")).toBe(false); // 5 points unlocks next island, still 5/8 words
+
+    s = summonFirst(s, "otthon", 7);
+    expect(metCount(s, "otthon")).toBe(7);
+    expect(allIslandWordsComplete(s, "otthon")).toBe(false); // 7/8 is not done yet
+
+    s = summonFirst(s, "otthon", 8);
+    expect(metCount(s, "otthon")).toBe(8);
+    expect(allIslandWordsComplete(s, "otthon")).toBe(true);
+    expect(allIslandWordsComplete(s, "allatok")).toBe(false); // per island
   });
 });
 

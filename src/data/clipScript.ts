@@ -92,6 +92,7 @@ export const UI_CLIPS: readonly UiClipDef[] = [
   ui("new_island", "Új sziget ébredt fel!", "Ünnepélyesen, örömmel!"),
   ui("map_greeting", "Válassz egy szigetet!", "Vidáman, hívogatóan."),
   ui("album_greeting", "Nézd meg a varázsalbumodat!", "Csodálkozva, büszkén."),
+  ui("island_all_done", "Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!", "Ünnepélyesen, lelkesen, büszkén: „Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!”"),
 ];
 
 export const PHONEME_CLIPS: readonly ClipDef[] = ALL_GRAPHEMES.map((grapheme) => ({
@@ -193,7 +194,7 @@ export const EARTH_CLIPS: readonly ClipDef[] = [
   },
 ];
 
-/** Every clip that must exist for the game to be complete (369 clips). */
+/** Every clip that must exist for the game to be complete (370 clips). */
 export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, ...UI_CLIP_DEFS, ...SPACE_CLIPS, ...EARTH_CLIPS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(
