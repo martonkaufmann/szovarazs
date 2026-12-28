@@ -5,7 +5,7 @@ import type { IslandId } from "../data/islands.ts";
 import { ISLAND_BY_ID, ISLANDS, ISLAND_POINTS_NEEDED } from "../data/islands.ts";
 import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
 import {
-  awardIslandPoint,
+  completeWordChallenge,
   completeRound,
   createFreshProgress,
   islandGoal,
@@ -99,8 +99,9 @@ class GameState {
 
   /**
    * One completed word challenge in the unified island game: awakens the word
-   * and, when it is still below 5 points, awards one island point. Both are
-   * persisted once; crossing 5 points queues the next-island Map celebration.
+   * and awards one island point ONLY when this completion newly awakened a word
+   * below 5 points. Both are persisted once; crossing 5 points queues the
+   * next-island Map celebration.
    */
   completeChallenge(
     islandId: IslandId,
@@ -108,8 +109,11 @@ class GameState {
     opts: { hinted?: boolean; awardPoint?: boolean } = {},
   ): ProgressState {
     const before = this.progress;
-    let after = recordSummon(before, wordId, { hinted: opts.hinted, now: Date.now() });
-    if (opts.awardPoint !== false) after = awardIslandPoint(after, islandId);
+    const after = completeWordChallenge(before, islandId, wordId, {
+      hinted: opts.hinted,
+      awardPoint: opts.awardPoint,
+      now: Date.now(),
+    });
     this.setProgress(after);
     const island = ISLAND_BY_ID[islandId];
     const nextIsland = ISLANDS[island.index + 1];

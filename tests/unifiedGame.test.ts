@@ -124,6 +124,20 @@ describe("unified island game round plans", () => {
     for (const c of plan.challenges.slice(1)) expect(state.islands.otthon[c.word.id]?.met).toBe(true);
   });
 
+  it("never marks pointEarning true for an already-met review word even when startPoints < 5", () => {
+    // 6 met words but 0 points (diverged/seeded state) -> round includes review words alongside unseen.
+    let state = createFreshProgress();
+    for (let i = 0; i < 6; i += 1) state = recordSummon(state, ISLAND_WORDS.otthon[i]!.id, { now: 100 + i });
+    const plan = buildIslandGameRound(state, "otthon", { rng: createRng(5), now: 2000 });
+    expect(plan.practice).toBe(false);
+    expect(plan.startPoints).toBe(0);
+    for (const c of plan.challenges) {
+      const wasMet = state.islands.otthon[c.word.id]!.met;
+      if (wasMet) expect(c.pointEarning).toBe(false);
+      else expect(c.pointEarning).toBe(true);
+    }
+  });
+
   it("has next island helpers for chaining", () => {
     expect(hasNextIsland("otthon")).toBe(true);
     expect(hasNextIsland(ISLANDS[ISLANDS.length - 1]!.id)).toBe(false);

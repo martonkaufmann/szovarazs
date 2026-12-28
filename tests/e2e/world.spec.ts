@@ -7,6 +7,7 @@ import {
   expectAudioContains,
   getState,
   openApp,
+  pickCorrectMatchImage,
   seedProgress,
   snap,
   tapHotspot,
@@ -249,6 +250,63 @@ test.describe("World progression, album & adult corner", () => {
     expect(saved.settings.unlockAll).toBe(false);
     await page.waitForTimeout(300);
     await snap(page, "26-map-after-reset");
+
+    expect(errors).toEqual([]);
+  });
+
+  test("5-point unlock: bee flies to the newly unlocked island, does a spin over it, then flies home", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      {
+        otthon: {
+          anya: { met: true, summoned: 1 },
+          apa: { met: true, summoned: 1 },
+          baba: { met: true, summoned: 1 },
+          cica: { met: true, summoned: 1 },
+        },
+      },
+      {},
+      { otthon: { points: 4, modeBag: ["trace", "order", "trace", "order", "match"] } },
+    );
+    await openApp(page);
+    await enterIsland(page, "otthon");
+    await enterIslandGame(page);
+    await pickCorrectMatchImage(page);
+    await waitScene(page, "Map", 25_000);
+
+    const st0 = await getState(page);
+    expect(st0.scene.celebratingIsland).toBe("allatok");
+    const allatok = st0.hotspots.find((h: any) => h.id === "island:allatok");
+
+    // Bee must fly right over the newly unlocked island (within 120 px of its centre).
+    await expect
+      .poll(
+        async () => {
+          const s = await getState(page);
+          const bp = s.scene.beePos as { x: number; y: number };
+          return bp ? Math.hypot(bp.x - allatok.x, bp.y - allatok.y) : 9999;
+        },
+        { timeout: 10_000, message: "bee flies to newly unlocked island" },
+      )
+      .toBeLessThan(120);
+
+    // Spin counter increments once the spin over the island starts.
+    await expect.poll(async () => (await getState(page)).scene.beeUnlockSpins, { timeout: 6_000 }).toBeGreaterThanOrEqual(1);
+
+    // Bee returns home cleanly afterwards and settles non-flying at its anchor.
+    await expect
+      .poll(
+        async () => {
+          const s = await getState(page);
+          const bp = s.scene.beePos as { x: number; y: number };
+          const home = s.scene.mascotHome as { x: number; y: number };
+          return s.scene.beeFlying === false && bp && home ? Math.hypot(bp.x - home.x, bp.y - home.y) : 9999;
+        },
+        { timeout: 10_000, message: "bee returns home after spin" },
+      )
+      .toBeLessThan(35);
 
     expect(errors).toEqual([]);
   });

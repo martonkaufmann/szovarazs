@@ -1277,32 +1277,32 @@
       "islandId": "jatekok",
       "wordId": "hinta"
     },
-    "word:csuszka:slow": {
-      "file": "hu/word_csuszka_slow.mp3",
+    "word:csuszda:slow": {
+      "file": "hu/word_csuszda_slow.mp3",
       "source": "placeholder",
       "category": "word_slow",
-      "text": "csúszka",
-      "durationSec": 0.9,
+      "text": "csúszda",
+      "durationSec": 0.85,
       "islandId": "jatekok",
-      "wordId": "csuszka"
+      "wordId": "csuszda"
     },
-    "word:csuszka:normal": {
-      "file": "hu/word_csuszka_normal.mp3",
+    "word:csuszda:normal": {
+      "file": "hu/word_csuszda_normal.mp3",
       "source": "placeholder",
       "category": "word_normal",
-      "text": "csúszka",
-      "durationSec": 0.63,
+      "text": "csúszda",
+      "durationSec": 0.6,
       "islandId": "jatekok",
-      "wordId": "csuszka"
+      "wordId": "csuszda"
     },
-    "word:csuszka:phrase": {
-      "file": "hu/word_csuszka_phrase.mp3",
+    "word:csuszda:phrase": {
+      "file": "hu/word_csuszda_phrase.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Csúszka! Csúszik a csúszkán!",
-      "durationSec": 2.55,
+      "text": "Csúszda! Csúszik a csúszdán!",
+      "durationSec": 2.52,
       "islandId": "jatekok",
-      "wordId": "csuszka"
+      "wordId": "csuszda"
     },
     "word:babu:slow": {
       "file": "hu/word_babu_slow.mp3",

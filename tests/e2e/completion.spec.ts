@@ -21,7 +21,7 @@ function trackErrors(page: Page): string[] {
 }
 
 test.describe("Island 5-point completion milestone & practice", () => {
-  test("Reaching 5 points celebrates on map; finishing all 8 word games gives fanfare, praise and only the home button", async ({ page }) => {
+  test("Reaching 5 points celebrates on map; finishing all 8 games gives fanfare/praise with no card, no play or home icon (back button returns)", async ({ page }) => {
     test.setTimeout(240_000);
     const errors = trackErrors(page);
 
@@ -133,15 +133,16 @@ test.describe("Island 5-point completion milestone & practice", () => {
       await tapHotspot(page, "next-arrow");
     }
 
-    // Finishing all 8 games (8/8 awakened words) shows a dedicated fanfare + praise card
-    // with ONLY the home button (no play button that dead-ends back onto the hub).
+    // Finishing all 8 games (8/8 awakened words): fanfare + spoken praise celebrate on the island itself.
+    // NO card/box, NO 3-star icon, NO home button (removed completely), and NO play icon anywhere on the island —
+    // the child uses the back button to return to the islands map.
     await waitScene(page, "Island", 25_000);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.allGamesDone === true, null, { timeout: 8000 });
     st = await getState(page);
     expect(st.scene).toMatchObject({
-      roundDone: "island-game",
-      roundMilestone: false,
       allGamesDone: true,
+      panelVisible: false,
+      ctaPulseActive: false,
       points: 5,
       metCount: 8,
       islandComplete: true,
@@ -151,15 +152,20 @@ test.describe("Island 5-point completion milestone & practice", () => {
     st = await getState(page);
     expect(st.audio.log).not.toContain("voice:ui:round_done");
 
-    const panelHotspotIds = st.hotspots.map((h: any) => h.id);
-    expect(panelHotspotIds).toContain("round-map");
-    expect(panelHotspotIds).not.toContain("round-continue");
-    expect(panelHotspotIds).not.toContain("activity:island-game"); // no hidden play CTA under modal
-    await page.waitForTimeout(600);
-    await snap(page, "42-island-all-8-games-done-fanfare");
+    // Wait well past the delayed-fade window too: no box ever fades in on a fully completed island.
+    await page.waitForTimeout(4200);
+    st = await getState(page);
+    expect(st.scene.panelVisible).toBe(false);
+    const doneIds = st.hotspots.map((h: any) => h.id);
+    expect(doneIds).not.toContain("round-continue");
+    expect(doneIds).not.toContain("round-map");
+    expect(doneIds).not.toContain("activity:island-game");
+    expect(doneIds).toContain("back-map");
+    expect(doneIds.filter((id: string) => id.startsWith("object:"))).toHaveLength(8); // all 8 unlocked things unobstructed
+    await snap(page, "42-island-all-8-done-no-card");
 
-    // Home button returns to the islands map, where this island shines with its golden aura (8/8 words).
-    await tapHotspot(page, "round-map");
+    // Back button returns to the islands map where the 8/8 island shines with its golden aura.
+    await tapHotspot(page, "back-map");
     await waitScene(page, "Map", 15_000);
     st = await getState(page);
     expect(st.hotspots.find((h: any) => h.id === "island:otthon").meta).toMatchObject({
@@ -168,9 +174,19 @@ test.describe("Island 5-point completion milestone & practice", () => {
       met: 8,
       goldenAura: true,
     });
-    expect(st.hotspots.some((h: any) => h.id === "round-map" || h.id === "round-continue")).toBe(false);
     await page.waitForTimeout(400);
     await snap(page, "43-island-golden-aura-after-all-8");
+
+    // Re-entering the fully completed island's hub still has NO play icon (neither ▶ nor ABC); back button returns to map.
+    await tapHotspot(page, "island:otthon");
+    await waitScene(page, "Island", 10_000);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ allGamesDone: true, ctaPulseActive: false, metCount: 8, panelVisible: false });
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game" || h.id === "round-map")).toBe(false);
+    await page.waitForTimeout(300);
+    await snap(page, "44-completed-island-hub-no-play-icon");
+    await tapHotspot(page, "back-map");
+    await waitScene(page, "Map", 10_000);
     expect(errors).toEqual([]);
   });
 });

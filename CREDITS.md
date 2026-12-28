@@ -74,7 +74,7 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Word illustration `kutya` | Dog | `6028614` | DinosoftLabs | Dog | https://www.flaticon.com/free-sticker/dog_6028614 |
 | Word illustration `gyuru` | Ring | `11933624` | Manuel Viveros | Love Elements | https://www.flaticon.com/free-sticker/ring_11933624 |
 | Word illustration `hinta` | Swings | `7297502` | Gohsantosadrive | Playground Sticker | https://www.flaticon.com/free-sticker/swings_7297502 |
-| Word illustration `csuszka` | Slide | `7665199` | Magnific | City Park | https://www.flaticon.com/free-icon/slide_7665199 |
+| Word illustration `csuszda` | Slide | `7665199` | Magnific | City Park | https://www.flaticon.com/free-icon/slide_7665199 |
 | Word illustration `babu` | Doll | `14116585` | Stickers | Traditional childrens games | https://www.flaticon.com/free-sticker/doll_14116585 |
 | Word illustration `dob` | Drum | `9616991` | vectorsmarket15 | Cute Stickers | https://www.flaticon.com/free-sticker/drum_9616991 |
 | Word illustration `duda` | Bagpipes | `4488181` | imaginationlol | Music instrument | https://www.flaticon.com/free-icon/bagpipes_4488181 |

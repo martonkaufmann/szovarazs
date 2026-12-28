@@ -26,7 +26,7 @@ describe("uppercase display helpers", () => {
     expect(upperWord("szőlő")).toBe("SZŐLŐ");
     expect(upperWord("gyűrű")).toBe("GYŰRŰ");
     expect(upperWord("dzseki")).toBe("DZSEKI");
-    expect(upperWord("csúszka")).toBe("CSÚSZKA");
+    expect(upperWord("csúszda")).toBe("CSÚSZDA");
     for (const word of WORDS) {
       expect(upperWord(word.text)).toBe(word.text.toLocaleUpperCase("hu"));
     }

@@ -1,11 +1,12 @@
 import {describe, expect, it, vi } from "vitest";
 import { ISLANDS, ISLAND_POINTS_NEEDED, type IslandId } from "../src/data/islands.ts";
-import { ISLAND_WORDS } from "../src/data/words.ts";
+import { ISLAND_WORDS, WORD_BY_ID } from "../src/data/words.ts";
 import {
   LEGACY_PROGRESS_KEY,
   BACKUP_PROGRESS_KEY,
   PROGRESS_KEY,
   allIslandWordsComplete,
+  completeWordChallenge,
   awardIslandPoint,
   checkStorageWritable,
   completeRound,
@@ -287,6 +288,40 @@ describe("progress rules (v2)", () => {
     }
   });
 });
+
+describe("points and awakened words consistency (root-cause guard)", () => {
+  it("completeWordChallenge awards a point ONLY when it newly awakens an unmet word, never for an already-met word", () => {
+    let s = createFreshProgress();
+    s = completeWordChallenge(s, "otthon", "anya", { now: 100, awardPoint: true });
+    expect(islandPoints(s, "otthon")).toBe(1);
+    expect(wordProgress(s, "anya").met).toBe(true);
+
+    // Re-completing an already-awakened word still increments summoned but NEVER adds a point.
+    s = completeWordChallenge(s, "otthon", "anya", { now: 200, awardPoint: true });
+    expect(islandPoints(s, "otthon")).toBe(1);
+    expect(wordProgress(s, "anya").summoned).toBe(2);
+
+    // Default awardPoint (undefined) also only awards on first awakening.
+    s = completeWordChallenge(s, "otthon", "apa", { now: 300 });
+    expect(islandPoints(s, "otthon")).toBe(2);
+    expect(wordProgress(s, "apa").met).toBe(true);
+
+    // Practice pointEarning false never awards even for new words.
+    s = completeWordChallenge(s, "otthon", "baba", { now: 400, awardPoint: false });
+    expect(islandPoints(s, "otthon")).toBe(2);
+    expect(wordProgress(s, "baba").met).toBe(true);
+  });
+
+  it("renamed csuszka → csuszda (csúszda): new id, syllables and text", () => {
+    expect(WORD_BY_ID["csuszda"]).toBeDefined();
+    expect(WORD_BY_ID["csuszda"]!.text).toBe("csúszda");
+    expect(WORD_BY_ID["csuszda"]!.syllables).toEqual(["csúsz", "da"]);
+    expect(WORD_BY_ID["csuszda"]!.graphemes).toEqual(["cs", "ú", "sz", "d", "a"]);
+    expect(WORD_BY_ID["csuszka"]).toBeUndefined();
+    expect(WORD_BY_ID["csuszda"]!.phrase.toLowerCase()).toContain("csúszda");
+  });
+});
+
 
 describe("all 8 island word games completed rule", () => {
   it("is true only when all 8 words are awakened (metCount === 8), distinct from the 5-point island unlock goal", () => {

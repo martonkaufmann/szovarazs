@@ -255,20 +255,35 @@ test.describe("Islands map & unified island game (tracing)", () => {
     await expectAudioContains(page, "voice:word:baba:slow");
     await expectAudioContains(page, "voice:word:baba:normal");
 
-    // Round complete (3 challenges): normal round panel, points saved (3/5), next round has 2 challenges.
+    // Round complete (3 challenges, not all 8 done): NO extra card and NO duplicate play icons.
+    // The single play icon (activity:island-game) is not there immediately so unlocked things
+    // shine first; home button never exists anywhere on the island screen.
     await waitScene(page, "Island", 25_000);
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.panelVisible === true, null, { timeout: 8000 });
     st = await getState(page);
-    expect(st.scene).toMatchObject({ roundDone: "island-game", roundMilestone: false, points: 3, metCount: 3, islandComplete: false });
-    expect([...st.scene.freshWords].sort()).toEqual(["anya", "apa", "baba"]);
-    expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["round-continue", "round-map"]));
-    expect(st.progress.stats.roundsCompleted).toBe(1);
-    await expectAudioContains(page, "voice:ui:round_done");
-    await page.waitForTimeout(400);
-    await snap(page, "08-island-round-panel");
+    expect(st.scene).toMatchObject({ roundDone: "island-game", roundMilestone: false, points: 3, metCount: 3, islandComplete: false, panelVisible: false, ctaPulseActive: false });
+    expect(st.hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
+    expect(st.hotspots.some((h: any) => h.id === "round-continue")).toBe(false);
+    expect(st.hotspots.some((h: any) => h.id === "round-map")).toBe(false);
+    expect(st.hotspots.filter((h: any) => h.id.startsWith("object:"))).toHaveLength(3);
+    await page.waitForTimeout(600);
+    expect((await getState(page)).hotspots.some((h: any) => h.id === "activity:island-game")).toBe(false);
 
-    // Continue -> next mixed round has only the 2 remaining point challenges (match, then order).
-    await tapHotspot(page, "round-continue");
+    // After a few seconds the single play icon fades in by itself (no box, no ABC icon, no second play icon).
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.ctaPulseActive === true, null, { timeout: 8000 });
+    await page.waitForTimeout(800); // let alpha fade complete for clean screenshot
+    st = await getState(page);
+    const gpIds = st.hotspots.map((h: any) => h.id);
+    expect(st.scene).toMatchObject({ freshWords: expect.arrayContaining(["anya", "apa", "baba"]), panelVisible: false, ctaPulseActive: true });
+    expect(gpIds).toContain("activity:island-game");
+    expect(gpIds).not.toContain("round-continue");
+    expect(gpIds).not.toContain("round-map");
+    expect(gpIds).toContain("back-map");
+    expect(st.progress.stats.roundsCompleted).toBe(1);
+    await expectAudioContains(page, "voice:word:baba:normal"); // from earlier challenge, no round_done card needed
+    await snap(page, "08-island-single-play-fade");
+
+    // Tapping the single play button -> next mixed round has the 2 remaining point challenges (match, then order).
+    await tapHotspot(page, "activity:island-game");
     await waitScene(page, "IslandGame");
     await page.waitForFunction(() => {
       const s = (window as any).__szovarazs.getState().scene;

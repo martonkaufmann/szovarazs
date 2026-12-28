@@ -22,7 +22,7 @@ export function randomMiniGameMode(rng: Rng): MiniGameMode {
 export interface GameChallenge {
   readonly word: WordDef;
   readonly mode: MiniGameMode;
-  /** Whether completing this challenge awards an island point (false once the island already has 5). */
+  /** Whether completing this challenge can award an island point (false for already-met review words or once at 5 points). */
   readonly pointEarning: boolean;
 }
 
@@ -74,7 +74,7 @@ export function buildIslandGameRound(
     } else {
       mode = goal.modeBag[startPoints + j] ?? randomMiniGameMode(rng);
     }
-    return { word, mode, pointEarning: !practice };
+    return { word, mode, pointEarning: !practice && !wordProgress(state, word.id).met };
   });
 
   return {

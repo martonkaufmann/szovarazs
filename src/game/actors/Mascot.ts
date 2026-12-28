@@ -16,6 +16,7 @@ export class Mascot extends Phaser.GameObjects.Container {
   private flightToken = 0;
   private pendingLegResolve: (() => void) | null = null;
   private headingTween: Phaser.Tweens.Tween | null = null;
+  private spinTween: Phaser.Tweens.Tween | null = null;
   private facingFlight = false;
   recentFlight: Phaser.Tweens.Tween | null = null;
 
@@ -91,6 +92,9 @@ export class Mascot extends Phaser.GameObjects.Container {
   /** Playful flight through a set of waypoints, then back home. Resolves true only when completed. */
   flyAround(waypoints: ReadonlyArray<{ x: number; y: number }>, legDuration = 440): Promise<boolean> {
     const token = ++this.flightToken;
+    this.spinTween?.remove();
+    this.spinTween = null;
+    this.image.setAngle(0);
     this.facingFlight = true;
     this.bob?.pause();
     this.tiltTween?.pause();
@@ -153,6 +157,60 @@ export class Mascot extends Phaser.GameObjects.Container {
     });
   }
 
+  /**
+   * Celebration flight to a newly unlocked island: fly right over the target,
+   * perform a full 360° spin (on `image.angle`, resolving cleanly even if stopped),
+   * hover briefly, then fly home and settle into idle. Resolves true only when completed.
+   */
+  celebrateIslandFlight(targetX: number, targetY: number, hooks?: { onSpinStart?: () => void }): Promise<boolean> {
+    if (this.stationary) return Promise.resolve(false);
+    const token = ++this.flightToken;
+    this.spinTween?.remove();
+    this.spinTween = null;
+    this.bob?.pause();
+    this.tiltTween?.pause();
+    this.facingFlight = true;
+
+    const run = async (): Promise<boolean> => {
+      await this.tweenPoint(targetX, targetY - 18, 760, true);
+      if (token !== this.flightToken || !this.active) return false;
+
+      hooks?.onSpinStart?.();
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          this.spinTween = null;
+          resolve();
+        };
+        this.spinTween = this.scene.tweens.add({
+          targets: this.image,
+          angle: this.image.angle + 360,
+          duration: 780,
+          ease: "Sine.InOut",
+          onComplete: finish,
+          onStop: finish,
+        } as Phaser.Types.Tweens.TweenBuilderConfig);
+      });
+      if (token !== this.flightToken || !this.active) return false;
+      this.image.setAngle(0);
+
+      await this.tweenPoint(targetX, targetY - 32, 260, false);
+      if (token !== this.flightToken || !this.active) return false;
+
+      await this.tweenPoint(this.baseX, this.baseY, 720, true);
+      if (token !== this.flightToken || !this.active) return false;
+
+      this.recentFlight = null;
+      this.setPosition(this.baseX, this.baseY);
+      this.image.setAngle(0);
+      this.resetFacing();
+      return true;
+    };
+    return run();
+  }
+
   /** Go back to the resting hover spot. */
   flyHome(duration = 380): void {
     if (this.stationary) return;
@@ -171,6 +229,8 @@ export class Mascot extends Phaser.GameObjects.Container {
     this.recentFlight?.remove();
     this.headingTween?.remove();
     this.headingTween = null;
+    this.spinTween?.remove();
+    this.spinTween = null;
     this.bob?.remove();
     this.tiltTween?.remove();
     super.destroy(fromScene);

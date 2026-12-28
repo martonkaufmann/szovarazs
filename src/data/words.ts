@@ -70,12 +70,12 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "ho", islandId: "termeszet", syllables: ["hó"], phrase: "Hó! Hull a hó!", sfx: "snow", color: "#EAF6FF" },
   { id: "cserep", islandId: "termeszet", syllables: ["cse", "rép"], phrase: "Cserép! Virág a cserépben!", sfx: "knock", color: "#D9815B" },
 
-  // ── 5. Játékok ── adds digraph tiles ty, gy + long ű; cross pairs b+d, n+t, sz+k
+  // ── 5. Játékok ── adds digraph tiles ty, gy + long ű; cross pairs b+d, n+t, sz+k, sz+d
   { id: "labda", islandId: "jatekok", syllables: ["lab", "da"], phrase: "Labda! Pattog a labda!", sfx: "bounce", color: "#F25F5C" },
   { id: "kutya", islandId: "jatekok", syllables: ["ku", "tya"], phrase: "Kutya! Ugat a kutya!", sfx: "bark", color: "#D99A5B" },
   { id: "gyuru", islandId: "jatekok", syllables: ["gyű", "rű"], phrase: "Gyűrű! Csillog a gyűrű!", sfx: "ting", color: "#FFD23F" },
   { id: "hinta", islandId: "jatekok", syllables: ["hin", "ta"], phrase: "Hinta! Leng a hinta!", sfx: "swing", color: "#6CC7D9" },
-  { id: "csuszka", islandId: "jatekok", syllables: ["csúsz", "ka"], phrase: "Csúszka! Csúszik a csúszkán!", sfx: "slide", color: "#FFA552" },
+  { id: "csuszda", islandId: "jatekok", syllables: ["csúsz", "da"], phrase: "Csúszda! Csúszik a csúszdán!", sfx: "slide", color: "#FFA552" },
   { id: "babu", islandId: "jatekok", syllables: ["bá", "bu"], phrase: "Bábu! Táncol a bábu!", sfx: "squeak", color: "#B48CE8" },
   { id: "dob", islandId: "jatekok", syllables: ["dob"], phrase: "Dob! Szól a dob!", sfx: "drum", color: "#E85D75" },
   { id: "duda", islandId: "jatekok", syllables: ["du", "da"], phrase: "Duda! Fúj a duda!", sfx: "horn", color: "#5CC8A8" },

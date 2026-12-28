@@ -239,6 +239,24 @@ export function recordSummon(
   }));
 }
 
+/**
+ * One completed word challenge: always records summon/met on the word, but awards an
+ * island point ONLY when this completion newly awakens an unmet word. That keeps
+ * island points and distinct awakened words in sync (an already-met word never earns
+ * another point even if its challenge had pointEarning set).
+ */
+export function completeWordChallenge(
+  state: ProgressState,
+  islandId: IslandId,
+  wordId: string,
+  opts: { hinted?: boolean; awardPoint?: boolean; now?: number } = {},
+): ProgressState {
+  const wasMet = wordProgress(state, wordId).met;
+  let after = recordSummon(state, wordId, { hinted: opts.hinted, now: opts.now });
+  if (opts.awardPoint !== false && !wasMet) after = awardIslandPoint(after, islandId);
+  return after;
+}
+
 export function awardIslandPoint(state: ProgressState, islandId: IslandId): ProgressState {
   const goal = islandGoal(state, islandId);
   if (goal.points >= ISLAND_POINTS_NEEDED) return state;

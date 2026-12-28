@@ -18,7 +18,7 @@ const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>>
   1: [],
   2: ["lm", "rt", "ln"],
   3: [],
-  4: ["bd", "nt", "szk"],
+  4: ["bd", "nt", "szk", "szd"],
   5: ["pk", "szty", "kn"],
 };
 

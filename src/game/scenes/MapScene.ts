@@ -62,6 +62,7 @@ export class MapScene extends Phaser.Scene {
   private sunRaysIdleTween: Phaser.Tweens.Tween | null = null;
   private sunSpinTween: Phaser.Tweens.Tween | null = null;
   private beeFlights = 0;
+  private beeUnlockSpins = 0;
   private boatRocks = 0;
   private sunGiggles = 0;
   private sunSpins = 0;
@@ -100,6 +101,7 @@ export class MapScene extends Phaser.Scene {
     this.clouds = [];
     this.elapsedSeconds = 0;
     this.beeFlights = 0;
+    this.beeUnlockSpins = 0;
     this.boatRocks = 0;
     this.sunGiggles = 0;
     this.beeFlying = false;
@@ -120,6 +122,9 @@ export class MapScene extends Phaser.Scene {
     gameState.setSnapshot("Map", {
       celebratingIsland: celebrationTarget,
       beeFlights: 0,
+      beeUnlockSpins: 0,
+      celebratingBeeSpin: false,
+      celebratingBeeTarget: celebrationTarget,
       boatRocks: 0,
       sunGiggles: 0,
       sunSpins: 0,
@@ -265,7 +270,7 @@ export class MapScene extends Phaser.Scene {
     });
 
     if (celebrationTarget) {
-      this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null);
+      this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null || this.dataIn.celebrateIslandId !== undefined);
     }
 
     // Ambient map greeting only speaks if the child hasn't interacted yet; any
@@ -803,11 +808,35 @@ export class MapScene extends Phaser.Scene {
       if (newlyUnlocked) void gameState.audio.playVoice("ui:new_island");
       burstStars(this, pos.x, pos.y, { count: 24, radius: 175, life: 900, scale: 1.0 });
       if (newlyUnlocked) {
-        this.mascot.flyTo(pos.x + 104, pos.y - 74, 420).then(() => {
-          if (!this.scene.isActive()) return;
-          this.mascot.cheer();
-          this.time.delayedCall(900, () => this.mascot.flyHome(500));
-        });
+        // Fly right over the newly unlocked island and do a 360° spin above it,
+        // then fly home. Non-interactive mid-celebration so taps on islands below land.
+        const targetPos = this.islandPositions[islandId] ?? pos;
+        this.mascot.disableInteractive();
+        this.beeFlying = true;
+        gameState.audio.playSfx("squeak", 0.5);
+        gameState.patchSnapshot({ beeFlying: true, celebratingBeeTarget: islandId, celebratingBeeSpin: false });
+        void this.mascot
+          .celebrateIslandFlight(targetPos.x, targetPos.y, {
+            onSpinStart: () => {
+              if (!this.scene.isActive()) return;
+              this.beeUnlockSpins += 1;
+              burstStars(this, this.mascot.x, this.mascot.y, { count: 18, radius: 115, life: 800, scale: 0.9 });
+              gameState.audio.playSfx("ui_sparkle", 0.6);
+              gameState.patchSnapshot({ beeUnlockSpins: this.beeUnlockSpins, celebratingBeeSpin: true });
+            },
+          })
+          .then((done) => {
+            if (!this.scene.isActive()) return;
+            this.mascot.setInteractive(new Phaser.Geom.Circle(0, 0, 78), Phaser.Geom.Circle.Contains);
+            if (!done) return;
+            this.beeFlying = false;
+            gameState.patchSnapshot({
+              beeFlying: false,
+              celebratingBeeSpin: false,
+              beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+              beeAngle: 0,
+            });
+          });
       } else {
         this.mascot.cheer();
         this.time.delayedCall(260, () => {
