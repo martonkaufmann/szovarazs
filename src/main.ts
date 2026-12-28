@@ -20,8 +20,8 @@ function assetUrl(path: string): string {
   return new URL(`./${path}`, document.baseURI).href;
 }
 
-async function loadJson<T>(path: string): Promise<T> {
-  const res = await fetch(assetUrl(path));
+async function loadJson<T>(path: string, earlyFetch?: Promise<Response>): Promise<T> {
+  const res = earlyFetch ? await earlyFetch : await fetch(assetUrl(path));
   if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -45,9 +45,13 @@ function showBootError(err: unknown): void {
 
 async function boot(): Promise<void> {
   try {
+    // Manifest fetches start inline in <head> (in parallel with JS download); fall back to direct fetch.
+    const early = (window as unknown as {
+      __bootJsonFetches?: { art: Promise<Response>; audio: Promise<Response> };
+    }).__bootJsonFetches;
     const [art, audioManifest] = await Promise.all([
-      loadJson<ArtManifest>("assets/art-manifest.json"),
-      loadJson<AudioManifest>("assets/audio/manifest.json"),
+      loadJson<ArtManifest>("assets/art-manifest.json", early?.art),
+      loadJson<AudioManifest>("assets/audio/manifest.json", early?.audio),
     ]);
     gameState.art = art;
     gameState.audio.configure(audioManifest);

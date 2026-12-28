@@ -13,8 +13,9 @@ import {
   mapScatterPositions,
 } from "../../logic/mapLayout.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { earthLayersRefs, prefetchPlayableIslands, startSceneWarm, solarSystemRefs } from "../sceneNav.ts";
-import { preloadInBackground } from "../assetLoader.ts";
+import { earthLayersRefs, solarSystemRefs, startSceneWarm } from "../sceneNav.ts";
+import { onBackgroundPrefetchStats, updateBackgroundPrefetch } from "../assetLoader.ts";
+import { computePrefetchPlan } from "../../logic/prefetchPlan.ts";
 import { panUpToSky } from "../skyTransition.ts";
 import { diveDownToEarthLayers } from "../earthDiveTransition.ts";
 import { burstStars } from "../fx.ts";
@@ -128,6 +129,8 @@ export class MapScene extends Phaser.Scene {
       beeAngle: 0,
       beeFlying: false,
       skyTilt: null,
+      prefetchPending: 0,
+      prefetchTier1Pending: 0,
     });
     // Subtle ocean waves + warm pad ambience on the islands map (starts softly on first tap audio unlock).
     gameState.audio.setMusic("map", { volumeScale: 0.65 });
@@ -232,11 +235,22 @@ export class MapScene extends Phaser.Scene {
     this.layoutMap();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
 
-    // Playable islands' hub/game textures load in the background while the map is open.
-    prefetchPlayableIslands(this.textures, gameState.progress);
-    // Also prefetch solar-system sky art in the background so the telescope button opens instantly.
-    preloadInBackground(this.textures, solarSystemRefs(), { concurrency: 3 });
-    preloadInBackground(this.textures, earthLayersRefs(), { concurrency: 2 });
+    // Priority-ordered background warm via ONE shared bounded scheduler:
+    // Tier 1 (1–4 pt unfinished islands, most recently played first) → Tier 2 (other unlocked)
+    // → Tier 3 (other stages, explorer art, remaining audio). Foreground taps never queue behind it.
+    // Start background warm AFTER first paint / splash removal (250ms grace) so it never
+    // steals mobile bandwidth from the first interactive frame. Phaser clock auto-cleans timer on shutdown.
+    const unsubscribeRef: { fn: (() => void) | null } = { fn: null };
+    this.time.delayedCall(250, () => {
+      if (!this.scene.isActive()) return;
+      unsubscribeRef.fn = onBackgroundPrefetchStats((s) => {
+        if (this.scene.isActive()) {
+          gameState.patchSnapshot({ prefetchPending: s.pending, prefetchTier1Pending: s.pendingTier1 });
+        }
+      });
+      updateBackgroundPrefetch(this.textures, computePrefetchPlan(gameState.progress).items);
+    });
+    const unsubscribePrefetchStats = () => unsubscribeRef.fn?.();
 
     // Boot straight into the islands map (no wake screen). Remove the opaque HTML
     // splash only after Map has painted its first complete frame, atomically with
@@ -271,6 +285,7 @@ export class MapScene extends Phaser.Scene {
     this.input.once(Phaser.Input.Events.POINTER_DOWN, cancelAmbientGreeting);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribePrefetchStats();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
       this.restoreFixedViewport();
       gameState.clearHotspots("Map");

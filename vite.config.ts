@@ -51,8 +51,19 @@ function inlineShellPlugin(): Plugin {
       html = html.replace(/(src=")\.\/assets\/flaticon\/icons\/([^"]+)(")/g, (_m, pre: string, file: string, post: string) => `${pre}${iconDataUri(file)}${post}`);
       html = html.replace(/(href=")\.\/assets\/flaticon\/icons\/([^"]+)(")/g, (_m, pre: string, file: string, post: string) => `${pre}${iconDataUri(file)}${post}`);
 
-      // Keep the emitted .css asset in bundle so Workbox's precache manifest entry
-      // still points to a real file on disk; HTML no longer requests it via <link>.
+      // Keep the emitted .css asset in bundle so the SW manifest entry still points
+      // to a real file on disk; HTML no longer requests it via <link>.
+      // Add modulepreload for the entry JS bundle in <head> so the browser discovers and
+      // downloads it immediately during HTML parse (instead of late body script discovery).
+      const entryChunk = Object.values(bundle).find(
+        (item): item is Extract<typeof item, { type: "chunk" }> => item.type === "chunk" && item.isEntry,
+      );
+      if (entryChunk) {
+        const pre = `<link rel="modulepreload" crossorigin href="./${entryChunk.fileName}">`;
+        html = html.includes(pre) ? html : html.replace(/<head>/i, `<head>
+    ${pre}`);
+      }
+
       htmlAsset.source = html;
     },
   };
@@ -71,8 +82,20 @@ const ALLOWED_HOSTS = [
 
 // Pure static PWA. Relative base + relative manifest start_url/scope means the
 // same dist/ works at https://<user>.github.io/szovarazs/ or any custom domain.
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: "./",
+  // In dev serve Phaser's prebuilt minified ESM directly (1.5 MB vs 23.8 MB unminified+sourcemap),
+  // cutting phone/LAN/VPN dev reload transfer by ~94% for the engine. Prod build unchanged.
+  ...(command === "serve"
+    ? {
+        resolve: {
+          alias: [
+            { find: /^phaser$/, replacement: path.resolve(process.cwd(), "node_modules/phaser/dist/phaser.esm.min.js") },
+          ],
+        },
+        optimizeDeps: { exclude: ["phaser"] },
+      }
+    : {}),
   server: {
     host: "0.0.0.0",
     allowedHosts: ALLOWED_HOSTS,
@@ -87,12 +110,32 @@ export default defineConfig({
     chunkSizeWarningLimit: 2400,
   },
   plugins: [
+    // Serve Phaser's prebuilt minified ESM directly in dev (bypassing Vite's transform/sourcemap
+    // middleware which otherwise appends ~7 MB inline source map to 1.5 MB of code).
+    ...(command === "serve"
+      ? [{
+          name: "szovarazs-dev-min-phaser",
+          configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (b: Uint8Array) => void }, next: () => void) => void) => void } }) {
+            const fileBuf = readFileSync(path.resolve(process.cwd(), "node_modules/phaser/dist/phaser.esm.min.js"));
+            server.middlewares.use((req, res, next) => {
+              const p = (req.url ?? "").split("?")[0];
+              if (p === "/node_modules/phaser/dist/phaser.esm.min.js") {
+                res.statusCode = 200;
+                res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+                res.setHeader("Cache-Control", "no-cache");
+                res.end(fileBuf);
+                return;
+              }
+              next();
+            });
+          },
+        }]
+      : []),
     inlineShellPlugin(),
     VitePWA({
       strategies: "injectManifest",
-      // Manifest icons live under public/assets/flaticon/icons/ and are already
-      // precached by globPatterns; injecting them again without a revision would
-      // throw Workbox's add-to-cache-list-conflicting-entries at SW startup.
+      // Manifest icons live under public/assets/flaticon/icons/ and are already in
+      // the SW manifest via globPatterns; avoid injecting duplicate entries.
       includeManifestIcons: false,
       srcDir: "src",
       filename: "sw.ts",
@@ -128,4 +171,4 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
-});
+}));

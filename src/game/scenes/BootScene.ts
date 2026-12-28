@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
-import { startSceneWarm } from "../sceneNav.ts";
+import { mapOverviewRefs, startSceneWarm } from "../sceneNav.ts";
+import { loadImages } from "../assetLoader.ts";
 
 const A = (p: string): string => `./assets/${p}`;
 
@@ -23,6 +24,9 @@ export class BootScene extends Phaser.Scene {
     this.load.image("mascot:bee", A("flaticon/mascot/bee.png"));
     for (const icon of UI_ICONS) this.load.image(`ui:${icon}`, A(`flaticon/ui/${icon}.png`));
     for (const fx of art.fx) this.load.image(`fx:${fx}`, A(`sprites/fx/${fx}.png`));
+    // Start critical Map first-frame textures immediately alongside Boot's 15 sprites
+    // (shared in-flight loader dedupes with startSceneWarm in create()).
+    void loadImages(this.textures, mapOverviewRefs());
   }
 
   create(): void {

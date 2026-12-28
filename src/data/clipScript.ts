@@ -199,3 +199,17 @@ export const ALL_CLIPS: readonly ClipDef[] = [...PHONEME_CLIPS, ...WORD_CLIPS, .
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(
   ALL_CLIPS.map((c) => [c.key, c]),
 );
+
+/** Every sound-effect clip stem in public/assets/audio/sfx/ (no .mp3 suffix); single inventory for warm/coverage tests. */
+export const ALL_SFX_IDS = [
+  "bark", "berry", "bloom", "bloop", "boing", "bounce",
+  "brush", "bubble", "clap", "clink", "clop", "crunch",
+  "ding", "drum", "fanfare", "giggle", "grunt", "honk",
+  "horn", "knock", "meow", "nibble", "pat", "plop",
+  "pssh", "rain", "ribbit", "rustle", "screech", "shaker",
+  "shine", "slide", "slime", "snow", "squeak", "squish",
+  "step", "swing", "swish", "thump", "tickle", "ting",
+  "tip", "twinkle", "twirl", "ui_button", "ui_correct", "ui_hatch",
+  "ui_island", "ui_oops", "ui_page", "ui_pop", "ui_round", "ui_sparkle",
+  "ui_zzz", "wind", "yip", "zip",
+] as const;

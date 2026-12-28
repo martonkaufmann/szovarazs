@@ -7,7 +7,7 @@ import { wordNormalKey } from "../../data/clipScript.ts";
 import { islandComplete, islandPoints, metCount, wordProgress, type RoundActivity } from "../../logic/progress.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
-import { startSceneWarm } from "../sceneNav.ts";
+import { promoteIslandPrefetch, startSceneWarm } from "../sceneNav.ts";
 import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
 
@@ -95,6 +95,7 @@ export class IslandScene extends Phaser.Scene {
     });
     setPageBackdrop(island.skyColor, island.softColor, `${island.id}_awake`);
     gameState.audio.setMusic(this.islandId);
+    promoteIslandPrefetch(this.textures, this.islandId);
 
     // Background: sleeping plate + awake plate whose alpha grows with awakened words.
     this.add.image(640, 360, `bg:${this.islandId}_sleeping`).setDisplaySize(1280, 720).setDepth(-20);

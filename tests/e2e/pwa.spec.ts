@@ -82,9 +82,9 @@ test.describe("PWA offline, responsive & portrait safety", () => {
             }
             return total;
           }),
-        { timeout: 45_000, message: "precache should hold all built assets, sprites & clips" },
+        { timeout: 60_000, message: "shell + media caches should hold all built assets, sprites & clips" },
       )
-      .toBeGreaterThanOrEqual(650);
+      .toBeGreaterThanOrEqual(900);
 
     // Go completely offline and reload the app from the Service Worker cache.
     await context.setOffline(true);

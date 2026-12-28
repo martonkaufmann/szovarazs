@@ -28,7 +28,7 @@ import { createRng } from "../../logic/rng.ts";
 import { orderCellWidth, orderTileFontSize } from "../../logic/orderLayout.ts";
 import { phonemeSlug } from "../../logic/tokenizer.ts";
 import { ensureImages, preloadInBackground } from "../assetLoader.ts";
-import { startSceneWarm } from "../sceneNav.ts";
+import { promoteIslandPrefetch, startSceneWarm } from "../sceneNav.ts";
 import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
@@ -246,6 +246,7 @@ export class IslandGameScene extends Phaser.Scene {
   create(): void {
     const island = ISLAND_BY_ID[this.islandId];
     gameState.sceneContext = { key: "IslandGame", data: { islandId: this.islandId } };
+    promoteIslandPrefetch(this.textures, this.islandId);
     gameState.audio.setMusic(this.islandId);
 
     const plan = buildIslandGameRound(gameState.progress, this.islandId, {

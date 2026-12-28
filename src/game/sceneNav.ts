@@ -2,21 +2,32 @@ import type Phaser from "phaser";
 import { ISLANDS, ISLAND_BY_ID, type IslandId } from "../data/islands.ts";
 import { ISLAND_WORDS } from "../data/words.ts";
 import { islandPoints, isIslandUnlocked, type ProgressState } from "../logic/progress.ts";
+import { mapLushStage } from "../logic/mapLayout.ts";
 import { gameState } from "./GameContext.ts";
-import { loadImages, preloadInBackground, type ImageAssetRef } from "./assetLoader.ts";
+import { loadImages, updateBackgroundPrefetch, type ImageAssetRef } from "./assetLoader.ts";
+import { computePrefetchPlan } from "../logic/prefetchPlan.ts";
 import { SPACE_ICON_FILES } from "../data/solarSystem.ts";
 
 const navTokens = new WeakMap<object, number>();
 
 const imageRef = (key: string, rel: string): ImageAssetRef => ({ key, url: `./assets/${rel}` });
 
-/** Assets needed by the map screen on its very first rendered frame. */
-export function mapOverviewRefs(): ImageAssetRef[] {
-  return [
+/** Assets actually drawn on Map's very first painted frame (~18 small sprites, not all 95). */
+export function mapOverviewRefs(state?: ProgressState): ImageAssetRef[] {
+  const st = state ?? gameState.progress;
+  const propNames = ["glow", "sun-rays", "sun-core", "boat", "wave-strip", "cloud"] as const;
+  const refs: ImageAssetRef[] = [
     imageRef("bg:map", "bg/map.png"),
-    ...(gameState.art?.mapSprites ?? []).map((s) => imageRef(`mapArt:${s.name}`, `sprites/map/${s.name}.png`)),
-    ...ISLANDS.map((i) => imageRef(`island:${i.icon}`, `flaticon/islands/${i.icon}.png`)),
+    ...propNames.map((n) => imageRef(`mapArt:${n}`, `sprites/map/${n}.png`)),
   ];
+  for (const island of ISLANDS) {
+    const unlocked = isIslandUnlocked(st, island.id);
+    const points = islandPoints(st, island.id);
+    const stage = unlocked ? mapLushStage(points) : 0;
+    const name = unlocked ? `${island.id}_s${stage}` : `${island.id}_locked`;
+    refs.push(imageRef(`mapArt:${name}`, `sprites/map/${name}.png`));
+  }
+  return refs;
 }
 
 function islandHubRefs(islandId: IslandId): ImageAssetRef[] {
@@ -58,7 +69,7 @@ export function solarSystemRefs(): ImageAssetRef[] {
 function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAssetRef[] {
   switch (key) {
     case "Map":
-      return mapOverviewRefs();
+      return mapOverviewRefs(gameState.progress);
     case "SolarSystem":
       return solarSystemRefs();
     case "EarthLayers":
@@ -85,20 +96,9 @@ function criticalRefs(key: string, data: Record<string, unknown> = {}): ImageAss
   }
 }
 
-/** Background-prefetch playable islands' backgrounds, patches and word images (suggested island first). */
-export function prefetchPlayableIslands(tm: Phaser.Textures.TextureManager, state: ProgressState): void {
-  const playable = ISLANDS.filter((i) => isIslandUnlocked(state, i.id));
-  playable.sort((a, b) => {
-    const aPoints = islandPoints(state, a.id);
-    const bPoints = islandPoints(state, b.id);
-    const aSuggested = aPoints < 5 ? 0 : 1;
-    const bSuggested = bPoints < 5 ? 0 : 1;
-    if (aSuggested !== bSuggested) return aSuggested - bSuggested;
-    return a.index - b.index;
-  });
-  const refs: ImageAssetRef[] = [];
-  for (const island of playable) refs.push(...islandHubRefs(island.id));
-  preloadInBackground(tm, refs, { concurrency: 4 });
+/** Move an opened island's warm items to the very front of the shared background prefetch queue. */
+export function promoteIslandPrefetch(tm: Phaser.Textures.TextureManager, islandId: IslandId): void {
+  updateBackgroundPrefetch(tm, computePrefetchPlan(gameState.progress, { boostIslandId: islandId }).items);
 }
 
 function warmThenRun(fromScene: Phaser.Scene, key: string, run: () => void, data: Record<string, unknown> = {}): void {
