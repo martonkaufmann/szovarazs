@@ -172,6 +172,8 @@ test.describe("World progression, album & adult corner", () => {
     const adult = page.locator("dialog.adult-dialog[open]");
     await expect(adult).toBeVisible();
     await expect(page.locator("#adult-title")).toHaveText("Szóvarázs — Szülőknek");
+    await expect(adult).toContainText("kép-párosító");
+    await expect(adult).toContainText("mind a 11 szigetet");
 
     // Progress overview: 11 islands × 8 words; simple met/not-met chips; points and words shown separately.
     await expect(page.locator("#adult-progress .island-progress")).toHaveCount(11);

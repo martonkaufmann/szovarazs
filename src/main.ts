@@ -117,29 +117,32 @@ async function boot(): Promise<void> {
       }
     };
 
-    // Safety net: every pointer/touch gesture retries Web Audio unlock until it
-    // succeeds, so audio recovers even if the first tap was unusual.
+    // Safety net: every pointer/touch gesture retries Web Audio unlock until the
+    // context is actually running, so audio recovers even if the first tap was unusual.
     let storagePersistRequested = false;
-    document.addEventListener(
-      "pointerdown",
-      () => {
-        if (!storagePersistRequested) {
-          storagePersistRequested = true;
-          try {
-            if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
-          } catch {
-            /* best-effort */
-          }
+    const unlockOnFirstGesture = (): void => {
+      if (!storagePersistRequested) {
+        storagePersistRequested = true;
+        try {
+          if (navigator.storage?.persist) void navigator.storage.persist().catch(() => false);
+        } catch {
+          /* best-effort */
         }
-        if (gameState.audio.unlocked) return;
-        void gameState.audio.unlock().then(() => {
-          gameState.audio.applySettings(gameState.progress.settings);
-          gameState.audio.preload(UI_CLIPS.map((c) => c.key));
-          gameState.audio.resumeMusicIfNeeded();
-        });
-      },
-      true,
-    );
+      }
+      if (gameState.audio.isReady()) {
+        document.removeEventListener("pointerdown", unlockOnFirstGesture, true);
+        return;
+      }
+      void gameState.audio.unlock().then(() => {
+        gameState.audio.applySettings(gameState.progress.settings);
+        gameState.audio.preload(UI_CLIPS.map((c) => c.key));
+        gameState.audio.resumeMusicIfNeeded();
+        if (gameState.audio.isReady()) {
+          document.removeEventListener("pointerdown", unlockOnFirstGesture, true);
+        }
+      });
+    };
+    document.addEventListener("pointerdown", unlockOnFirstGesture, true);
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) gameState.audio.pauseForBackground();

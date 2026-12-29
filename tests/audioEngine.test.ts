@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AudioEngine, type AudioManifest } from "../src/audio/AudioEngine.ts";
+import { AudioEngine, MAX_DECODED_CLIPS, type AudioManifest } from "../src/audio/AudioEngine.ts";
 
 interface FakeParam {
   value: number;
@@ -410,5 +410,115 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
 
     engine.applySettings({ voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0.4 });
     expect(musicBus.targets[musicBus.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5); // bus unchanged by track scale
+  });
+});
+
+describe("AudioEngine suspended-context guards for non-voice sounds", () => {
+  const okFetch = () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+  };
+
+  it("never schedules sweep, full phoneme, marimba or SFX sounds while the context stays suspended", async () => {
+    okFetch();
+    FakeAudioContext.hangResume = true;
+    const engine = new AudioEngine();
+    engine.configure({
+      version: 1,
+      clips: { "ph:a": { file: "hu/ph_a.mp3", source: "placeholder", category: "phoneme" } },
+    });
+    const unlockP = engine.unlock();
+    await vi.advanceTimersByTimeAsync(600);
+    await unlockP;
+    const ctx = FakeAudioContext.instances[0]!;
+    expect(ctx.state).toBe("suspended");
+
+    engine.playPhonemeSweep("a");
+    const full = engine.playPhonemeFull("a");
+    engine.playMarimbaNote(0);
+    engine.playSfx("ui_button");
+    await vi.advanceTimersByTimeAsync(300);
+    await full;
+
+    expect(ctx.sources).toHaveLength(0);
+    expect(engine.log).toEqual([]);
+  });
+
+  it("does not start a full phoneme if the context suspends while its clip loads", async () => {
+    const clipFetch = deferred<ArrayBuffer>();
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: () => clipFetch.promise,
+    } as unknown as Response));
+    const engine = new AudioEngine();
+    engine.configure({
+      version: 1,
+      clips: { "ph:a": { file: "hu/ph_a.mp3", source: "placeholder", category: "phoneme" } },
+    });
+    await engine.unlock();
+    const ctx = FakeAudioContext.instances[0]!;
+
+    const p = engine.playPhonemeFull("a");
+    await vi.advanceTimersByTimeAsync(10);
+    ctx.state = "suspended";
+    FakeAudioContext.hangResume = true;
+    clipFetch.resolve(new ArrayBuffer(8));
+    await vi.advanceTimersByTimeAsync(30);
+    await p;
+
+    expect(ctx.sources).toHaveLength(0);
+    expect(engine.log).toEqual([]);
+  });
+});
+
+describe("AudioEngine decoded-buffer LRU cache", () => {
+  it("evicts inactive decoded clips beyond MAX_DECODED_CLIPS and re-decodes on replay", async () => {
+    const fetchMock = vi.fn(async (_url: unknown) => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+    globalThis.fetch = fetchMock;
+    const engine = new AudioEngine();
+    engine.configure(MANIFEST);
+    await engine.unlock();
+
+    for (let i = 0; i <= MAX_DECODED_CLIPS; i += 1) {
+      engine.playSfx(`n${i}`);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    const callsFor = (name: string): number =>
+      fetchMock.mock.calls.filter(([url]) => String(url).endsWith(`/sfx/${name}.mp3`)).length;
+    expect(callsFor("n0")).toBe(1);
+
+    // n0 was the least-recently-used inactive clip, so replaying it decodes again.
+    engine.playSfx("n0");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(callsFor("n0")).toBe(2);
+  });
+
+  it("keeps the currently playing voice buffer while trimming other clips", async () => {
+    const fetchMock = vi.fn(async (_url: unknown) => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+    globalThis.fetch = fetchMock;
+    const { engine, ctx } = await makeEngine();
+
+    const active = engine.playVoice("ui:a", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(ctx.sources.some((s) => !s.loop && !s.stopped)).toBe(true);
+
+    for (let i = 0; i < MAX_DECODED_CLIPS; i += 1) {
+      engine.playSfx(`kept${i}`);
+      await vi.advanceTimersByTimeAsync(1);
+    }
+    engine.playVoice("ui:a", { interrupt: true });
+    await vi.advanceTimersByTimeAsync(10);
+    await active;
+
+    const voiceFetches = fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/hu/a.mp3")).length;
+    expect(voiceFetches).toBe(1);
   });
 });

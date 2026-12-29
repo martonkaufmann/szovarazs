@@ -24,6 +24,8 @@ export interface AudioSettings {
 type VoiceOpts = { interrupt?: boolean; volumeScale?: number };
 
 const MARIMBA_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+/** Upper bound for decoded PCM clips retained in memory (LRU). */
+export const MAX_DECODED_CLIPS = 64;
 
 export class AudioEngine {
   private manifest: AudioManifest | null = null;
@@ -35,10 +37,10 @@ export class AudioEngine {
   private pending = new Map<string, Promise<AudioBuffer | null>>();
   private settings: AudioSettings = { voiceVolume: 1, sfxVolume: 0.75, musicVolume: 0.4 };
 
-  private activeVoice: { source: AudioBufferSourceNode; stop: (fadeMs: number) => void } | null = null;
+  private activeVoice: { source: AudioBufferSourceNode; key: string; stop: (fadeMs: number) => void } | null = null;
   private voiceReq = 0;
   private sweepPhoneme: { source: AudioBufferSourceNode; gain: GainNode; grapheme: string } | null = null;
-  private activeFullPhoneme: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private activeFullPhoneme: { source: AudioBufferSourceNode; gain: GainNode; key: string } | null = null;
   private fullPhonemeReq = 0;
   private musicSource: AudioBufferSourceNode | null = null;
   private musicSourceGain: GainNode | null = null;
@@ -56,6 +58,11 @@ export class AudioEngine {
 
   configure(manifest: AudioManifest): void {
     this.manifest = manifest;
+  }
+
+  /** True once audio exists and the context is actually running (safe to schedule). */
+  isReady(): boolean {
+    return this.unlocked && this.ctx?.state === "running";
   }
 
   applySettings(settings: AudioSettings): void {
@@ -116,6 +123,40 @@ export class AudioEngine {
     }
   }
 
+  private async waitForRunning(timeoutMs: number): Promise<boolean> {
+    if (!this.ctx) return false;
+    this.kickResume();
+    if (this.ctx.state === "running") return true;
+    try {
+      await Promise.race([
+        Promise.resolve(this.ctx.resume()).catch(() => undefined),
+        new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
+      ]);
+    } catch {
+      /* fall through to the running-state check */
+    }
+    return (this.ctx?.state as AudioContextState | undefined) === "running";
+  }
+
+  private rememberBuffer(key: string, buffer: AudioBuffer): void {
+    this.buffers.delete(key);
+    this.buffers.set(key, buffer);
+    this.trimBuffers();
+  }
+
+  private trimBuffers(): void {
+    if (this.buffers.size <= MAX_DECODED_CLIPS) return;
+    const protectedKeys = new Set<string>();
+    if (this.activeVoice) protectedKeys.add(this.activeVoice.key);
+    if (this.activeFullPhoneme) protectedKeys.add(this.activeFullPhoneme.key);
+    if (this.sweepPhoneme) protectedKeys.add(`ph:${this.sweepPhoneme.grapheme}`);
+    if (this.musicId) protectedKeys.add(`music:${this.musicId}`);
+    for (const key of [...this.buffers.keys()]) {
+      if (this.buffers.size <= MAX_DECODED_CLIPS) break;
+      if (!protectedKeys.has(key)) this.buffers.delete(key);
+    }
+  }
+
   private applyVolumes(): void {
     if (!this.ctx || !this.voiceGain || !this.sfxGain || !this.musicGain) return;
     const t = this.ctx.currentTime;
@@ -146,7 +187,7 @@ export class AudioEngine {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const arr = await res.arrayBuffer();
         const decoded = await this.ctx!.decodeAudioData(arr);
-        this.buffers.set(key, decoded);
+        this.rememberBuffer(key, decoded);
         return decoded;
       } catch (err) {
         console.warn(`[audio] failed to load ${key}:`, err);
@@ -213,21 +254,12 @@ export class AudioEngine {
     const { interrupt = true, volumeScale = 1 } = opts;
     if (interrupt) this.stopVoice(25);
     const req = this.voiceReq;
-    if (this.ctx.state !== "running") {
-      try {
-        await Promise.race([
-          Promise.resolve(this.ctx.resume()).catch(() => undefined),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
-        ]);
-      } catch {
-        /* fall through to the running-state check below */
-      }
-    }
     // NEVER queue sources onto a suspended context: ctx.currentTime is frozen, so
     // timers would expire and later resume() would unleash all queued voices at once.
-    if (this.ctx.state !== "running") return false;
+    if (!(await this.waitForRunning(180))) return false;
     const buffer = await this.loadClip(key);
     if (!buffer || !this.ctx || !this.voiceGain || req !== this.voiceReq || this.ctx.state !== "running") return false;
+    this.rememberBuffer(key, buffer);
     if (interrupt) this.stopActiveVoice(20);
 
     const ctx = this.ctx;
@@ -257,6 +289,7 @@ export class AudioEngine {
       };
       this.activeVoice = {
         source,
+        key,
         stop: (fadeMs: number) => {
           if (settled) return;
           const t = ctx.currentTime;
@@ -289,13 +322,17 @@ export class AudioEngine {
   /** Sweep mode: fire-and-forget, crossfades the previous phoneme over ~40ms. */
   playPhonemeSweep(grapheme: string): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    this.kickResume();
     // Any pending/active full phoneme (exploration tap, hint, tap queue) yields to the sweep.
     this.fullPhonemeReq += 1;
+    if (!this.isReady()) {
+      this.kickResume();
+      return;
+    }
     const key = `ph:${grapheme}`;
     void (async () => {
       const buffer = await this.loadClip(key);
-      if (!buffer || !this.ctx) return;
+      if (!buffer || !this.ctx || !this.sfxGain || this.ctx.state !== "running") return;
+      this.rememberBuffer(key, buffer);
       this.fadeOutSweep(40);
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
@@ -352,22 +389,14 @@ export class AudioEngine {
   /** Tap / hint mode: full clean phoneme with ducking; resolves when done. */
   async playPhonemeFull(grapheme: string, opts: { interrupt?: boolean } = {}): Promise<void> {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    this.kickResume();
-    if (this.ctx.state !== "running") {
-      try {
-        await Promise.race([
-          Promise.resolve(this.ctx.resume()).catch(() => undefined),
-          new Promise<void>((resolve) => window.setTimeout(resolve, 180)),
-        ]);
-      } catch {
-        /* suspended contexts simply play silently; keep the game moving */
-      }
-    }
     const { interrupt = true } = opts;
     const reqId = ++this.fullPhonemeReq;
-    const buffer = await this.loadClip(`ph:${grapheme}`);
-    // A newer tap/sweep/hint superseded this request while the clip was loading.
-    if (!buffer || reqId !== this.fullPhonemeReq || !this.ctx || !this.sfxGain) return;
+    if (!(await this.waitForRunning(180))) return;
+    const key = `ph:${grapheme}`;
+    const buffer = await this.loadClip(key);
+    // A newer tap/sweep/hint superseded this request, or the context froze while loading.
+    if (!buffer || reqId !== this.fullPhonemeReq || !this.ctx || !this.sfxGain || this.ctx.state !== "running") return;
+    this.rememberBuffer(key, buffer);
     if (interrupt) {
       this.fadeOutSweep(20);
       this.fadeActiveFullPhoneme(20);
@@ -379,7 +408,7 @@ export class AudioEngine {
     source.connect(gain).connect(this.sfxGain);
     this.pushLog(`ph:${grapheme}`);
     this.duck();
-    this.activeFullPhoneme = { source, gain };
+    this.activeFullPhoneme = { source, gain, key };
     const finished = new Promise<void>((resolve) => {
       let done = false;
       const finish = () => {
@@ -399,7 +428,10 @@ export class AudioEngine {
   // ── Synthesized marimba note for syllable merges ─────────────────────────
   playMarimbaNote(index: number): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    this.kickResume();
+    if (!this.isReady()) {
+      this.kickResume();
+      return;
+    }
     const freq = MARIMBA_NOTES[Math.abs(index) % MARIMBA_NOTES.length]!;
     const t = this.ctx.currentTime;
     const out = this.ctx.createGain();
@@ -427,11 +459,17 @@ export class AudioEngine {
   // ── SFX ──────────────────────────────────────────────────────────────────
   playSfx(name: string, volumeScale = 1): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    this.kickResume();
-    this.pushLog(`sfx:${name}`);
+    if (!this.isReady()) {
+      this.kickResume();
+      return;
+    }
+    const key = `sfx:${name}`;
+    // Keep the synchronous log entry: tests and game logic observe the tap immediately.
+    this.pushLog(key);
     void (async () => {
-      const buffer = await this.loadClip(`sfx:${name}`);
-      if (!buffer || !this.ctx || !this.sfxGain) return;
+      const buffer = await this.loadClip(key);
+      if (!buffer || !this.ctx || !this.sfxGain || this.ctx.state !== "running") return;
+      this.rememberBuffer(key, buffer);
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
       const g = this.ctx.createGain();
@@ -481,6 +519,7 @@ export class AudioEngine {
     const source = this.ctx.createBufferSource();
     source.buffer = this.musicBuffer;
     source.loop = true;
+    if (this.musicId) this.rememberBuffer(`music:${this.musicId}`, this.musicBuffer);
     const gain = this.ctx.createGain();
     // Gentle fade-in to per-track scale (ocean ambience sits well below melodic loops).
     const t = this.ctx.currentTime;

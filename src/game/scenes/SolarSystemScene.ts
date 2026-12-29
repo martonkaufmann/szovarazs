@@ -12,6 +12,7 @@ import {
 } from "../../logic/solarLayout.ts";
 import { addCard, addIconButton, drawCard, hotspot, setPageBackdrop, txt } from "../ui.ts";
 import { upperWord } from "../../logic/textDisplay.ts";
+import { createFactActionButtons, type FactActionButtons } from "./ActivityShared.ts";
 import { panDownToMap } from "../skyTransition.ts";
 
 let introShownThisSession = false;
@@ -63,7 +64,6 @@ export class SolarSystemScene extends Phaser.Scene {
   private cardHandle!: { container: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics };
   private cardW = 0;
   private cardH = 0;
-  private cardAlpha = 1;
 
   private highlightContainer: Phaser.GameObjects.Container | null = null;
   private previewImg!: Phaser.GameObjects.Image;
@@ -71,8 +71,7 @@ export class SolarSystemScene extends Phaser.Scene {
   private kindText!: Phaser.GameObjects.Text;
   private factText!: Phaser.GameObjects.Text;
   private countText!: Phaser.GameObjects.Text;
-  private replayBtn!: Phaser.GameObjects.Container;
-  private nextBtn!: Phaser.GameObjects.Container;
+  private factButtons!: FactActionButtons;
 
   private cancelAmbientIntro: (() => void) | null = null;
   private dataIn: SolarSystemSceneData = {};
@@ -95,7 +94,6 @@ export class SolarSystemScene extends Phaser.Scene {
     this.zones = new Map();
     this.labels = new Map();
     this.highlightContainer = null;
-    this.cardAlpha = 1;
     this.cardW = 0;
     this.cardH = 0;
   }
@@ -182,8 +180,13 @@ export class SolarSystemScene extends Phaser.Scene {
     this.countText = txt(this, 0, 0, "", 18, "#B07A1E", { originX: 0 }).setDepth(42);
     this.factText = txt(this, 0, 0, DEFAULT_PROMPT, 23, "#3D2C20", { originX: 0, wrapWidth: 600 }).setDepth(42);
 
-    this.buildActionButtons();
-    this.setActionButtonsEnabled(false);
+    this.factButtons = createFactActionButtons(this, {
+      replayHotspot: "space-replay",
+      nextHotspot: "space-next-fact",
+      onReplay: () => this.replayFact(),
+      onNext: () => this.nextFact(),
+    });
+    this.factButtons.setEnabled(false);
     this.uiRevealTargets.push(this.cardHandle.container, this.previewImg, this.nameText, this.kindText, this.factText, this.countText, this.backBtn, this.hdrLeft, this.hdrRight);
     this.uiRevealTargets = [...new Set(this.uiRevealTargets)];
 
@@ -192,7 +195,6 @@ export class SolarSystemScene extends Phaser.Scene {
     if (this.dataIn.revealUi) {
       // Sky and planets are already at their exact final coordinates from the camera
       // pan landing frame; gently fade the info card, labels and header into view.
-      this.cardAlpha = 0;
       for (const obj of this.uiRevealTargets) {
         (obj as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Alpha).setAlpha(0);
       }
@@ -202,9 +204,6 @@ export class SolarSystemScene extends Phaser.Scene {
         duration: 420,
         delay: 60,
         ease: "Sine.Out",
-        onUpdate: () => {
-          this.cardAlpha = this.cardHandle.container.alpha;
-        },
       });
     }
 
@@ -366,61 +365,11 @@ export class SolarSystemScene extends Phaser.Scene {
     this.countText.setPosition(c.textX, c.y + 42);
     this.factText.setPosition(c.factX, c.y).setWordWrapWidth(c.factWrapW);
 
-    this.replayBtn.setPosition(c.replayX, c.y);
-    this.nextBtn.setPosition(c.nextX, c.y);
-    this.setActionButtonsEnabled(this.selectedId !== null);
+    this.factButtons.replayBtn.setPosition(c.replayX, c.y);
+    this.factButtons.nextBtn.setPosition(c.nextX, c.y);
+    this.factButtons.setEnabled(this.selectedId !== null);
     if (this.selectedId) this.updateSelectionVisual();
     this.syncSpaceSnapshot();
-  }
-
-  private buildActionButtons(): void {
-    // Replay speaker button
-    const repC = this.add.container(0, 0).setDepth(44);
-    const rg = this.add.graphics();
-    rg.fillStyle(0x45bfb3, 1);
-    rg.fillCircle(0, 0, 38);
-    rg.lineStyle(3, 0x2f8c83, 1);
-    rg.strokeCircle(0, 0, 38);
-    const spImg = this.add.image(0, 0, "ui:speaker").setDisplaySize(52, 52);
-    repC.add([rg, spImg]);
-    repC.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-    repC.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.replayFact());
-    this.replayBtn = repC;
-
-    // Next fact arrow button
-    const nextC = this.add.container(0, 0).setDepth(44);
-    const ng = this.add.graphics();
-    ng.fillStyle(0xffd23f, 1);
-    ng.fillCircle(0, 0, 38);
-    ng.lineStyle(3, 0xd99a1f, 1);
-    ng.strokeCircle(0, 0, 38);
-    ng.fillStyle(0x3d2c20, 1);
-    ng.beginPath();
-    ng.moveTo(-9, -14);
-    ng.lineTo(13, 0);
-    ng.lineTo(-9, 14);
-    ng.closePath();
-    ng.fillPath();
-    nextC.add(ng);
-    nextC.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-    nextC.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.nextFact());
-    this.nextBtn = nextC;
-  }
-
-  private setActionButtonsEnabled(enabled: boolean): void {
-    for (const [btn, id] of [
-      [this.replayBtn, "space-replay"],
-      [this.nextBtn, "space-next-fact"],
-    ] as const) {
-      btn.setVisible(enabled);
-      if (enabled) {
-        btn.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-        hotspot(this, { id, x: btn.x, y: btn.y, r: 40 });
-      } else {
-        btn.disableInteractive();
-        gameState.removeHotspot(id);
-      }
-    }
   }
 
   private selectBody(id: string): void {
@@ -475,7 +424,7 @@ export class SolarSystemScene extends Phaser.Scene {
       this.kindText.setText("válassz egy bolygót a képen");
       this.countText.setText("");
       this.factText.setText(DEFAULT_PROMPT);
-      this.setActionButtonsEnabled(false);
+      this.factButtons.setEnabled(false);
       this.syncSpaceSnapshot();
       return;
     }
@@ -487,7 +436,7 @@ export class SolarSystemScene extends Phaser.Scene {
     const factNum = this.factIndex + 1;
     this.countText.setText(`${factNum} / 3 érdekesség`);
     this.factText.setText(body.facts[this.factIndex]!);
-    this.setActionButtonsEnabled(true);
+    this.factButtons.setEnabled(true);
     this.syncSpaceSnapshot();
   }
 

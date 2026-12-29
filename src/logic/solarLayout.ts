@@ -99,7 +99,6 @@ export function halleyTailTriangles(
 }
 
 const PLANET_IDS = ["merkur", "venusz", "fold", "mars", "jupiter", "szaturnusz", "uranusz", "neptunusz"] as const;
-const PLANET_ID_SET = new Set<string>(PLANET_IDS);
 
 /** Hand-composed reference positions on 1280×720 sky field, scaled to any viewport below. */
 const BASE_POS: Readonly<Record<string, readonly [number, number]>> = {
@@ -166,10 +165,6 @@ interface MutableSpot {
   labelDy: number;
   labelW: number;
   labelH: number;
-}
-
-function beltSpotRadius(s: { r: number }): number {
-  return s.r;
 }
 
 function ellipseR0(dx: number, dy: number): number {

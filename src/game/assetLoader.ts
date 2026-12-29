@@ -33,47 +33,61 @@ export function loadImageAsset(tm: Phaser.Textures.TextureManager, key: string, 
   return task;
 }
 
+/** Load all listed images and return the ones that failed (empty means complete success). */
+export async function loadImagesDetailed(
+  tm: Phaser.Textures.TextureManager,
+  items: readonly ImageAssetRef[],
+): Promise<ImageAssetRef[]> {
+  const results = await Promise.all(items.map(async (item) => ({ item, ok: await loadImageAsset(tm, item.key, item.url) })));
+  return results.filter((r) => !r.ok).map((r) => r.item);
+}
+
 /** Resolve once all listed images have settled (each either added to cache or failed cleanly). */
 export async function loadImages(tm: Phaser.Textures.TextureManager, items: readonly ImageAssetRef[]): Promise<void> {
-  await Promise.all(items.map((item) => loadImageAsset(tm, item.key, item.url)));
+  await loadImagesDetailed(tm, items);
 }
 
 /**
- * Fire-and-forget background prefetch with bounded concurrency, in priority order.
- * Shares in-flight requests with `ensureImages` / `loadImages`.
+ * Priority background prefetch with bounded concurrency, in priority order.
+ * Shares the one scheduler/worker budget with the map's background plan and
+ * reuses in-flight requests from `ensureImages` / `loadImages`.
  */
 export function preloadInBackground(
   tm: Phaser.Textures.TextureManager,
   items: readonly ImageAssetRef[],
   opts: { concurrency?: number } = {},
 ): void {
-  const queue = items.filter((item) => !tm.exists(item.key));
-  if (queue.length === 0) return;
-  let cursor = 0;
-  const count = Math.max(1, Math.min(opts.concurrency ?? 4, queue.length));
-  const worker = async (): Promise<void> => {
-    while (cursor < queue.length) {
-      const item = queue[cursor]!;
-      cursor += 1;
-      await loadImageAsset(tm, item.key, item.url);
-    }
-  };
-  void Promise.all(Array.from({ length: count }, () => worker()));
+  const fresh = items.filter((item) => !tm.exists(item.key) && !inFlight.has(item.key));
+  if (fresh.length === 0) return;
+  urgentLimit = Math.max(1, Math.min(opts.concurrency ?? BACKGROUND_PREFETCH_CONCURRENCY, BACKGROUND_PREFETCH_CONCURRENCY));
+  for (const item of fresh) urgentQueue.push({ tm, item });
+  pumping = true;
+  notifyBgStats();
+  pumpBackgroundQueue();
 }
 
 /**
- * Load any missing images and run `done` once settled (synchronously when already cached).
+ * Load any missing images and run `done` once all have loaded (synchronously when
+ * already cached). On failure `onError` receives the failed refs; `done` is NOT
+ * called, so callers never mount objects with missing textures.
  * Offline play still works because the Service Worker precaches every PNG.
- * Returns a cancel function that suppresses the callback.
+ * Returns a cancel function that suppresses callbacks.
  */
-export function ensureImages(scene: Phaser.Scene, items: readonly ImageAssetRef[], done: () => void): () => void {
+export function ensureImages(
+  scene: Phaser.Scene,
+  items: readonly ImageAssetRef[],
+  done: () => void,
+  onError?: (failed: readonly ImageAssetRef[]) => void,
+): () => void {
   if (items.every((item) => scene.textures.exists(item.key))) {
     done();
     return () => {};
   }
   let cancelled = false;
-  void loadImages(scene.textures, items).then(() => {
-    if (!cancelled) done();
+  void loadImagesDetailed(scene.textures, items).then((failed) => {
+    if (cancelled) return;
+    if (failed.length === 0) done();
+    else onError?.(failed);
   });
   return () => {
     cancelled = true;
@@ -95,22 +109,35 @@ interface SchedulerStats {
   pendingTier1: number;
 }
 
+interface UrgentImage {
+  tm: Phaser.Textures.TextureManager;
+  item: ImageAssetRef;
+}
+
 let bgTm: Phaser.Textures.TextureManager | null = null;
 let bgQueue: PrefetchPlanItem[] = [];
+let urgentQueue: UrgentImage[] = [];
+let urgentLimit = BACKGROUND_PREFETCH_CONCURRENCY;
+let urgentRunning = 0;
 let bgRunning = 0;
 let pumping = false;
+let schedulerGeneration = 0;
 const httpInFlight = new Map<string, Promise<void>>();
 const warmedHttp = new Set<string>();
 const statsListeners = new Set<(s: SchedulerStats) => void>();
+let lastStatsKey = "";
 
 function currentBgStats(): SchedulerStats {
   let pendingTier1 = 0;
   for (const t of bgQueue) if (t.tier === 1) pendingTier1 += 1;
-  return { pending: bgQueue.length, running: bgRunning, pendingTier1 };
+  return { pending: bgQueue.length + urgentQueue.length, running: bgRunning, pendingTier1 };
 }
 
 function notifyBgStats(): void {
   const s = currentBgStats();
+  const key = `${s.pending}:${s.running}:${s.pendingTier1}`;
+  if (key === lastStatsKey) return;
+  lastStatsKey = key;
   for (const fn of statsListeners) {
     try { fn(s); } catch { /* listener errors must never break scheduler */ }
   }
@@ -156,30 +183,62 @@ async function warmHttpCached(url: string): Promise<void> {
 
 function isAlreadySatisfied(item: PrefetchPlanItem): boolean {
   if (item.kind === "texture") {
-    return Boolean(bgTm && item.textureKey && bgTm.exists(item.textureKey));
+    const key = item.textureKey;
+    return Boolean(key && ((bgTm && bgTm.exists(key)) || inFlight.has(key)));
   }
-  return warmedHttp.has(item.url);
+  return warmedHttp.has(item.url) || httpInFlight.has(item.url);
 }
 
 function pumpBackgroundQueue(): void {
   if (!pumping) return;
-  while (bgRunning < BACKGROUND_PREFETCH_CONCURRENCY && bgQueue.length > 0) {
+  while (bgRunning < BACKGROUND_PREFETCH_CONCURRENCY) {
+    const generation = schedulerGeneration;
+    const launch = (tm: Phaser.Textures.TextureManager, key: string, url: string, urgent: boolean): void => {
+      bgRunning += 1;
+      if (urgent) urgentRunning += 1;
+      notifyBgStats();
+      const run = loadImageAsset(tm, key, url);
+      void Promise.resolve(run)
+        .catch(() => false)
+        .finally(() => {
+          if (generation !== schedulerGeneration) return;
+          bgRunning -= 1;
+          if (urgent) urgentRunning -= 1;
+          notifyBgStats();
+          pumpBackgroundQueue();
+        });
+    };
+
+    while (urgentQueue.length > 0 && urgentRunning < urgentLimit && bgRunning < BACKGROUND_PREFETCH_CONCURRENCY) {
+      const next = urgentQueue.shift()!;
+      if (next.tm.exists(next.item.key) || inFlight.has(next.item.key)) continue;
+      launch(next.tm, next.item.key, next.item.url, true);
+    }
+    if (bgRunning >= BACKGROUND_PREFETCH_CONCURRENCY) break;
+
+    if (bgQueue.length === 0) break;
     const item = bgQueue.shift()!;
-    if (isAlreadySatisfied(item)) continue;
-    bgRunning += 1;
-    notifyBgStats();
-    const run = item.kind === "texture"
-      ? loadImageAsset(bgTm!, item.textureKey!, item.url)
-      : warmHttpCached(item.url);
-    void Promise.resolve(run)
-      .catch(() => undefined)
-      .finally(() => {
-        bgRunning -= 1;
-        notifyBgStats();
-        pumpBackgroundQueue();
-      });
+    if (isAlreadySatisfied(item)) {
+      // Satisfied while queued (e.g. foreground loaded it): keep looking without consuming a slot.
+      continue;
+    }
+    if (item.kind === "texture" && item.textureKey && bgTm) {
+      launch(bgTm, item.textureKey, item.url, false);
+    } else {
+      bgRunning += 1;
+      notifyBgStats();
+      const run = warmHttpCached(item.url);
+      void Promise.resolve(run)
+        .catch(() => undefined)
+        .finally(() => {
+          if (generation !== schedulerGeneration) return;
+          bgRunning -= 1;
+          notifyBgStats();
+          pumpBackgroundQueue();
+        });
+    }
   }
-  if (bgQueue.length === 0 && bgRunning === 0) notifyBgStats();
+  if (bgQueue.length === 0 && urgentQueue.length === 0 && bgRunning === 0) notifyBgStats();
 }
 
 /**
@@ -197,18 +256,18 @@ export function updateBackgroundPrefetch(
   pumpBackgroundQueue();
 }
 
-/** Immediate one-shot foreground boost: start HTTP warming for specific URLs right away (bounded with inFlight dedup). */
-export function warmHttpBatch(urls: readonly string[]): void {
-  for (const u of urls) void warmHttpCached(u);
-}
-
 /** Test-only reset of module-level queue caches. */
 export function _resetBackgroundPrefetchForTests(): void {
+  schedulerGeneration += 1;
   pumping = false;
   bgQueue = [];
+  urgentQueue = [];
+  urgentLimit = BACKGROUND_PREFETCH_CONCURRENCY;
+  urgentRunning = 0;
   bgRunning = 0;
   bgTm = null;
   httpInFlight.clear();
   warmedHttp.clear();
   statsListeners.clear();
+  lastStatsKey = "";
 }

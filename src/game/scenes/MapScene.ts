@@ -82,7 +82,6 @@ export class MapScene extends Phaser.Scene {
   private logicalW = MAP_REFERENCE_WIDTH;
   private logicalH = MAP_REFERENCE_HEIGHT;
   private dataIn: MapSceneData = {};
-  private celebrating = false;
   private readonly handleScaleResize = (): void => {
     if (!this.scene.isActive()) return;
     this.layoutMap();
@@ -94,7 +93,6 @@ export class MapScene extends Phaser.Scene {
 
   init(data: MapSceneData = {}): void {
     this.dataIn = data;
-    this.celebrating = false;
     this.islandViews = [];
     this.islandPositions = {};
     this.waves = [];
@@ -116,7 +114,6 @@ export class MapScene extends Phaser.Scene {
     const newlyUnlocked = gameState.recentlyUnlocked;
     const celebrationTarget: IslandId | null = newlyUnlocked ?? this.dataIn.celebrateIslandId ?? null;
     gameState.recentlyUnlocked = null;
-    this.celebrating = newlyUnlocked !== null;
 
     gameState.sceneContext = { key: "Map", data: {} };
     gameState.setSnapshot("Map", {
@@ -260,8 +257,9 @@ export class MapScene extends Phaser.Scene {
     // Boot straight into the islands map (no wake screen). Remove the opaque HTML
     // splash only after Map has painted its first complete frame, atomically with
     // readiness flags so tests/users never see a blank gap.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
+    let readyRaf = requestAnimationFrame(() => {
+      readyRaf = requestAnimationFrame(() => {
+        if (!this.scene.isActive()) return;
         document.getElementById("boot-loader")?.remove();
         const w = window as unknown as { __szovarazsReady?: boolean };
         w.__szovarazsReady = true;
@@ -290,6 +288,7 @@ export class MapScene extends Phaser.Scene {
     this.input.once(Phaser.Input.Events.POINTER_DOWN, cancelAmbientGreeting);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      cancelAnimationFrame(readyRaf);
       unsubscribePrefetchStats();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
       this.restoreFixedViewport();

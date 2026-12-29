@@ -486,3 +486,46 @@ describe("persistence migration and failure safety", () => {
     }
   });
 });
+
+describe("progress normalization and challenge validation hardening", () => {
+  it("rejects 3/1/1 mode bags and falls back to a valid 2/2/1 bag while keeping points", () => {
+    const normalized = normalizeProgress({
+      islandGoals: { otthon: { points: 2, modeBag: ["trace", "trace", "trace", "order", "match"] } },
+    });
+    const goal = normalized.islandGoals.otthon;
+    expect(goal.points).toBe(2);
+    expect(goal.modeBag).toEqual(createFreshProgress().islandGoals.otthon.modeBag);
+    const counts = ["trace", "order", "match"].map((m) => goal.modeBag.filter((v) => v === m).length).sort();
+    expect(counts).toEqual([1, 2, 2]);
+  });
+
+  it("normalizes non-finite and overflowing saved counters to finite bounded values", () => {
+    const normalized = normalizeProgress({
+      islands: { otthon: { anya: { met: true, summoned: Infinity, hinted: -Infinity } } },
+      islandGoals: { otthon: { points: Infinity } },
+      stats: { roundsCompleted: Number.POSITIVE_INFINITY },
+    });
+    const wp = normalized.islands.otthon.anya;
+    expect(wp).toEqual({ met: true, summoned: 0, hinted: 0, lastPracticedAt: null });
+    expect(normalized.islandGoals.otthon.points).toBe(0);
+    expect(normalized.stats.roundsCompleted).toBe(0);
+
+    const huge = normalizeProgress({
+      islands: { otthon: { anya: { summoned: 1e300 } } },
+      stats: { roundsCompleted: 1e300 },
+    });
+    expect(Number.isFinite(huge.islands.otthon.anya?.summoned)).toBe(true);
+    expect(Number.isFinite(huge.stats.roundsCompleted)).toBe(true);
+  });
+
+  it("does not award island points for unknown words or words from another island", () => {
+    const state = createFreshProgress();
+    expect(completeWordChallenge(state, "otthon", "nincs_ilyen_szo", { awardPoint: true })).toEqual(state);
+
+    const foreignId = ISLAND_WORDS.allatok[0]!.id;
+    const after = completeWordChallenge(state, "otthon", foreignId, { awardPoint: true });
+    expect(after).toEqual(state);
+    expect(islandPoints(after, "otthon")).toBe(0);
+    expect(wordProgress(after, foreignId).met).toBe(false);
+  });
+});

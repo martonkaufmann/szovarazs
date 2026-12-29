@@ -11,7 +11,6 @@ import { SPACE_ICON_FILES } from "../src/data/solarSystem.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pub = join(root, "public");
-const src = join(root, "src");
 
 function fileProblems(abs: string, label: string, minBytes: number): string[] {
   if (!existsSync(abs)) return [`missing ${label}`];

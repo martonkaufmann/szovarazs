@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ISLANDS } from "../src/data/islands.ts";
+import { ISLANDS, WORDS_PER_ISLAND } from "../src/data/islands.ts";
 import {
   HUD_BOOK_ICON_SIZE,
+  MAP_ISLAND_COUNT,
   MAP_ISLAND_HIT_RADIUS,
+  MAP_LUSH_STAGES,
   MAP_REFERENCE_HEIGHT,
   MAP_REFERENCE_WIDTH,
   MIN_ISLAND_SPACING,
@@ -105,5 +107,16 @@ describe("organic single-screen 11-island map layout", () => {
     const tall = mapHudLayout(1280, 960);
     expect(tall.album).toEqual({ x: 82, y: 892 });
     expect(tall.mascot).toEqual({ x: 1200, y: 892 });
+  });
+});
+
+
+describe("map layout constants stay in sync with curriculum data", () => {
+  it("derives island count, lush stages and golden-aura threshold from the real data constants", () => {
+    expect(MAP_ISLAND_COUNT).toBe(ISLANDS.length);
+    expect(mapLushStage(MAP_LUSH_STAGES - 1)).toBe(MAP_LUSH_STAGES - 1);
+    expect(mapLushStage(MAP_LUSH_STAGES)).toBe(MAP_LUSH_STAGES - 1);
+    expect(hasGoldenAura(WORDS_PER_ISLAND - 1)).toBe(false);
+    expect(hasGoldenAura(WORDS_PER_ISLAND)).toBe(true);
   });
 });

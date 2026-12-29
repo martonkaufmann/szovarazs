@@ -101,3 +101,19 @@ describe("shared image loader & background prefetch", () => {
     expect(called).toBe(false);
   });
 });
+
+describe("ensureImages failure handling", () => {
+  it("reports failed images via onError instead of invoking the ready callback", async () => {
+    vi.stubGlobal("Image", FakeImage);
+    const { tm } = makeFakeTm();
+    let ready = false;
+    const onError = vi.fn();
+    ensureImages({ textures: tm } as never, refs(1), () => {
+      ready = true;
+    }, onError);
+    FakeImage.created[0]!.fireError();
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+    expect(ready).toBe(false);
+    expect(onError.mock.calls[0]![0]).toEqual(refs(1));
+  });
+});

@@ -10,9 +10,7 @@ import {
   openApp,
   seedProgress,
   snap,
-  tapHotspot,
   traceCurrentLetter,
-  waitScene,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {

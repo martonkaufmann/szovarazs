@@ -12,7 +12,9 @@ import {
   _resetBackgroundPrefetchForTests,
   BACKGROUND_PREFETCH_CONCURRENCY,
   loadImages,
+  getBackgroundPrefetchStats,
   onBackgroundPrefetchStats,
+  preloadInBackground,
   updateBackgroundPrefetch,
 } from "../src/game/assetLoader.ts";
 
@@ -232,5 +234,83 @@ describe("shared priority background scheduler", () => {
     await expect(fgShared).resolves.toBeUndefined();
 
     releaseFetch();
+  });
+});
+
+describe("shared scheduler in-flight dedupe and unified concurrency budget", () => {
+  beforeEach(() => {
+    _resetBackgroundPrefetchForTests();
+    FakeImg.all = [];
+  });
+  afterEach(() => {
+    _resetBackgroundPrefetchForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it("does not enqueue duplicate in-flight HTTP work when the plan is refreshed", async () => {
+    const startedUrls: string[] = [];
+    const resolvers = new Map<string, () => void>();
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      startedUrls.push(url);
+      return new Promise((resolve) => {
+        resolvers.set(url, () => resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(2)) }));
+      });
+    }));
+    const fakeTm = { exists: () => false } as unknown as Phaser.Textures.TextureManager;
+    const base = [
+      { id: "a", url: "/a.mp3", kind: "http" as const, tier: 1 as const },
+      { id: "b", url: "/b.mp3", kind: "http" as const, tier: 1 as const },
+      { id: "c", url: "/c.mp3", kind: "http" as const, tier: 1 as const },
+    ];
+    updateBackgroundPrefetch(fakeTm, base);
+    expect(startedUrls).toEqual(["/a.mp3", "/b.mp3", "/c.mp3"]);
+
+    // Refresh while all three are still in flight, adding one new item.
+    updateBackgroundPrefetch(fakeTm, [...base, { id: "d", url: "/d.mp3", kind: "http" as const, tier: 1 as const }]);
+    expect(startedUrls).toEqual(["/a.mp3", "/b.mp3", "/c.mp3"]);
+
+    resolvers.get("/c.mp3")!();
+    await vi.waitFor(() => expect(startedUrls).toEqual(["/a.mp3", "/b.mp3", "/c.mp3", "/d.mp3"]));
+    for (const u of ["/a.mp3", "/b.mp3", "/d.mp3"]) resolvers.get(u)!();
+    await vi.waitFor(() => {
+      expect(getBackgroundPrefetchStats().pending).toBe(0);
+      expect(getBackgroundPrefetchStats().running).toBe(0);
+    });
+  });
+
+  it("shares one concurrency budget between the background plan and urgent trace prefetch", async () => {
+    const resolvers = new Map<string, () => void>();
+    vi.stubGlobal("fetch", vi.fn((url: string) => new Promise((resolve) => {
+      resolvers.set(url, () => resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(2)) }));
+    })));
+    vi.stubGlobal("Image", FakeImg);
+    const keys = new Set<string>();
+    const fakeTm = {
+      exists: (k: string) => keys.has(k),
+      addImage: (k: string) => { keys.add(k); },
+    } as unknown as Phaser.Textures.TextureManager;
+
+    updateBackgroundPrefetch(fakeTm, [
+      { id: "a", url: "/a.mp3", kind: "http", tier: 1 },
+      { id: "b", url: "/b.mp3", kind: "http", tier: 1 },
+      { id: "c", url: "/c.mp3", kind: "http", tier: 1 },
+    ]);
+    preloadInBackground(fakeTm, [
+      { key: "t0", url: "/t0.png" },
+      { key: "t1", url: "/t1.png" },
+    ], { concurrency: 2 });
+    // All three shared slots are busy, so no trace image starts yet.
+    expect(FakeImg.all).toHaveLength(0);
+
+    resolvers.get("/a.mp3")!();
+    await vi.waitFor(() => expect(FakeImg.all).toHaveLength(1));
+    resolvers.get("/b.mp3")!();
+    await vi.waitFor(() => expect(FakeImg.all).toHaveLength(2));
+    // Never exceed the shared 3-request budget.
+    expect(getBackgroundPrefetchStats().running).toBeLessThanOrEqual(BACKGROUND_PREFETCH_CONCURRENCY);
+
+    resolvers.get("/c.mp3")!();
+    for (const img of [...FakeImg.all]) img.onload?.();
+    await vi.waitFor(() => expect(getBackgroundPrefetchStats().pending).toBe(0));
   });
 });

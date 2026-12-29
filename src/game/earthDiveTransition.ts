@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { gameState } from "./GameContext.ts";
+import { captureGameFrame, runCameraTransition } from "./cameraTransition.ts";
 import { loadImages, type ImageAssetRef } from "./assetLoader.ts";
 import { computeEarthLayout } from "../logic/earthLayout.ts";
 import {
@@ -54,17 +55,6 @@ export function buildEarthSourceCanvas(scene: Phaser.Scene, width: number, heigh
   const { cx, cy, r } = layout.globe;
   drawEarthCrossSection(ctx, cx, cy, r);
   return canvas;
-}
-
-function captureGameFrame(game: Phaser.Game): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error("snapshot timeout")), 2000);
-    game.renderer.snapshot((snap) => {
-      window.clearTimeout(timer);
-      if (typeof HTMLImageElement !== "undefined" && snap instanceof HTMLImageElement) resolve(snap);
-      else reject(new Error("snapshot returned non-image"));
-    }, "image/png");
-  });
 }
 
 function drawDiveFrame(
@@ -141,70 +131,25 @@ function runDiveAnimation(opts: {
   onComplete: () => void;
 }): boolean {
   const { scene, direction, mapImg, earthCanvas, logicalW, logicalH, onComplete } = opts;
-  const g = earthDiveGeometry(logicalW, logicalH);
-  const texKey = `earth-dive-frame:${scene.scene.key}:${Date.now()}`;
-  const canvasTex = scene.textures.createCanvas(texKey, Math.round(logicalW), Math.round(logicalH));
-  if (!canvasTex) return false;
-  const ctx = canvasTex.getContext();
-
-  const viewW = scene.scale.width || logicalW;
-  const viewH = scene.scale.height || logicalH;
-  const overlayImg = scene.add.image(viewW / 2, viewH / 2, texKey).setDisplaySize(viewW, viewH).setDepth(10000);
-
-  let finished = false;
-  let cleaned = false;
-  let fallbackCleanupTimer: number | null = null;
-  let safetyTimer = 0;
-
-  const cleanup = (): void => {
-    if (cleaned) return;
-    cleaned = true;
-    window.clearTimeout(safetyTimer);
-    if (fallbackCleanupTimer !== null) window.clearTimeout(fallbackCleanupTimer);
-    scene.events.off("shutdown", cleanup);
-    if (overlayImg.active) overlayImg.destroy();
-    if (scene.textures.exists(texKey)) scene.textures.remove(texKey);
-    if (scene.input) scene.input.enabled = true;
-    activeDive = false;
-  };
-
-  const renderProgress = (t: number): void => {
-    const clamped = Math.max(0, Math.min(1, t));
-    const alpha = earthDivePitch(direction, clamped, g.alphaFinal);
-    const envelope = direction === "down" ? Math.sin(Math.PI * clamped) : Math.sin(Math.PI * (1 - clamped));
-    drawDiveFrame(ctx, canvasTex, g, mapImg, earthCanvas, alpha, envelope);
-  };
-
-  const finish = (): void => {
-    if (finished) return;
-    finished = true;
-    onComplete();
-    fallbackCleanupTimer = window.setTimeout(() => {
-      if (!cleaned && !scene.scene.isActive()) cleanup();
-    }, 300);
-  };
-
-  safetyTimer = window.setTimeout(finish, EARTH_DIVE_DURATION_MS + 4000);
-  renderProgress(0);
-  if (scene.input) scene.input.enabled = false;
-  gameState.patchSnapshot({ earthDive: direction });
-  scene.events.once("shutdown", cleanup);
-
-  const progressObj = { t: 0 };
-  scene.tweens.add({
-    targets: progressObj,
-    t: 1,
-    duration: EARTH_DIVE_DURATION_MS,
-    ease: "Linear",
-    onUpdate: () => {
-      if (!cleaned) renderProgress(progressObj.t);
+  return runCameraTransition({
+    scene,
+    direction,
+    glowDirection: "down",
+    mapImg,
+    sourceCanvas: earthCanvas,
+    logicalW,
+    logicalH,
+    geometry: earthDiveGeometry(logicalW, logicalH),
+    durationMs: EARTH_DIVE_DURATION_MS,
+    texKeyPrefix: "earth-dive-frame",
+    snapshotKey: "earthDive",
+    pitch: earthDivePitch,
+    renderFrame: (ctx, tex, g, frameMap, source, alpha, glow) => {
+      drawDiveFrame(ctx, tex, g, frameMap, source as HTMLCanvasElement, alpha, glow);
     },
-    onComplete: () => {
-      renderProgress(1);
-      finish();
-    },
+    onComplete,
+    onCleanup: () => { activeDive = false; },
   });
-  return true;
 }
 
 export function diveDownToEarthLayers(fromScene: Phaser.Scene, refs: readonly ImageAssetRef[]): void {

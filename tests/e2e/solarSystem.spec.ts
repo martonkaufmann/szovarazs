@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { FAST_QUERY, expectAudioContains, getState, openApp, snap, tapHotspot, waitScene } from "./helpers.ts";
 import { CELESTIAL_BODIES } from "../../src/data/solarSystem.ts";
-import { SPACE_BODY_SPOTS } from "../../src/logic/solarLayout.ts";
 
 function trackErrors(page: Parameters<typeof openApp>[0]): string[] {
   const errors: string[] = [];

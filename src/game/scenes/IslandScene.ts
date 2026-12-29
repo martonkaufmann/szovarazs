@@ -9,7 +9,7 @@ import { ObjectActor } from "../actors/ObjectActor.ts";
 import { Mascot } from "../actors/Mascot.ts";
 import { promoteIslandPrefetch, startSceneWarm } from "../sceneNav.ts";
 import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
-import { addIconButton, addCard, hotspot, pressBounce, setPageBackdrop, showWordBadge } from "../ui.ts";
+import { addIconButton, addCard, hotspot, setPageBackdrop, showWordBadge } from "../ui.ts";
 
 const ISLAND_PLAY_BUTTON_DELAY_MS = 3500;
 const ISLAND_PLAY_BUTTON_FADE_MS = 700;
@@ -58,7 +58,6 @@ export class IslandScene extends Phaser.Scene {
   private islandId: IslandId = "otthon";
   private dataIn: IslandSceneData = { islandId: "otthon" };
   private mascot!: Mascot;
-  private panelVisible = false;
 
   constructor() {
     super({ key: "Island" });
@@ -67,7 +66,6 @@ export class IslandScene extends Phaser.Scene {
   init(data: IslandSceneData): void {
     this.dataIn = data;
     this.islandId = data.islandId;
-    this.panelVisible = false;
   }
 
   create(): void {

@@ -16,7 +16,6 @@
  *   startup is idempotent and does not grow session history.
  */
 
-const GUARD_KEY = "szGuard";
 const GUARD_VERSION = 1;
 /** Number of `below` guard entries behind the single `top` entry. */
 const GUARD_BELOW_ENTRIES = 4;

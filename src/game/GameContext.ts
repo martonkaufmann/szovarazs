@@ -3,7 +3,7 @@
 import { AudioEngine } from "../audio/AudioEngine.ts";
 import type { IslandId } from "../data/islands.ts";
 import { ISLAND_BY_ID, ISLANDS, ISLAND_POINTS_NEEDED } from "../data/islands.ts";
-import { ISLAND_WORDS, WORD_BY_ID, type WordDef } from "../data/words.ts";
+import { ISLAND_WORDS, type WordDef } from "../data/words.ts";
 import {
   completeWordChallenge,
   completeRound,
@@ -11,7 +11,6 @@ import {
   islandGoal,
   isIslandUnlocked,
   loadProgress,
-  recordSummon,
   resetProgress,
   saveProgress,
   checkStorageWritable,
@@ -88,15 +87,6 @@ class GameState {
     for (const fn of this.storageListeners) fn(failed);
   }
 
-  /** Awaken/summon a word (with optional hint) without awarding island points. */
-  recordSummon(wordId: string, opts: { hinted?: boolean } = {}): ProgressState {
-    const word = WORD_BY_ID[wordId];
-    if (!word) return this.progress;
-    const after = recordSummon(this.progress, wordId, { ...opts, now: Date.now() });
-    this.setProgress(after);
-    return after;
-  }
-
   /**
    * One completed word challenge in the unified island game: awakens the word
    * and awards one island point ONLY when this completion newly awakened a word
@@ -114,7 +104,7 @@ class GameState {
       awardPoint: opts.awardPoint,
       now: Date.now(),
     });
-    this.setProgress(after);
+    if (after !== before) this.setProgress(after);
     const island = ISLAND_BY_ID[islandId];
     const nextIsland = ISLANDS[island.index + 1];
     if (!this.progress.settings.unlockAll && nextIsland && !isIslandUnlocked(before, nextIsland.id) && isIslandUnlocked(after, nextIsland.id)) {

@@ -185,10 +185,8 @@ export const ISLAND_WORDS: Readonly<Record<IslandId, readonly WordDef[]>> = Obje
 ) as Record<IslandId, readonly WordDef[]>;
 
 /** Every grapheme tile used across all words, sorted Hungarian-alphabet-ish. */
-export const ALL_GRAPHEMES: readonly string[] = [...new Set(WORDS.flatMap((w) => w.graphemes))].sort((a, b) => {
-  const order = "aábcdeéfghiíjklmnoóöőpqrstuúüűvwxyz";
-  return a.localeCompare(b, "hu");
-});
+export const ALL_GRAPHEMES: readonly string[] = [...new Set(WORDS.flatMap((w) => w.graphemes))]
+  .sort((a, b) => a.localeCompare(b, "hu"));
 
 /** Check whether two words are a one-grapheme minimal pair (same length, differ in 1 tile). */
 export function isMinimalPair(a: WordDef, b: WordDef): boolean {

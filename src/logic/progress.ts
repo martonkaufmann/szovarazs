@@ -109,30 +109,37 @@ function clampInt(value: unknown, min: number, max: number, fallback = 0): numbe
   return Math.min(max, Math.max(min, Math.floor(value)));
 }
 
+function normalizeCount(value: unknown): number {
+  const numeric = typeof value === "number" ? value : Number(value);
+  return clampInt(numeric, 0, Number.MAX_SAFE_INTEGER);
+}
+
 function normalizeWordProgress(raw: unknown): WordProgress {
   const base = emptyWordProgress();
   if (typeof raw !== "object" || raw === null) return base;
   const r = raw as Partial<WordProgress>;
   return {
     met: r.met === true,
-    summoned: Math.max(0, Math.floor(Number(r.summoned) || 0)),
-    hinted: Math.max(0, Math.floor(Number(r.hinted) || 0)),
+    summoned: normalizeCount(r.summoned),
+    hinted: normalizeCount(r.hinted),
     lastPracticedAt: typeof r.lastPracticedAt === "number" && Number.isFinite(r.lastPracticedAt) ? r.lastPracticedAt : null,
   };
 }
 
-function normalizeGoal(raw: unknown, islandId: IslandId, fallback: IslandGoalProgress): IslandGoalProgress {
+function normalizeGoal(raw: unknown, fallback: IslandGoalProgress): IslandGoalProgress {
   if (typeof raw !== "object" || raw === null) return { points: fallback.points, modeBag: [...fallback.modeBag] };
   const r = raw as { points?: unknown; modeBag?: unknown };
   const points = clampInt(r.points, 0, ISLAND_POINTS_NEEDED, fallback.points);
   let modeBag = [...fallback.modeBag];
-  if (Array.isArray(r.modeBag) && r.modeBag.length === ISLAND_POINTS_NEEDED) {
-    const valid = r.modeBag.every(isMiniGameMode);
-    // 5 cards covering all 3 modes is necessarily a 2/2/1 split. Legacy
-    // two-mode v2 bags fail this check and get a fresh three-mode bag while
-    // `points` (and all word progress) above are preserved.
-    if (valid && new Set(r.modeBag).size === MINI_GAME_MODES.length) {
-      modeBag = [...(r.modeBag as MiniGameMode[])];
+  const rawBag = r.modeBag;
+  if (Array.isArray(rawBag) && rawBag.length === ISLAND_POINTS_NEEDED) {
+    const valid = rawBag.every(isMiniGameMode);
+    // A valid 5-card bag always has one mode once and the other two twice (2/2/1).
+    const counts = MINI_GAME_MODES
+      .map((mode) => rawBag.filter((value) => value === mode).length)
+      .sort((a, b) => a - b);
+    if (valid && counts[0] === 1 && counts[1] === 2 && counts[2] === 2) {
+      modeBag = [...(rawBag as MiniGameMode[])];
     }
   }
   return { points, modeBag };
@@ -153,7 +160,7 @@ export function normalizeProgress(raw: unknown): ProgressState {
     for (const word of ISLAND_WORDS[island.id]) {
       fresh.islands[island.id][word.id] = normalizeWordProgress(rawWords?.[word.id]);
     }
-    fresh.islandGoals[island.id] = normalizeGoal(r.islandGoals?.[island.id], island.id, fresh.islandGoals[island.id]);
+    fresh.islandGoals[island.id] = normalizeGoal(r.islandGoals?.[island.id], fresh.islandGoals[island.id]);
   }
   fresh.settings = {
     voiceVolume: clamp01(r.settings?.voiceVolume, fresh.settings.voiceVolume),
@@ -161,7 +168,7 @@ export function normalizeProgress(raw: unknown): ProgressState {
     musicVolume: clamp01(r.settings?.musicVolume, fresh.settings.musicVolume),
     unlockAll: r.settings?.unlockAll === true,
   };
-  fresh.stats.roundsCompleted = Math.max(0, Math.floor(Number(r.stats?.roundsCompleted) || 0));
+  fresh.stats.roundsCompleted = normalizeCount(r.stats?.roundsCompleted);
   return fresh;
 }
 
@@ -251,6 +258,8 @@ export function completeWordChallenge(
   wordId: string,
   opts: { hinted?: boolean; awardPoint?: boolean; now?: number } = {},
 ): ProgressState {
+  const word = WORD_BY_ID[wordId];
+  if (!word || word.islandId !== islandId) return state;
   const wasMet = wordProgress(state, wordId).met;
   let after = recordSummon(state, wordId, { hinted: opts.hinted, now: opts.now });
   if (opts.awardPoint !== false && !wasMet) after = awardIslandPoint(after, islandId);

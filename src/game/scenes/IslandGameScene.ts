@@ -12,11 +12,10 @@ import {
   hasMinDragTravel,
   pointAtSample,
   sampleArc,
-  traceCorridorRadius,
   traceFinishGrace,
   traceStartTouchRadius,
 } from "../../logic/traceMath.ts";
-import { islandPoints, isIslandBarren, wordProgress, type MiniGameMode, type RoundActivity } from "../../logic/progress.ts";
+import { islandPoints, isIslandBarren, wordProgress, type MiniGameMode } from "../../logic/progress.ts";
 import {
   buildIslandGameRound,
   makeMatchChoices,
@@ -211,8 +210,6 @@ export class IslandGameScene extends Phaser.Scene {
   private orderDragging: { tile: OrderTileVisual; pointerId: number; grabDX: number; grabDY: number } | null = null;
   private orderHintTweens: Phaser.Tweens.Tween[] = [];
   private orderHintObjects: Phaser.GameObjects.GameObject[] = [];
-  private orderHintG: Phaser.GameObjects.Graphics | null = null;
-  private orderHintGhost: Phaser.GameObjects.Container | null = null;
   private orderWrongTries = 0;
 
   // Word-to-picture matching state
@@ -304,6 +301,10 @@ export class IslandGameScene extends Phaser.Scene {
     });
 
     this.setupChallenge(0);
+  }
+
+  private isCurrent(token: number): boolean {
+    return token === this.runToken && this.scene.isActive();
   }
 
   private addHotspot(item: Hotspot): void {
@@ -419,8 +420,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.orderSlots = [];
     this.orderIcon = null;
     this.orderDragging = null;
-    this.orderHintG = null;
-    this.orderHintGhost = null;
     this.orderWrongTries = 0;
 
     // Reset per-challenge word-to-picture match state.
@@ -690,7 +689,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.syncSnapshot();
     sylGroups.forEach((grp, si) => {
       this.time.delayedCall(si * 170, () => {
-        if (!this.scene.isActive() || token !== this.runToken) return;
+        if (!this.isCurrent(token)) return;
         gameState.audio.playMarimbaNote(si);
         for (const slotIdx of grp) {
           const slot = this.orderSlots[slotIdx]!;
@@ -823,7 +822,7 @@ export class IslandGameScene extends Phaser.Scene {
 
   /** State-driven, idempotent return completion: `returning` → `tray` once. */
   private onOrderTileArrived(tile: OrderTileVisual, token: number): void {
-    if (token !== this.runToken || !this.scene.isActive()) return;
+    if (!this.isCurrent(token)) return;
     if (tile.state !== "returning") return;
     if (tile.wiggleTween) {
       tile.wiggleTween.remove();
@@ -947,9 +946,9 @@ export class IslandGameScene extends Phaser.Scene {
       this.syncSnapshot();
       void (async () => {
         await gameState.audio.playPhonemeFull(tile.value, { interrupt: true });
-        if (token !== this.runToken || !this.scene.isActive()) return;
+        if (!this.isCurrent(token)) return;
         await this.wait(120);
-        if (token !== this.runToken || !this.scene.isActive()) return;
+        if (!this.isCurrent(token)) return;
         this.completeWord(token);
       })();
       return;
@@ -980,7 +979,7 @@ export class IslandGameScene extends Phaser.Scene {
       ease: "Sine.InOut",
       onComplete: () => {
         tile.wiggleTween = null;
-        if (token !== this.runToken || !this.scene.isActive()) return;
+        if (!this.isCurrent(token)) return;
         tile.container.setAngle(0);
         this.reflowOrderTray(true);
       },
@@ -996,7 +995,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private onOrderIconTap(token: number): void {
-    if (token !== this.runToken || !this.scene.isActive()) return;
+    if (!this.isCurrent(token)) return;
     const word = this.currentWord;
     const icon = this.orderIcon;
     if (!icon) return;
@@ -1024,8 +1023,6 @@ export class IslandGameScene extends Phaser.Scene {
       if (obj.active) obj.destroy();
     }
     this.orderHintObjects = [];
-    this.orderHintG = null;
-    this.orderHintGhost = null;
   }
 
   private buildOrderHintVisuals(): void {
@@ -1041,7 +1038,6 @@ export class IslandGameScene extends Phaser.Scene {
     if (!slot) return;
 
     const g = this.add.graphics();
-    this.orderHintG = g;
     this.orderHintObjects.push(g);
     this.layer.add(g);
     g.lineStyle(5, islandColor, 0.95);
@@ -1070,7 +1066,6 @@ export class IslandGameScene extends Phaser.Scene {
       label.setAlpha(0.75);
       ghost.add([bg, label]);
       ghost.setAlpha(0.85);
-      this.orderHintGhost = ghost;
       this.orderHintObjects.push(ghost);
       this.layer.add(ghost);
       this.orderHintTweens.push(
@@ -1172,7 +1167,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!matchIntroPlayed.has(this.islandId)) {
       matchIntroPlayed.add(this.islandId);
       this.time.delayedCall(300, () => {
-        if (token !== this.runToken || !this.scene.isActive() || this.completed) return;
+        if (!this.isCurrent(token) || this.completed) return;
         void gameState.audio.playVoice("ui:intro_kincskereso", { interrupt: true });
       });
     }
@@ -1214,7 +1209,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private onMatchWordTap(token: number): void {
-    if (token !== this.runToken || !this.scene.isActive() || this.mode !== "match" || this.completed || this.matchLocked) return;
+    if (!this.isCurrent(token) || this.mode !== "match" || this.completed || this.matchLocked) return;
     const word = this.currentWord;
     if (!word) return;
     this.wordHadHint = true;
@@ -1230,7 +1225,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private handleMatchChoice(idx: number, token: number): void {
-    if (token !== this.runToken || !this.scene.isActive() || this.mode !== "match") return;
+    if (!this.isCurrent(token) || this.mode !== "match") return;
     const option = this.matchOptions[idx];
     if (!option) return;
     if (this.completed) {
@@ -1273,7 +1268,7 @@ export class IslandGameScene extends Phaser.Scene {
       repeat: 2,
       ease: "Sine.InOut",
       onComplete: () => {
-        if (token !== this.runToken || !this.scene.isActive()) return;
+        if (!this.isCurrent(token)) return;
         option.container.setAngle(0);
         option.container.setScale(1);
         this.drawMatchCard(option, "idle");
@@ -1405,7 +1400,7 @@ export class IslandGameScene extends Phaser.Scene {
     // No overlay placeholder mascot — keep the stage clean until glyphs mount.
     this.cancelTraceLoad = ensureImages(this, entries, () => {
       this.cancelTraceLoad = null;
-      if (token !== this.runToken || !this.scene.isActive() || this.letterIndex !== idx) {
+      if (!this.isCurrent(token) || this.letterIndex !== idx) {
         return;
       }
 
@@ -1440,6 +1435,10 @@ export class IslandGameScene extends Phaser.Scene {
       this.setupStroke(token);
       this.syncSnapshot();
       this.scheduleHint(token);
+    }, () => {
+      this.cancelTraceLoad = null;
+      if (!this.isCurrent(token) || this.letterIndex !== idx) return;
+      this.syncSnapshot();
     });
 
     // Prefetch the next letter's trace glyph in the background while the child traces this one.
@@ -1459,10 +1458,6 @@ export class IslandGameScene extends Phaser.Scene {
         ], { concurrency: 3 });
       }
     }
-  }
-
-  private tolerance(): number {
-    return traceCorridorRadius(this.glyph?.strokeWidth ?? 30);
   }
 
   private clearHighlightAndMarkers(): void {
@@ -1911,9 +1906,9 @@ export class IslandGameScene extends Phaser.Scene {
     void (async () => {
       // The letter's pure sound plays ONLY now that tracing is complete.
       await gameState.audio.playPhonemeFull(grapheme, { interrupt: true });
-      if (token !== this.runToken || !this.scene.isActive()) return;
+      if (!this.isCurrent(token)) return;
       await this.wait(190);
-      if (token !== this.runToken || !this.scene.isActive()) return;
+      if (!this.isCurrent(token)) return;
       const next = this.letterIndex + 1;
       if (next >= this.currentWord.graphemes.length) {
         this.completeWord(token);
@@ -1948,7 +1943,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private async runTraceWordCompletion(token: number): Promise<void> {
-    const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
+    const isCurrent = (): boolean => this.isCurrent(token);
     const word = this.currentWord;
 
     // 1) Syllables are celebrated with one gentle marimba note each and a small
@@ -2024,7 +2019,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private async runOrderWordCompletion(token: number): Promise<void> {
-    const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
+    const isCurrent = (): boolean => this.isCurrent(token);
     const word = this.currentWord;
 
     // 1) Bottom slots hug into syllable groups with one marimba note per syllable.
@@ -2058,7 +2053,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private async runMatchWordCompletion(token: number): Promise<void> {
-    const isCurrent = (): boolean => token === this.runToken && this.scene.isActive();
+    const isCurrent = (): boolean => this.isCurrent(token);
     const word = this.currentWord;
     const chosen = this.matchOptions.find((o) => o.word.id === word.id);
     const others = this.matchOptions.filter((o) => o.word.id !== word.id);
@@ -2140,7 +2135,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private advance(token: number): void {
-    if (token !== this.runToken || !this.scene.isActive() || !this.completed) return;
+    if (!this.isCurrent(token) || !this.completed) return;
     this.clearTimers();
     if (this.index >= this.challenges.length - 1) this.finishRound();
     else this.setupChallenge(this.index + 1);
@@ -2212,7 +2207,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private showHint(token: number): void {
-    if (this.completed || this.letterLocked || token !== this.runToken || !this.scene.isActive()) return;
+    if (this.completed || this.letterLocked || !this.isCurrent(token)) return;
     if (this.mode === "match") {
       if (this.matchLocked) return;
       this.hintEpoch += 1;

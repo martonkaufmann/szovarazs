@@ -65,11 +65,6 @@ async function register(): Promise<void> {
         if (installing.state === "installed") markWaiting(installing);
       });
     });
-    // If another tab/page already found an update, adopt its waiting worker.
-    navigator.serviceWorker.addEventListener("message", (event) => {
-      const data = event.data as { type?: string } | null;
-      if (data?.type === "SZ_WAITING") markWaiting(reg.waiting);
-    });
   } catch (err) {
     state.error = String((err as Error)?.message ?? err);
     notify();

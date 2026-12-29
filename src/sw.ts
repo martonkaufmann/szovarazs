@@ -95,13 +95,13 @@ function openMediaCache(): Promise<Cache> {
   return mediaCachePromise;
 }
 
-async function toTaggedResponse(res: Response, tag: string): Promise<Response> {
-  const buf = await res.arrayBuffer();
+function toTaggedResponse(res: Response, tag: string): Response {
   const headers = new Headers(res.headers);
   headers.set("X-SW-Tag", tag);
   headers.delete("content-encoding");
   headers.delete("content-length");
-  return new Response(buf, { status: res.status, statusText: res.statusText, headers });
+  // Stream the body directly instead of buffering whole MP3/PNG files in RAM.
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 async function fetchWithRetry(req: Request): Promise<Response> {
@@ -125,7 +125,7 @@ self.addEventListener("install", (event: ExtendableEvent) => {
           const key = new Request(item.cleanUrl, { credentials: "same-origin" });
           const res = await fetchWithRetry(key);
           if (!res.ok || res.status !== 200) throw new Error(`SW shell fetch failed (${res.status}): ${item.relUrl}`);
-          await cache.put(key, await toTaggedResponse(res, item.tag));
+          await cache.put(key, toTaggedResponse(res, item.tag));
         }
       };
       const count = Math.max(1, Math.min(SHELL_POOL_SIZE, shellEntries.length));
@@ -147,6 +147,10 @@ self.addEventListener("activate", (event: ExtendableEvent) => {
           .filter((k) => (k.startsWith(SHELL_PREFIX) && k !== SHELL_CACHE) || k.startsWith("workbox-precache"))
           .map((k) => caches.delete(k)),
       );
+      // Drop media entries that no longer belong to the current build's manifest.
+      const media = await openMediaCache();
+      const stale = (await media.keys()).filter((request) => !byCleanUrl.has(request.url));
+      await Promise.all(stale.map((request) => media.delete(request)));
       await self.clients.claim();
     })(),
   );
@@ -167,14 +171,14 @@ async function handleNavigation(): Promise<Response> {
   try {
     const fresh = await fetchWithRetry(new Request(scopeUrl, { credentials: "same-origin" }));
     const item = byCleanUrl.get(indexHtmlCleanUrl);
-    if (fresh.ok) await cache.put(key, await toTaggedResponse(fresh.clone(), item?.tag ?? BUILD_ID));
+    if (fresh.ok) await cache.put(key, toTaggedResponse(fresh.clone(), item?.tag ?? BUILD_ID));
     return fresh;
   } catch {
     return new Response("Offline", { status: 503, statusText: "Offline" });
   }
 }
 
-async function handleAsset(request: Request, cleanUrl: string, info: ManifestItem | undefined): Promise<Response> {
+async function handleAsset(cleanUrl: string, info: ManifestItem | undefined): Promise<Response> {
   const tag = info?.tag ?? BUILD_ID;
   const primary = info?.shell ? await openShellCache() : await openMediaCache();
   const secondary = info?.shell ? await openMediaCache() : await openShellCache();
@@ -190,7 +194,7 @@ async function handleAsset(request: Request, cleanUrl: string, info: ManifestIte
     const netInit: RequestInit = { credentials: "same-origin", cache: cached ? "no-cache" : "default" };
     const fresh = await fetch(new Request(cleanUrl, netInit));
     if (fresh.ok && fresh.status === 200 && !fresh.headers.has("content-range")) {
-      const tagged = await toTaggedResponse(fresh, tag);
+      const tagged = toTaggedResponse(fresh, tag);
       await primary.put(key, tagged.clone());
       return tagged;
     }
@@ -216,5 +220,5 @@ self.addEventListener("fetch", (event: FetchEvent) => {
   const cleanUrl = url.origin + url.pathname;
   if (!cleanUrl.startsWith(`${url.origin}${scopePath}/assets/`)) return;
   const info = byCleanUrl.get(cleanUrl);
-  event.respondWith(handleAsset(req, cleanUrl, info));
+  event.respondWith(handleAsset(cleanUrl, info));
 });

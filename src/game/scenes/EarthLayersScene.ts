@@ -10,6 +10,7 @@ import {
 import { computeEarthLayout, LAYER_HIGHLIGHT_SPAN, layerAtRadiusRatio, type EarthLayoutResult } from "../../logic/earthLayout.ts";
 import { addCard, addIconButton, drawCard, hotspot, setPageBackdrop, txt } from "../ui.ts";
 import { upperWord } from "../../logic/textDisplay.ts";
+import { createFactActionButtons, type FactActionButtons } from "./ActivityShared.ts";
 import { riseUpToMap } from "../earthDiveTransition.ts";
 import { CROSS_DISK_FRAC, CROSS_TEX_SIZE, drawEarthCrossSection, drawMiniLayerBadge } from "../earthCrossSectionArt.ts";
 
@@ -52,14 +53,12 @@ export class EarthLayersScene extends Phaser.Scene {
   private cardHandle!: { container: Phaser.GameObjects.Container; g: Phaser.GameObjects.Graphics };
   private cardW = 0;
   private cardH = 0;
-  private cardAlpha = 1;
   private previewImg!: Phaser.GameObjects.Image;
   private nameText!: Phaser.GameObjects.Text;
   private kindText!: Phaser.GameObjects.Text;
   private factText!: Phaser.GameObjects.Text;
   private countText!: Phaser.GameObjects.Text;
-  private replayBtn!: Phaser.GameObjects.Container;
-  private nextBtn!: Phaser.GameObjects.Container;
+  private factButtons!: FactActionButtons;
 
   private cancelAmbientIntro: (() => void) | null = null;
   private dataIn: EarthLayersSceneData = {};
@@ -81,7 +80,6 @@ export class EarthLayersScene extends Phaser.Scene {
     this.embers = [];
     this.cardW = 0;
     this.cardH = 0;
-    this.cardAlpha = 1;
     this.uiRevealTargets = [];
   }
 
@@ -182,8 +180,13 @@ export class EarthLayersScene extends Phaser.Scene {
     this.countText = txt(this, 0, 0, "", 18, "#B0751E", { originX: 0 }).setDepth(42);
     this.factText = txt(this, 0, 0, DEFAULT_PROMPT, 23, "#3D2C20", { originX: 0, wrapWidth: 600 }).setDepth(42);
 
-    this.buildActionButtons();
-    this.setActionButtonsEnabled(false);
+    this.factButtons = createFactActionButtons(this, {
+      replayHotspot: "earth-replay",
+      nextHotspot: "earth-next-fact",
+      onReplay: () => this.replayFact(),
+      onNext: () => this.nextFact(),
+    });
+    this.factButtons.setEnabled(false);
     this.uiRevealTargets.push(
       this.cardHandle.container,
       this.previewImg,
@@ -200,7 +203,6 @@ export class EarthLayersScene extends Phaser.Scene {
     this.layoutEarth();
 
     if (this.dataIn.revealUi) {
-      this.cardAlpha = 0;
       for (const obj of this.uiRevealTargets) {
         (obj as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Alpha).setAlpha(0);
       }
@@ -210,9 +212,6 @@ export class EarthLayersScene extends Phaser.Scene {
         duration: 420,
         delay: 60,
         ease: "Sine.Out",
-        onUpdate: () => {
-          this.cardAlpha = this.cardHandle.container.alpha;
-        },
       });
     }
 
@@ -319,9 +318,9 @@ export class EarthLayersScene extends Phaser.Scene {
     this.countText.setPosition(c.textX, c.y + 42);
     this.factText.setPosition(c.factX, c.y).setWordWrapWidth(c.factWrapW);
 
-    this.replayBtn.setPosition(c.replayX, c.y);
-    this.nextBtn.setPosition(c.nextX, c.y);
-    this.setActionButtonsEnabled(this.selectedId !== null);
+    this.factButtons.replayBtn.setPosition(c.replayX, c.y);
+    this.factButtons.nextBtn.setPosition(c.nextX, c.y);
+    this.factButtons.setEnabled(this.selectedId !== null);
     this.drawHighlight();
     this.syncSnapshot();
   }
@@ -358,54 +357,6 @@ export class EarthLayersScene extends Phaser.Scene {
     b.refresh();
   }
 
-  private buildActionButtons(): void {
-    const repC = this.add.container(0, 0).setDepth(44);
-    const rg = this.add.graphics();
-    rg.fillStyle(0x45bfb3, 1);
-    rg.fillCircle(0, 0, 38);
-    rg.lineStyle(3, 0x2f8c83, 1);
-    rg.strokeCircle(0, 0, 38);
-    const spImg = this.add.image(0, 0, "ui:speaker").setDisplaySize(52, 52);
-    repC.add([rg, spImg]);
-    repC.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-    repC.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.replayFact());
-    this.replayBtn = repC;
-
-    const nextC = this.add.container(0, 0).setDepth(44);
-    const ng = this.add.graphics();
-    ng.fillStyle(0xffd23f, 1);
-    ng.fillCircle(0, 0, 38);
-    ng.lineStyle(3, 0xd99a1f, 1);
-    ng.strokeCircle(0, 0, 38);
-    ng.fillStyle(0x3d2c20, 1);
-    ng.beginPath();
-    ng.moveTo(-9, -14);
-    ng.lineTo(13, 0);
-    ng.lineTo(-9, 14);
-    ng.closePath();
-    ng.fillPath();
-    nextC.add(ng);
-    nextC.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-    nextC.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.nextFact());
-    this.nextBtn = nextC;
-  }
-
-  private setActionButtonsEnabled(enabled: boolean): void {
-    for (const [btn, id] of [
-      [this.replayBtn, "earth-replay"],
-      [this.nextBtn, "earth-next-fact"],
-    ] as const) {
-      btn.setVisible(enabled);
-      if (enabled) {
-        btn.setInteractive(new Phaser.Geom.Circle(0, 0, 40), Phaser.Geom.Circle.Contains);
-        hotspot(this, { id, x: btn.x, y: btn.y, r: 40 });
-      } else {
-        btn.disableInteractive();
-        gameState.removeHotspot(id);
-      }
-    }
-  }
-
   private selectLayer(id: EarthLayerId): void {
     const layer = EARTH_LAYER_BY_ID[id];
     if (!layer) return;
@@ -440,7 +391,7 @@ export class EarthLayersScene extends Phaser.Scene {
       this.kindText.setText("rétegek a felszíntől a középpontig");
       this.countText.setText("");
       this.factText.setText(DEFAULT_PROMPT);
-      this.setActionButtonsEnabled(false);
+      this.factButtons.setEnabled(false);
       this.updateBadgeTexture();
       this.syncSnapshot();
       return;
@@ -453,7 +404,7 @@ export class EarthLayersScene extends Phaser.Scene {
     const n = this.factIndex + 1;
     this.countText.setText(`${n} / 3 érdekesség`);
     this.factText.setText(layer.facts[this.factIndex]!);
-    this.setActionButtonsEnabled(true);
+    this.factButtons.setEnabled(true);
     this.syncSnapshot();
   }
 

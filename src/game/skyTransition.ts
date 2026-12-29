@@ -1,17 +1,14 @@
 import type Phaser from "phaser";
 import { gameState } from "./GameContext.ts";
+import { captureGameFrame, runCameraTransition } from "./cameraTransition.ts";
 import { loadImages, type ImageAssetRef } from "./assetLoader.ts";
 import { CELESTIAL_BODY_BY_ID } from "../data/solarSystem.ts";
 import { computeSolarLayout, halleyCurvePoint, halleyTailTriangles, spotInLayout, type SolarLayoutResult } from "../logic/solarLayout.ts";
 import {
   SKY_PAN_DURATION_MS,
   SKY_PAN_HALF_FOV_RAD,
-  mapPixelRay,
-  projectWorldRay,
-  skyPixelRay,
   skyTiltGeometry,
   skyTiltPitch,
-  type Ray3,
   type SkyPanDirection,
   type SkyTiltGeometry,
 } from "../logic/skyPanMath.ts";
@@ -150,27 +147,6 @@ export function buildSkySourceCanvas(scene: Phaser.Scene, layout: SolarLayoutRes
   return canvas;
 }
 
-function captureGameFrame(game: Phaser.Game): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error("snapshot timeout")), 2000);
-    game.renderer.snapshot((snap) => {
-      window.clearTimeout(timer);
-      if (typeof HTMLImageElement !== "undefined" && snap instanceof HTMLImageElement) resolve(snap);
-      else reject(new Error("snapshot returned non-image"));
-    }, "image/png");
-  });
-}
-
-interface RunTiltOptions {
-  readonly scene: Phaser.Scene;
-  readonly direction: SkyPanDirection;
-  readonly mapImg: HTMLImageElement;
-  readonly skyCanvas: HTMLCanvasElement;
-  readonly logicalW: number;
-  readonly logicalH: number;
-  readonly onComplete: () => void;
-}
-
 /**
  * Inverse full-bleed scanline renderer: for every destination row band we compute
  * its direction in the world at camera pitch `alpha` and sample the corresponding
@@ -262,79 +238,35 @@ function drawTiltFrame(
   tex.refresh();
 }
 
-function runTiltAnimation(opts: RunTiltOptions): boolean {
+function runTiltAnimation(opts: {
+  scene: Phaser.Scene;
+  direction: SkyPanDirection;
+  mapImg: HTMLImageElement;
+  skyCanvas: HTMLCanvasElement;
+  logicalW: number;
+  logicalH: number;
+  onComplete: () => void;
+}): boolean {
   const { scene, direction, mapImg, skyCanvas, logicalW, logicalH, onComplete } = opts;
-  const g = skyTiltGeometry(logicalW, logicalH);
-  const texKey = `sky-tilt-frame:${scene.scene.key}:${Date.now()}`;
-
-  const canvasTex = scene.textures.createCanvas(texKey, Math.round(logicalW), Math.round(logicalH));
-  if (!canvasTex) return false;
-  const ctx = canvasTex.getContext();
-
-  const viewW = scene.scale.width || logicalW;
-  const viewH = scene.scale.height || logicalH;
-  const overlayImg = scene.add
-    .image(viewW / 2, viewH / 2, texKey)
-    .setDisplaySize(viewW, viewH)
-    .setDepth(10000);
-
-  let finished = false;
-  let cleaned = false;
-  let fallbackCleanupTimer: number | null = null;
-  let safetyTimer = 0;
-
-  const cleanup = (): void => {
-    if (cleaned) return;
-    cleaned = true;
-    window.clearTimeout(safetyTimer);
-    if (fallbackCleanupTimer !== null) window.clearTimeout(fallbackCleanupTimer);
-    scene.events.off("shutdown", cleanup);
-    if (overlayImg.active) overlayImg.destroy();
-    if (scene.textures.exists(texKey)) scene.textures.remove(texKey);
-    if (scene.input) scene.input.enabled = true;
-    activePan = false;
-  };
-
-  const renderProgress = (t: number): void => {
-    const clamped = Math.max(0, Math.min(1, t));
-    const alpha = skyTiltPitch(direction, clamped, g.alphaFinal);
-    const envelope = direction === "up" ? Math.sin(Math.PI * clamped) : Math.sin(Math.PI * (1 - clamped));
-    drawTiltFrame(ctx, canvasTex, g, mapImg, skyCanvas, alpha, envelope);
-  };
-
-  const finish = (): void => {
-    if (finished) return;
-    finished = true;
-    onComplete();
-    fallbackCleanupTimer = window.setTimeout(() => {
-      if (!cleaned && !scene.scene.isActive()) cleanup();
-    }, 300);
-  };
-
-  safetyTimer = window.setTimeout(finish, SKY_PAN_DURATION_MS + 4000);
-
-  renderProgress(0);
-  if (scene.input) scene.input.enabled = false;
-  gameState.patchSnapshot({ skyTilt: direction });
-  scene.events.once("shutdown", cleanup);
-
-  const progressObj = { t: 0 };
-  scene.tweens.add({
-    targets: progressObj,
-    t: 1,
-    duration: SKY_PAN_DURATION_MS,
-    ease: "Linear",
-    onUpdate: () => {
-      if (cleaned) return;
-      renderProgress(progressObj.t);
+  return runCameraTransition({
+    scene,
+    direction,
+    glowDirection: "up",
+    mapImg,
+    sourceCanvas: skyCanvas,
+    logicalW,
+    logicalH,
+    geometry: skyTiltGeometry(logicalW, logicalH),
+    durationMs: SKY_PAN_DURATION_MS,
+    texKeyPrefix: "sky-tilt-frame",
+    snapshotKey: "skyTilt",
+    pitch: skyTiltPitch,
+    renderFrame: (ctx, tex, g, frameMap, source, alpha, glow) => {
+      drawTiltFrame(ctx, tex, g, frameMap, source as HTMLCanvasElement, alpha, glow);
     },
-    onComplete: () => {
-      renderProgress(1);
-      finish();
-    },
+    onComplete,
+    onCleanup: () => { activePan = false; },
   });
-
-  return true;
 }
 
 export function panUpToSky(fromScene: Phaser.Scene, refs: readonly ImageAssetRef[]): void {
