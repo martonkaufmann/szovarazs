@@ -36,7 +36,7 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "baba", islandId: "otthon", syllables: ["ba", "ba"], phrase: "Baba! Mosolyog a baba!", sfx: "giggle", color: "#F6A8C8" },
   { id: "cica", islandId: "otthon", syllables: ["ci", "ca"], phrase: "Cica! Nyávog a cica!", sfx: "meow", color: "#F5A742" },
   { id: "hal", islandId: "otthon", syllables: ["hal"], phrase: "Hal! Úszik a hal!", sfx: "bubble", color: "#57B7E8" },
-  { id: "kefe", islandId: "otthon", syllables: ["ke", "fe"], phrase: "Kefe! Súrol a kefe!", sfx: "brush", color: "#57C4B8" },
+  { id: "fogkefe", islandId: "otthon", syllables: ["fog", "ke", "fe"], phrase: "Fogkefe! Súrol a fogkefe!", sfx: "brush", color: "#57C4B8" },
   { id: "fog", islandId: "otthon", syllables: ["fog"], phrase: "Fog! Fehér a fog!", sfx: "clink", color: "#FFFDF4" },
   { id: "nap", islandId: "otthon", syllables: ["nap"], phrase: "Nap! Süt a nap!", sfx: "shine", color: "#FFC93C" },
 

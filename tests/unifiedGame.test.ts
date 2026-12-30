@@ -98,7 +98,7 @@ describe("unified island game round plans", () => {
       expect(plan.pointsRemaining).toBe(0);
       expect(plan.challenges).toHaveLength(3);
       expect(plan.challenges.every((c) => c.pointEarning === false)).toBe(true);
-      expect(plan.challenges.map((c) => c.word.id)).toEqual(["kefe", "fog", "nap"]);
+      expect(plan.challenges.map((c) => c.word.id)).toEqual(["fogkefe", "fog", "nap"]);
       for (const c of plan.challenges) seenModes.add(c.mode);
     }
     expect([...seenModes].sort()).toEqual(["match", "order", "trace"]);

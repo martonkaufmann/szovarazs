@@ -440,32 +440,32 @@
       "islandId": "otthon",
       "wordId": "hal"
     },
-    "word:kefe:slow": {
-      "file": "hu/word_kefe_slow.mp3",
+    "word:fogkefe:slow": {
+      "file": "hu/word_fogkefe_slow.mp3",
       "source": "placeholder",
       "category": "word_slow",
-      "text": "kefe",
-      "durationSec": 0.67,
+      "text": "fogkefe",
+      "durationSec": 1.09,
       "islandId": "otthon",
-      "wordId": "kefe"
+      "wordId": "fogkefe"
     },
-    "word:kefe:normal": {
-      "file": "hu/word_kefe_normal.mp3",
+    "word:fogkefe:normal": {
+      "file": "hu/word_fogkefe_normal.mp3",
       "source": "placeholder",
       "category": "word_normal",
-      "text": "kefe",
-      "durationSec": 0.46,
+      "text": "fogkefe",
+      "durationSec": 0.76,
       "islandId": "otthon",
-      "wordId": "kefe"
+      "wordId": "fogkefe"
     },
-    "word:kefe:phrase": {
-      "file": "hu/word_kefe_phrase.mp3",
+    "word:fogkefe:phrase": {
+      "file": "hu/word_fogkefe_phrase.mp3",
       "source": "placeholder",
       "category": "phrase",
-      "text": "Kefe! Súrol a kefe!",
-      "durationSec": 2.07,
+      "text": "Fogkefe! Súrol a fogkefe!",
+      "durationSec": 2.66,
       "islandId": "otthon",
-      "wordId": "kefe"
+      "wordId": "fogkefe"
     },
     "word:fog:slow": {
       "file": "hu/word_fog_slow.mp3",

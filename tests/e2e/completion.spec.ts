@@ -112,7 +112,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
       roundStartPoints: 5,
       points: 5,
       roundLength: 3,
-      roundIds: ["kefe", "fog", "nap"],
+      roundIds: ["fogkefe", "fog", "nap"],
     });
     expect(st.scene.roundModes).toHaveLength(3);
     for (const m of st.scene.roundModes) expect(["trace", "order", "match"]).toContain(m);

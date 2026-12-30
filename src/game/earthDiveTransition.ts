@@ -205,14 +205,14 @@ export function riseUpToMap(fromScene: Phaser.Scene): void {
   gameState.audio.stopVoice(20);
 
   if (!lastMapFrame) {
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
     return;
   }
 
   const curW = fromScene.scale.width || lastMapFrame.logicalW;
   const curH = fromScene.scale.height || lastMapFrame.logicalH;
   if (Math.abs(curW - lastMapFrame.logicalW) > 2 || Math.abs(curH - lastMapFrame.logicalH) > 2) {
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
     return;
   }
 
@@ -229,15 +229,15 @@ export function riseUpToMap(fromScene: Phaser.Scene): void {
       logicalW: lastMapFrame.logicalW,
       logicalH: lastMapFrame.logicalH,
       onComplete: () => {
-        fromScene.scene.start("Map");
+        fromScene.scene.start("Map", {});
       },
     });
     if (!ok) {
       activeDive = false;
-      fromScene.scene.start("Map");
+      fromScene.scene.start("Map", {});
     }
   } catch {
     activeDive = false;
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
   }
 }

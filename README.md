@@ -38,7 +38,7 @@ Tizenegy sziget van a térképen, mindegyiken 8 egyszerű, konkrét magyar szó 
 
 | Sziget | Szavak |
 |---|---|
-| **1. Otthon** | anya, apa, baba, cica, hal, kefe, fog, nap |
+| **1. Otthon** | anya, apa, baba, cica, hal, fogkefe, fog, nap |
 | **2. Állatok** | ló, lúd, béka, róka, mókus, sas, teve, páva |
 | **3. Finomságok** | alma, körte, málna, sütő, víz, cukor, tök, gőz |
 | **4. Természet** | csiga, szőlő, csokor, széna, eső, szél, hó, cserép |

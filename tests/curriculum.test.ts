@@ -14,7 +14,8 @@ const EXPECTED_NEW_PER_PACK: readonly (readonly string[])[] = [
 ];
 
 const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>> = {
-  0: [],
+  // `fogkefe` (fog + kefe) is the one compound exception in Otthon.
+  0: ["gk"],
   1: [],
   2: ["lm", "rt", "ln"],
   3: [],
@@ -95,9 +96,14 @@ describe("88-word curriculum data", () => {
       const flat = word.syllableGraphemes.flat();
       expect(flat).toEqual(word.graphemes);
       expect(word.graphemes).toEqual(tokenize(word.text));
+      const compoundException = word.id === "fogkefe";
+      if (compoundException) {
+        expect(word.syllables).toEqual(["fog", "ke", "fe"]);
+        expect(word.graphemes).toHaveLength(7);
+      }
       expect(word.syllables.length).toBeGreaterThanOrEqual(1);
-      expect(word.syllables.length).toBeLessThanOrEqual(isCore ? 2 : 3);
-      expect(word.graphemes.length).toBeLessThanOrEqual(isCore ? 5 : 8);
+      expect(word.syllables.length).toBeLessThanOrEqual(isCore && !compoundException ? 2 : 3);
+      expect(word.graphemes.length).toBeLessThanOrEqual(isCore && !compoundException ? 5 : 8);
     }
   });
 
@@ -146,6 +152,15 @@ describe("88-word curriculum data", () => {
     for (const deferred of ["dz"]) {
       expect(digraphsUsed).not.toContain(deferred);
     }
+  });
+
+  it("uses the correct compound fogkefe for the toothbrush picture (not standalone kefe)", () => {
+    const toothbrush = WORD_BY_ID["fogkefe"]!;
+    expect(toothbrush.text).toBe("fogkefe");
+    expect(toothbrush.graphemes).toEqual(["f", "o", "g", "k", "e", "f", "e"]);
+    expect(toothbrush.syllables).toEqual(["fog", "ke", "fe"]);
+    expect(toothbrush.phrase).toContain("fogkefe");
+    expect(WORD_BY_ID["kefe"]).toBeUndefined();
   });
 
   it("reinforces the intended object meaning in every phrase", () => {

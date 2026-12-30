@@ -324,7 +324,7 @@ export function panDownToMap(fromScene: Phaser.Scene): void {
 
   // Fallback (e.g. direct entry without prior map pan): warm switch back to map.
   if (!lastMapFrame) {
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
     return;
   }
 
@@ -332,7 +332,7 @@ export function panDownToMap(fromScene: Phaser.Scene): void {
   const curH = fromScene.scale.height || lastMapFrame.logicalH;
   if (Math.abs(curW - lastMapFrame.logicalW) > 2 || Math.abs(curH - lastMapFrame.logicalH) > 2) {
     // Viewport changed while exploring space — return directly on the fresh live map.
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
     return;
   }
 
@@ -350,15 +350,15 @@ export function panDownToMap(fromScene: Phaser.Scene): void {
       logicalW: lastMapFrame.logicalW,
       logicalH: lastMapFrame.logicalH,
       onComplete: () => {
-        fromScene.scene.start("Map");
+        fromScene.scene.start("Map", {});
       },
     });
     if (!ok) {
       activePan = false;
-      fromScene.scene.start("Map");
+      fromScene.scene.start("Map", {});
     }
   } catch {
     activePan = false;
-    fromScene.scene.start("Map");
+    fromScene.scene.start("Map", {});
   }
 }

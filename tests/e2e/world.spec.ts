@@ -98,6 +98,31 @@ test.describe("World progression, album & adult corner", () => {
     await page.waitForTimeout(650);
     await snap(page, "21-map-new-island-unlocked");
 
+    // Returning from either explorer must not replay the one-shot unlock celebration
+    // just because the previous Map scene data is retained by Phaser.
+    await page.waitForTimeout(1000);
+    await clearAudioLog(page);
+    await tapHotspot(page, "solar-system-button");
+    await waitScene(page, "SolarSystem", 8000);
+    await page.waitForTimeout(550);
+    await tapHotspot(page, "space-back");
+    await waitScene(page, "Map", 15_000);
+    await page.waitForTimeout(700);
+    st = await getState(page);
+    expect(st.scene.celebratingIsland).toBeNull();
+    expect(st.audio.log).not.toContain("voice:ui:new_island");
+
+    await clearAudioLog(page);
+    await tapHotspot(page, "earth-layers-button");
+    await waitScene(page, "EarthLayers", 8000);
+    await page.waitForTimeout(550);
+    await tapHotspot(page, "earth-back");
+    await waitScene(page, "Map", 15_000);
+    await page.waitForTimeout(700);
+    st = await getState(page);
+    expect(st.scene.celebratingIsland).toBeNull();
+    expect(st.audio.log).not.toContain("voice:ui:new_island");
+
     // Freshly unlocked barren island (0 points): tapping it on the map jumps straight
     // into its unified game — first round introduces its first 3 unmet words — with
     // no empty hub screen or bottom start button in between.

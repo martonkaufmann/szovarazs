@@ -117,8 +117,15 @@ function warmThenRun(fromScene: Phaser.Scene, key: string, run: () => void, data
   });
 }
 
-/** Start another scene once its first-frame textures are warm (instant when cached). */
-export function startSceneWarm(fromScene: Phaser.Scene, key: string, data?: Record<string, unknown>): void {
+/** Start another scene once its first-frame textures are warm (instant when cached).
+ * Always pass an explicit data object: Phaser retains a scene's previous data when
+ * `start(key)` is called with undefined, which would replay one-shot data such as
+ * Map's `celebrateIslandId` on every later return from an explorer. */
+export function startSceneWarm(
+  fromScene: Phaser.Scene,
+  key: string,
+  data: Record<string, unknown> = {},
+): void {
   warmThenRun(fromScene, key, () => fromScene.scene.start(key, data), data);
 }
 

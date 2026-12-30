@@ -43,7 +43,7 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Word illustration `baba` | Baby | `10776916` | Surfsup.Vector | Baby | https://www.flaticon.com/free-sticker/baby_10776916 |
 | Word illustration `cica` | Smile | `11565122` | Adorableninana | Cute Funny Orange Cat Illustration Sticker Set | https://www.flaticon.com/free-sticker/smile_11565122 |
 | Word illustration `hal` | Fish | `7602903` | Gohsantosadrive | Fish | https://www.flaticon.com/free-sticker/fish_7602903 |
-| Word illustration `kefe` | Toothbrush | `2387961` | Magnific | Time to Sleep | https://www.flaticon.com/free-icon/toothbrush_2387961 |
+| Word illustration `fogkefe` | Toothbrush | `2387961` | Magnific | Time to Sleep | https://www.flaticon.com/free-icon/toothbrush_2387961 |
 | Word illustration `fog` | Clean | `2779588` | Magnific | Dental Care | https://www.flaticon.com/free-icon/clean_2779588 |
 | Word illustration `nap` | Sun | `8956414` | bukeicon | Weather | https://www.flaticon.com/free-sticker/sun_8956414 |
 | Word illustration `lo` | Horse | `9537813` | Magnific | Andalucia | https://www.flaticon.com/free-icon/horse_9537813 |

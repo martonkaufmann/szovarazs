@@ -56,7 +56,7 @@ export const PHONEME_HINTS: Readonly<Record<string, string>> = {
   g: "Pattanó „g”, mint a „gőz” elején — röviden, ne legyen utána magánhangzó!",
   gy: "Lágy „gy” hang, mint a „gyűrű” elején — egyetlen hangként.",
   h: "Lágy „h” hang, mint a „hó” elején — finom lehelet: hhh.",
-  k: "Pattanó „k”, mint a „kefe” elején — röviden, ne legyen utána magánhangzó!",
+  k: "Pattanó „k”, mint a „fogkefe” elején — röviden, ne legyen utána magánhangzó!",
   l: "„l” hang, mint a „ló” elején — kitartva: lll.",
   m: "„m” hang, mint a „mókus” elején — kitartva, zárt ajakkal: mmm.",
   n: "„n” hang, mint a „nap” elején — kitartva: nnn.",
