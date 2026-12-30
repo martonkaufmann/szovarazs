@@ -117,6 +117,20 @@ test.describe("Letter ordering mini-game", () => {
     }, null, { timeout: 5000 });
     expect((await getState(page)).scene.trayTiles).toHaveLength(3);
 
+    // Repeated mistakes: a second wrong drop shows the top-icon hand hint immediately
+    // without counting a revealed hint; the next idle cycle shows full hint visuals.
+    const hintsBeforeWrong2 = (await getState(page)).scene.hintsShown as number;
+    await clearAudioLog(page);
+    await dragWrongOrderTileToSlots(page);
+    await page.waitForFunction(() => {
+      const s = (window as any).__szovarazs.getState().scene;
+      return s.orderWrongTries === 2 && (s.trayTiles as any[]).every((t) => t.state === "tray");
+    }, null, { timeout: 5000 });
+    st = await getState(page);
+    expect(st.scene.hintsShown).toBe(hintsBeforeWrong2);
+    expect(st.scene.topHintTarget).toBe("order-icon");
+    expect(st.scene.topHintHandActive).toBe(true);
+
     // Idle ~6s hint: silent visual only (no phoneme, no auto placement, no progress).
     await clearAudioLog(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 9000 });
@@ -125,10 +139,12 @@ test.describe("Letter ordering mini-game", () => {
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(1);
     expect(st.scene.completedLetters).toBe(0);
     expect((st.scene.trayTiles as any[])).toHaveLength(3);
+    expect(st.scene.topHintTarget).toBe("order-icon");
+    expect(st.scene.topHintHandActive).toBe(true);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "order-03-idle-hint");
 
-    // Tapping the object picture speaks the word and counts as a hint (still 0 points lost later).
+    // Tapping the object picture speaks the word, counts as a hint and clears the hand.
     await clearAudioLog(page);
     await tapOrderIcon(page);
     await expectAudioContains(page, "voice:word:anya:normal");
@@ -137,6 +153,8 @@ test.describe("Letter ordering mini-game", () => {
     expect(st.scene.hintsShown).toBeGreaterThanOrEqual(2);
     expect(st.scene.completedLetters).toBe(0);
     expect(st.scene.points).toBe(0);
+    expect(st.scene.topHintTarget).toBeNull();
+    expect(st.scene.topHintHandActive).toBe(false);
     await snap(page, "order-04-icon-word-hint");
 
     // Correct tiles one at a time: each locks left-to-right immediately and plays

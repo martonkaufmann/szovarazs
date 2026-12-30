@@ -16,4 +16,6 @@ export const TIMING = {
   varazsHintMs: num("varazsHintMs", 6000),
   nextDelayMs: num("nextDelayMs", 1100),
   adultHoldMs: num("holdMs", 3000),
+  mapRevisitHintMs: num("mapRevisitHintMs", 8000),
+  allDoneReturnMs: num("allDoneReturnMs", 2500),
 };

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { gameState } from "../GameContext.ts";
 import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandDef, type IslandId } from "../../data/islands.ts";
-import { islandPoints, isIslandBarren, isIslandUnlocked, metCount } from "../../logic/progress.ts";
+import { hasRevisitActivities, islandPoints, isIslandBarren, isIslandUnlocked, metCount, pickRevisitHintIsland } from "../../logic/progress.ts";
 import {
   HUD_BOOK_ICON_SIZE,
   MAP_ISLAND_HIT_RADIUS,
@@ -20,9 +20,13 @@ import { panUpToSky } from "../skyTransition.ts";
 import { diveDownToEarthLayers } from "../earthDiveTransition.ts";
 import { burstStars } from "../fx.ts";
 import { addFullscreenButton, addIconButton, hotspot, pressBounce, setPageBackdrop } from "../ui.ts";
+import { addTapHandHint, type TapHandHint } from "../hintHand.ts";
+import { TIMING } from "../timing.ts";
 
 export interface MapSceneData {
   celebrateIslandId?: IslandId;
+  /** Island whose 5th point just opened this Map visit. */
+  completedIslandId?: IslandId;
 }
 
 interface MapIslandView {
@@ -82,9 +86,26 @@ export class MapScene extends Phaser.Scene {
   private logicalW = MAP_REFERENCE_WIDTH;
   private logicalH = MAP_REFERENCE_HEIGHT;
   private dataIn: MapSceneData = {};
+  private revisitHintHand: TapHandHint | null = null;
+  private revisitHintIsland: IslandId | null = null;
+  private revisitHintTimer: Phaser.Time.TimerEvent | null = null;
+  private revisitPreferred: IslandId | null = null;
+  private suggestedIslandId: IslandId | null = null;
+  private activeIslandHintHand: TapHandHint | null = null;
+  private activeIslandHintTarget: IslandId | null = null;
   private readonly handleScaleResize = (): void => {
     if (!this.scene.isActive()) return;
     this.layoutMap();
+    this.clearActiveIslandHintHand();
+    if (this.revisitHintHand) {
+      this.clearRevisitHintHand();
+      this.scheduleRevisitHint();
+    }
+  };
+  private readonly handleMapPointerDown = (): void => {
+    this.clearActiveIslandHintHand();
+    this.clearRevisitHintHand();
+    this.scheduleRevisitHint();
   };
 
   constructor() {
@@ -108,6 +129,13 @@ export class MapScene extends Phaser.Scene {
     this.sunRaysIdleTween = null;
     this.sunSpinTween = null;
     this.sunSpins = 0;
+    this.revisitHintHand = null;
+    this.revisitHintIsland = null;
+    this.revisitHintTimer = null;
+    this.revisitPreferred = this.dataIn.completedIslandId ?? null;
+    this.suggestedIslandId = null;
+    this.activeIslandHintHand = null;
+    this.activeIslandHintTarget = null;
   }
 
   create(): void {
@@ -133,6 +161,10 @@ export class MapScene extends Phaser.Scene {
       skyTilt: null,
       prefetchPending: 0,
       prefetchTier1Pending: 0,
+      revisitHintIsland: null,
+      revisitHintHandActive: false,
+      activeIslandHintTarget: null,
+      activeIslandHintHandActive: false,
     });
     // Subtle ocean waves + warm pad ambience on the islands map (starts softly on first tap audio unlock).
     gameState.audio.setMusic("map", { volumeScale: 0.65 });
@@ -286,14 +318,119 @@ export class MapScene extends Phaser.Scene {
       });
     }
     this.input.once(Phaser.Input.Events.POINTER_DOWN, cancelAmbientGreeting);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handleMapPointerDown, this);
+    this.scheduleRevisitHint();
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       cancelAnimationFrame(readyRaf);
+      this.clearRevisitHintTimer();
+      this.clearRevisitHintHand();
+      this.clearActiveIslandHintHand();
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handleMapPointerDown, this);
       unsubscribePrefetchStats();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.handleScaleResize);
       this.restoreFixedViewport();
       gameState.clearHotspots("Map");
     });
+  }
+
+  private clearActiveIslandHintHand(): void {
+    if (!this.activeIslandHintHand && this.activeIslandHintTarget === null) return;
+    this.activeIslandHintHand?.destroy();
+    this.activeIslandHintHand = null;
+    this.activeIslandHintTarget = null;
+    if (this.scene.isActive()) {
+      gameState.patchSnapshot({ activeIslandHintTarget: null, activeIslandHintHandActive: false });
+    }
+  }
+
+  /** After the locked-island hint finishes, show the hand tapping the current unfinished island. */
+  private showActiveIslandHint(): void {
+    if (!this.scene.isActive() || this.activeIslandHintHand) return;
+    this.clearRevisitHintHand();
+    this.scheduleRevisitHint();
+    const target = this.suggestedIslandId;
+    if (!target) return;
+    const island = ISLAND_BY_ID[target];
+    const pos = this.islandPositions[target] ?? mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
+    this.clearActiveIslandHintHand();
+    this.activeIslandHintTarget = target;
+    gameState.patchSnapshot({ activeIslandHintTarget: target, activeIslandHintHandActive: true });
+    const hand = addTapHandHint(this, {
+      x: pos.x + 36,
+      y: pos.y + 20,
+      depth: 70,
+      scale: 0.68,
+      cycles: 2,
+      onFinished: () => {
+        if (this.activeIslandHintHand !== hand) return;
+        this.activeIslandHintHand = null;
+        this.activeIslandHintTarget = null;
+        if (this.scene.isActive()) {
+          gameState.patchSnapshot({ activeIslandHintTarget: null, activeIslandHintHandActive: false });
+        }
+      },
+    });
+    this.activeIslandHintHand = hand;
+  }
+
+  private clearRevisitHintTimer(): void {
+    if (this.revisitHintTimer) {
+      this.revisitHintTimer.remove(false);
+      this.revisitHintTimer = null;
+    }
+  }
+
+  private clearRevisitHintHand(): void {
+    if (!this.revisitHintHand && this.revisitHintIsland === null) return;
+    this.revisitHintHand?.destroy();
+    this.revisitHintHand = null;
+    this.revisitHintIsland = null;
+    if (this.scene.isActive()) {
+      gameState.patchSnapshot({ revisitHintIsland: null, revisitHintHandActive: false });
+    }
+  }
+
+  private scheduleRevisitHint(): void {
+    this.clearRevisitHintTimer();
+    this.revisitHintTimer = this.time.delayedCall(TIMING.mapRevisitHintMs, () => {
+      this.revisitHintTimer = null;
+      this.showRevisitHint();
+    });
+  }
+
+  private showRevisitHint(): void {
+    if (!this.scene.isActive() || this.revisitHintHand) return;
+    if (this.activeIslandHintHand) {
+      this.scheduleRevisitHint();
+      return;
+    }
+    const state = gameState.progress;
+    const target = pickRevisitHintIsland(state, this.revisitPreferred);
+    this.revisitPreferred = null;
+    if (!target) return;
+    const island = ISLAND_BY_ID[target];
+    const pos = this.islandPositions[target] ?? mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
+    this.revisitHintIsland = target;
+    gameState.patchSnapshot({ revisitHintIsland: target, revisitHintHandActive: true });
+    const hand = addTapHandHint(this, {
+      // Tap near the lower-right of the island so the island art stays visible.
+      x: pos.x + 36,
+      y: pos.y + 20,
+      depth: 70,
+      scale: 0.68,
+      cycles: 2,
+      onFinished: () => {
+        if (this.revisitHintHand !== hand) return;
+        this.revisitHintHand = null;
+        this.revisitHintIsland = null;
+        if (this.scene.isActive()) {
+          gameState.patchSnapshot({ revisitHintIsland: null, revisitHintHandActive: false });
+          this.scheduleRevisitHint();
+        }
+      },
+    });
+    this.revisitHintHand = hand;
   }
 
   override update(_time: number, delta: number): void {
@@ -578,6 +715,7 @@ export class MapScene extends Phaser.Scene {
     if (!suggestedId) {
       suggestedId = ISLANDS.find((i) => islandPoints(state, i.id) < ISLAND_POINTS_NEEDED)?.id ?? null;
     }
+    this.suggestedIslandId = suggestedId;
 
     for (const island of ISLANDS) {
       const pos = mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
@@ -696,11 +834,14 @@ export class MapScene extends Phaser.Scene {
               c.setX(latest.x);
             },
           });
-          void gameState.audio.playVoice("ui:locked_island");
+          void gameState.audio.playVoice("ui:locked_island").then((played) => {
+            if (!played || !this.scene.isActive()) return;
+            this.showActiveIslandHint();
+          });
         }
       });
 
-      const meta = { unlocked, points, met, stage, goldenAura: golden };
+      const meta = { unlocked, points, met, stage, goldenAura: golden, revisitAvailable: hasRevisitActivities(state, island.id) };
       this.islandPositions[island.id] = pos;
       hotspot(this, { id: `island:${island.id}`, x: pos.x, y: pos.y, r: MAP_ISLAND_HIT_RADIUS, meta });
       this.islandViews.push({ island, container: c, landmass, meta });

@@ -164,9 +164,9 @@ test.describe("Island 5-point completion milestone & practice", () => {
     expect(doneIds.filter((id: string) => id.startsWith("object:"))).toHaveLength(8); // all 8 unlocked things unobstructed
     await snap(page, "42-island-all-8-done-no-card");
 
-    // Back button returns to the islands map where the 8/8 island shines with its golden aura.
-    await tapHotspot(page, "back-map");
-    await waitScene(page, "Map", 15_000);
+    // After the spoken praise ends naturally, the game returns to the islands map
+    // by itself ~2.5s later, where the 8/8 island shines with its golden aura.
+    await waitScene(page, "Map", 20_000);
     st = await getState(page);
     expect(st.hotspots.find((h: any) => h.id === "island:otthon").meta).toMatchObject({
       unlocked: true,

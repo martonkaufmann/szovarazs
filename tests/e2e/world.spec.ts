@@ -13,6 +13,7 @@ import {
   tapHotspot,
   traceWord,
   waitScene,
+  withQuery,
 } from "./helpers.ts";
 
 function trackErrors(page: Page): string[] {
@@ -150,6 +151,59 @@ test.describe("World progression, album & adult corner", () => {
     expect(saved.islandGoals.otthon.points).toBe(5);
     expect(saved.islands.allatok?.lo?.met ?? false).toBe(false);
     expect(saved.islandGoals.allatok.points).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("Completed island with words left shows occasional hand revisit hint and still opens further activities", async ({ page }) => {
+    test.setTimeout(45_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      {
+        otthon: {
+          anya: { met: true, summoned: 1, lastPracticedAt: 1000 },
+          apa: { met: true, summoned: 1, lastPracticedAt: 2000 },
+          baba: { met: true, summoned: 1, lastPracticedAt: 3000 },
+          cica: { met: true, summoned: 1, lastPracticedAt: 4000 },
+          hal: { met: true, summoned: 1, lastPracticedAt: 5000 },
+        },
+      },
+      {},
+      { otthon: { points: 5, modeBag: [...MODE_BAGS.traceFirst] } },
+    );
+    await openApp(page, withQuery("mapRevisitHintMs=300"));
+
+    let st = await getState(page);
+    const metaOf = (id: string) => st.hotspots.find((h: any) => h.id === `island:${id}`).meta;
+    expect(metaOf("otthon")).toMatchObject({ points: 5, met: 5, revisitAvailable: true });
+    expect(metaOf("allatok")).toMatchObject({ unlocked: true, points: 0, revisitAvailable: false });
+
+    // Idle reminder: the hand flies to the completed island with words left.
+    await page.waitForFunction(() => {
+      const s = (window as any).__szovarazs.getState();
+      return s.activeScene === "Map" && s.scene.revisitHintIsland === "otthon" && s.scene.revisitHintHandActive === true;
+    }, null, { timeout: 5000 });
+    await page.waitForTimeout(550);
+    await snap(page, "world-revisit-completed-island-hand");
+
+    // Any map tap clears the hand immediately; it returns after another idle delay.
+    await tapHotspot(page, "map-sun");
+    await expect.poll(async () => (await getState(page)).scene.revisitHintHandActive).toBe(false);
+    await page.waitForFunction(() => {
+      const s = (window as any).__szovarazs.getState();
+      return s.scene.revisitHintHandActive === true && s.scene.revisitHintIsland === "otthon";
+    }, null, { timeout: 5000 });
+
+    // The completed island is still tappable and opens the hub with the practice play button.
+    await tapHotspot(page, "island:otthon");
+    await waitScene(page, "Island", 8000);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ islandId: "otthon", points: 5, metCount: 5 });
+    expect(st.hotspots.find((h: any) => h.id === "activity:island-game")?.meta).toMatchObject({
+      available: true,
+      points: 5,
+      targetPoints: 5,
+    });
     expect(errors).toEqual([]);
   });
 

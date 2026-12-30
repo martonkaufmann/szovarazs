@@ -10,6 +10,7 @@ import { Mascot } from "../actors/Mascot.ts";
 import { promoteIslandPrefetch, startSceneWarm } from "../sceneNav.ts";
 import { burstStars, confettiRain, sparkleAt } from "../fx.ts";
 import { addIconButton, addCard, hotspot, setPageBackdrop, showWordBadge } from "../ui.ts";
+import { TIMING } from "../timing.ts";
 
 const ISLAND_PLAY_BUTTON_DELAY_MS = 3500;
 const ISLAND_PLAY_BUTTON_FADE_MS = 700;
@@ -269,7 +270,19 @@ export class IslandScene extends Phaser.Scene {
     });
     gameState.audio.playSfx("fanfare", 1);
     this.time.delayedCall(980, () => {
-      if (this.scene.isActive()) void gameState.audio.playVoice("ui:island_all_done", { interrupt: false });
+      if (!this.scene.isActive()) return;
+      void gameState.audio.playVoice("ui:island_all_done", { interrupt: false }).then((played) => {
+        // After finishing the 8th game, wait until the praise finishes naturally,
+        // then return to the islands map 2–3 seconds later. Revisiting the completed
+        // island hub (no roundDone) never auto-navigates, and interrupting the voice
+        // by tapping an object cancels the auto-return so the child is not rushed.
+        if (!played || !this.scene.isActive() || !this.dataIn.roundDone) return;
+        this.time.delayedCall(TIMING.allDoneReturnMs, () => {
+          if (!this.scene.isActive() || !this.dataIn.roundDone) return;
+          if (!allIslandWordsComplete(gameState.progress, this.islandId)) return;
+          startSceneWarm(this, "Map");
+        });
+      });
     });
   }
 

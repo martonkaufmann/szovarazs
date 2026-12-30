@@ -27,6 +27,7 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | UI icon `play_again` | Play | `2377746` | Magnific | Essentials | https://www.flaticon.com/free-icon/play_2377746 |
 | UI icon `home` | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
 | UI icon `speaker` | Sound | `3208768` | Magnific | User Interface | https://www.flaticon.com/free-icon/sound_3208768 |
+| UI hint hand `hint_hand` | Left Click | `10187222` | Md Tanvirul Haque | — | https://www.flaticon.com/free-icon/left-click_10187222 |
 | UI icon `island_game` | Abc | `709418` | Magnific | Baby | https://www.flaticon.com/free-icon/abc_709418 |
 | Island icon (otthon) | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
 | Island icon (allatok) | Pawprint | `6317009` | Magnific | Pets | https://www.flaticon.com/free-icon/pawprint_6317009 |

@@ -288,11 +288,11 @@ test.describe("Continent animal islands & single-screen islands map", () => {
 
     const findMeta = (st: any, id: string) => st.hotspots.find((h: any) => h.id === `island:${id}`).meta;
     let st = await getState(page);
-    expect(findMeta(st, "otthon")).toMatchObject({ unlocked: true, points: 5, met: 8, stage: 5, goldenAura: true });
-    expect(findMeta(st, "allatok")).toMatchObject({ unlocked: true, points: 5, met: 5, stage: 5, goldenAura: false });
-    expect(findMeta(st, "finomsagok")).toMatchObject({ unlocked: true, points: 3, met: 2, stage: 3, goldenAura: false });
-    expect(findMeta(st, "termeszet")).toMatchObject({ unlocked: false, points: 0, met: 0, stage: 0, goldenAura: false });
-    expect(findMeta(st, "afrika")).toMatchObject({ unlocked: false, stage: 0, goldenAura: false });
+    expect(findMeta(st, "otthon")).toMatchObject({ unlocked: true, points: 5, met: 8, stage: 5, goldenAura: true, revisitAvailable: false });
+    expect(findMeta(st, "allatok")).toMatchObject({ unlocked: true, points: 5, met: 5, stage: 5, goldenAura: false, revisitAvailable: true });
+    expect(findMeta(st, "finomsagok")).toMatchObject({ unlocked: true, points: 3, met: 2, stage: 3, goldenAura: false, revisitAvailable: false });
+    expect(findMeta(st, "termeszet")).toMatchObject({ unlocked: false, points: 0, met: 0, stage: 0, goldenAura: false, revisitAvailable: false });
+    expect(findMeta(st, "afrika")).toMatchObject({ unlocked: false, stage: 0, goldenAura: false, revisitAvailable: false });
     await snap(page, "continent-08-island-lushness-golden-aura");
 
     // Let clouds drift across the islands — islands remain legible underneath, HUD is clear.

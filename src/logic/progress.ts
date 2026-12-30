@@ -468,3 +468,32 @@ export function reviewWeight(wp: WordProgress, now: number): number {
   weight += Math.min(1.2, (minutesSince(now, wp.lastPracticedAt) / (24 * 60)) * 0.6);
   return Math.max(0.2, weight);
 }
+
+/** A completed island (5/5 points) that still has unawakened words / practice activities. */
+export function hasRevisitActivities(state: ProgressState, islandId: IslandId): boolean {
+  return islandComplete(state, islandId) && !allIslandWordsComplete(state, islandId);
+}
+
+/**
+ * Pick the island to remind the child about on the map. Prefer the just-completed
+ * island when given, otherwise the eligible island practiced most recently (then
+ * island order as a stable tie-breaker).
+ */
+export function pickRevisitHintIsland(state: ProgressState, preferred?: IslandId | null): IslandId | null {
+  if (preferred && hasRevisitActivities(state, preferred)) return preferred;
+  let best: IslandId | null = null;
+  let bestAt = Number.NEGATIVE_INFINITY;
+  for (const island of ISLANDS) {
+    if (!hasRevisitActivities(state, island.id)) continue;
+    let latest = Number.NEGATIVE_INFINITY;
+    for (const word of ISLAND_WORDS[island.id]) {
+      const ts = state.islands[island.id]?.[word.id]?.lastPracticedAt;
+      if (typeof ts === "number" && Number.isFinite(ts) && ts > latest) latest = ts;
+    }
+    if (best === null || latest > bestAt) {
+      best = island.id;
+      bestAt = latest;
+    }
+  }
+  return best;
+}

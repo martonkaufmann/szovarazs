@@ -113,6 +113,11 @@ test.describe("Word-to-picture match mini-game", () => {
     await tapHotspot(page, `match-choice:${wrong2.id}`);
     await expectAudioContains(page, `voice:word:${wrong2.id}:normal`);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.matchWrongTries === 2 && !(window as any).__szovarazs.getState().scene.matchLocked, null, { timeout: 5000 });
+    // Second wrong pick shows the top-icon hand hint immediately without counting a hint.
+    let handState = await getState(page);
+    expect(handState.scene.hintsShown).toBe(st.scene.hintsShown);
+    expect(handState.scene.topHintTarget).toBe("match-speaker");
+    expect(handState.scene.topHintHandActive).toBe(true);
 
     // Idle hint is silent visual only: pulses the correct card ring + word card, no auto-complete.
     const hintsBeforeIdle = st.scene.hintsShown as number;
@@ -123,6 +128,8 @@ test.describe("Word-to-picture match mini-game", () => {
     expect(st.scene.hintsShown).toBeGreaterThan(hintsBeforeIdle);
     expect(st.scene.completed).toBe(false);
     expect(st.scene.points).toBe(0);
+    expect(st.scene.topHintTarget).toBe("match-speaker");
+    expect(st.scene.topHintHandActive).toBe(true);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:") || l.startsWith("voice:"))).toEqual([]);
     await snap(page, "match-04-idle-hint");
 
@@ -133,6 +140,8 @@ test.describe("Word-to-picture match mini-game", () => {
     st = await getState(page);
     expect(st.scene.points).toBe(1);
     expect(st.scene.matchHintActive).toBe(false);
+    expect(st.scene.topHintTarget).toBeNull();
+    expect(st.scene.topHintHandActive).toBe(false);
     expect(st.progress.islands.otthon.points).toBe(1);
     expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     const saved = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));

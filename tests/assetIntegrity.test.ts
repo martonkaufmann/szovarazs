@@ -57,7 +57,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
       const dim = pngSize(join(pub, rel));
       if (!dim || dim.width < 256 || dim.height < 256) problems.push(`invalid word icon PNG ${rel}: ${JSON.stringify(dim)}`);
     }
-    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope", "earth_layers"]) {
+    for (const icon of ["back_map", "album", "adult", "play_again", "home", "speaker", "island_game", "telescope", "earth_layers", "hint_hand"]) {
       const rel = `assets/flaticon/ui/${icon}.png`;
       problems.push(...fileProblems(join(pub, rel), rel, 2000));
       if (!pngSize(join(pub, rel))) problems.push(`not a valid PNG: ${rel}`);

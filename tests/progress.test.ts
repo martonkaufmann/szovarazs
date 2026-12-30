@@ -14,6 +14,8 @@ import {
   createModeBag,
   islandComplete,
   islandGoal,
+  hasRevisitActivities,
+  pickRevisitHintIsland,
   islandPoints,
   isIslandBarren,
   isIslandUnlocked,
@@ -527,5 +529,38 @@ describe("progress normalization and challenge validation hardening", () => {
     expect(after).toEqual(state);
     expect(islandPoints(after, "otthon")).toBe(0);
     expect(wordProgress(after, foreignId).met).toBe(false);
+  });
+});
+
+
+describe("completed-island revisit hint helpers", () => {
+  it("marks only 5/5 islands with unawakened words left as revisit candidates", () => {
+    let state = awardPoints(createFreshProgress(), "otthon", 5);
+    expect(hasRevisitActivities(state, "otthon")).toBe(true);
+    state = summonFirst(state, "otthon", 8, 100);
+    expect(hasRevisitActivities(state, "otthon")).toBe(false);
+
+    let partial = state;
+    partial = awardPoints(createFreshProgress(), "otthon", 4);
+    partial = summonFirst(partial, "otthon", 4, 100);
+    expect(hasRevisitActivities(partial, "otthon")).toBe(false);
+  });
+
+  it("prefers the just-completed island, then the most recently practiced eligible island", () => {
+    let state = createFreshProgress();
+    state.settings.unlockAll = true;
+    state = awardPoints(state, "otthon", 5);
+    state = awardPoints(state, "allatok", 5);
+    state = summonFirst(state, "otthon", 5, 2000);
+    state = summonFirst(state, "allatok", 5, 4000);
+
+    expect(pickRevisitHintIsland(state, "otthon")).toBe("otthon");
+    expect(pickRevisitHintIsland(state, "allatok")).toBe("allatok");
+    expect(pickRevisitHintIsland(state, "finomsagok")).toBe("allatok");
+
+    state = summonFirst(state, "otthon", 8, 8000);
+    expect(pickRevisitHintIsland(state, "otthon")).toBe("allatok");
+    state = summonFirst(state, "allatok", 8, 9000);
+    expect(pickRevisitHintIsland(state)).toBeNull();
   });
 });

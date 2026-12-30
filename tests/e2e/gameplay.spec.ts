@@ -58,6 +58,18 @@ test.describe("Islands map & unified island game (tracing)", () => {
     await expectAudioContains(page, "music:map");
     await snap(page, "02-map-locked-refusal");
 
+    // Once the locked-island audio finishes, the hand demonstrates tapping the current
+    // unfinished island (Otthon, 0/5 points) so the child knows where to continue.
+    await page.waitForFunction(() => {
+      const s = (window as any).__szovarazs.getState();
+      return s.scene.activeIslandHintTarget === "otthon" && s.scene.activeIslandHintHandActive === true;
+    }, null, { timeout: 9000 });
+    st = await getState(page);
+    expect(st.scene.activeIslandHintTarget).toBe("otthon");
+    expect(st.hotspots.find((h: any) => h.id === "island:otthon").meta).toMatchObject({ unlocked: true, points: 0 });
+    await page.waitForTimeout(550);
+    await snap(page, "02b-map-locked-guide-hand");
+
     // Starting a barren (0-point) island from the map jumps straight into the game,
     // skipping the empty hub and its bottom start button.
     await tapHotspot(page, "island:otthon");
@@ -355,6 +367,9 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(false);
     expect(st.scene.points).toBe(0);
     expect(st.scene.mascot).toEqual(mascotBefore);
+    // Tracing has no tappable top icon, so no top-icon hand hint ever appears.
+    expect(st.scene.topHintTarget).toBeNull();
+    expect(st.scene.topHintHandActive).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     expect(st.progress.islands.otthon.words.anya.met).toBe(false);
     await snap(page, "07b-idle-hint-silent");

@@ -33,6 +33,7 @@ import { Mascot } from "../actors/Mascot.ts";
 import { burstStars, fireworksShow, sparkleAt } from "../fx.ts";
 import { TIMING } from "../timing.ts";
 import { addIconButton, drawCard, hotspot, showWordBadge, txt } from "../ui.ts";
+import { addTapHandHint, type TapHandHint } from "../hintHand.ts";
 import { buildActivityBackdrop } from "./ActivityShared.ts";
 
 /**
@@ -234,6 +235,8 @@ export class IslandGameScene extends Phaser.Scene {
   private advanceTimer: Phaser.Time.TimerEvent | null = null;
   private nextArrow: Phaser.GameObjects.Container | null = null;
   private hintEpoch = 0;
+  private topHintHand: TapHandHint | null = null;
+  private topHintTarget: "order-icon" | "match-speaker" | null = null;
 
   constructor() {
     super({ key: "IslandGame" });
@@ -968,6 +971,10 @@ export class IslandGameScene extends Phaser.Scene {
 
   private orderWrongDrop(tile: OrderTileVisual, token: number): void {
     this.orderWrongTries += 1;
+    if (this.orderWrongTries >= 2) {
+      this.showTopIconHandHint("order-icon");
+      this.syncSnapshot();
+    }
     tile.state = "returning";
     tile.container.setScale(1);
     this.drawOrderTile(tile, false);
@@ -1022,6 +1029,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private stopOrderHintVisuals(): void {
+    this.stopTopIconHandHint();
     for (const tw of this.orderHintTweens) tw.remove();
     this.orderHintTweens = [];
     for (const obj of this.orderHintObjects) {
@@ -1089,6 +1097,7 @@ export class IslandGameScene extends Phaser.Scene {
         this.tweens.add({ targets: ghost, alpha: { from: 0.85, to: 0.45 }, duration: 520, yoyo: true, repeat: -1, ease: "Sine.InOut" }),
       );
     }
+    this.showTopIconHandHint("order-icon");
   }
 
   // ── Word-to-picture matching challenge ──────────────────────────────────
@@ -1279,12 +1288,14 @@ export class IslandGameScene extends Phaser.Scene {
         this.drawMatchCard(option, "idle");
         this.matchLocked = false;
         this.scheduleHint(token);
+        if (this.matchWrongTries >= 2) this.showTopIconHandHint("match-speaker");
         this.syncSnapshot();
       },
     });
   }
 
   private stopMatchHintVisuals(): void {
+    this.stopTopIconHandHint();
     for (const tw of this.matchHintTweens) tw.remove();
     this.matchHintTweens = [];
     if (this.matchHintG && this.matchHintG.active) this.matchHintG.destroy();
@@ -1334,6 +1345,28 @@ export class IslandGameScene extends Phaser.Scene {
         }),
       );
     }
+    this.showTopIconHandHint("match-speaker");
+  }
+
+  private stopTopIconHandHint(): void {
+    this.topHintHand?.destroy();
+    this.topHintHand = null;
+    this.topHintTarget = null;
+  }
+
+  private showTopIconHandHint(target: "order-icon" | "match-speaker"): void {
+    if (this.topHintHand && this.topHintTarget === target) return;
+    this.stopTopIconHandHint();
+    // Point at the edge of the tappable top icon rather than covering its artwork.
+    const x = target === "order-icon" ? ORDER_ICON.x + 58 : MATCH_WORD.x + this.matchWordW / 2 - 54;
+    const y = target === "order-icon" ? ORDER_ICON.y + 20 : MATCH_WORD.y + 6;
+    this.topHintTarget = target;
+    this.topHintHand = addTapHandHint(this, {
+      x,
+      y,
+      depth: 65,
+      scale: target === "order-icon" ? 0.72 : 0.7,
+    });
   }
 
   private pointPipPosition(index: number): { x: number; y: number } {
@@ -2159,7 +2192,7 @@ export class IslandGameScene extends Phaser.Scene {
       // Reaching the 5-point goal goes straight to the islands map: the newly
       // unlocked next island celebrates there and every map button stays active.
       const nextIslandId = ISLANDS[(ISLAND_BY_ID[this.islandId]?.index ?? 0) + 1]?.id ?? this.islandId;
-      startSceneWarm(this, "Map", { celebrateIslandId: nextIslandId });
+      startSceneWarm(this, "Map", { celebrateIslandId: nextIslandId, completedIslandId: this.islandId });
       return;
     }
     startSceneWarm(this, "Island", {
@@ -2341,6 +2374,8 @@ export class IslandGameScene extends Phaser.Scene {
       matchLocked: this.mode === "match" ? this.matchLocked : false,
       matchWrongTries: this.mode === "match" ? this.matchWrongTries : 0,
       matchHintActive: this.mode === "match" ? this.matchHintActive : false,
+      topHintTarget: this.topHintTarget,
+      topHintHandActive: this.topHintHand?.active === true,
       fireworksPlayed: this.fireworksPlayed,
       mascot: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
       freshWords: [...this.freshWords],
