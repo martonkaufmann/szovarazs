@@ -104,12 +104,16 @@ export class AudioEngine {
       }
       this.unlocked = true;
       this.kickResume();
+      // Start fetching/decoding the pending music immediately in parallel with resume()
+      // so the map ocean can start as soon as the context is running.
+      if (this.musicId && !this.musicBuffer && !this.musicLoading) this.loadMusicFor(this.musicId);
       if (this.ctx.state !== "running") {
         const resumed = Promise.resolve(this.ctx.resume()).catch((err) => {
           console.warn("[audio] resume() failed; will retry on next gesture", err);
         });
         await Promise.race([resumed, new Promise<void>((resolve) => window.setTimeout(resolve, 550))]);
       }
+      this.resumeMusicIfNeeded();
     } catch (err) {
       console.warn("[audio] Web Audio unavailable; continuing silently", err);
     }
@@ -505,7 +509,7 @@ export class AudioEngine {
       .then((buffer) => {
         if (!buffer || !this.ctx || !this.musicGain || this.musicId !== id) return;
         this.musicBuffer = buffer;
-        if (!this.musicSource) this.startMusicSource();
+        if (!this.musicSource && this.ctx.state === "running") this.startMusicSource();
       })
       .catch(() => undefined)
       .finally(() => {
@@ -516,15 +520,21 @@ export class AudioEngine {
 
   private startMusicSource(): void {
     if (!this.ctx || !this.musicGain || !this.musicBuffer || !this.musicId || this.musicSource) return;
+    if (this.ctx.state !== "running") return;
     const source = this.ctx.createBufferSource();
     source.buffer = this.musicBuffer;
     source.loop = true;
     if (this.musicId) this.rememberBuffer(`music:${this.musicId}`, this.musicBuffer);
     const gain = this.ctx.createGain();
-    // Gentle fade-in to per-track scale (ocean ambience sits well below melodic loops).
     const t = this.ctx.currentTime;
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(this.musicVolumeScale, t + 1.2);
+    if (this.musicId === "map") {
+      // Ocean ambience must be audible immediately on the first tap / return to the map.
+      gain.gain.setValueAtTime(this.musicVolumeScale, t);
+    } else {
+      // Gentle fade-in to per-track scale for island melodies.
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(this.musicVolumeScale, t + 1.2);
+    }
     source.connect(gain).connect(this.musicGain);
     source.start();
     this.musicSource = source;
@@ -562,6 +572,7 @@ export class AudioEngine {
   /** Re-sync music after unlock/settings/scene changes. */
   resumeMusicIfNeeded(): void {
     if (!this.unlocked || !this.ctx || !this.musicId || this.musicSource) return;
+    if (this.ctx.state !== "running") return;
     if (this.musicBuffer) this.startMusicSource();
     else if (!this.musicLoading) this.loadMusicFor(this.musicId);
   }

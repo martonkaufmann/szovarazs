@@ -139,6 +139,11 @@ test.describe("Word-to-picture match mini-game", () => {
     expect(saved.islandGoals.otthon.points).toBe(1);
     expect(saved.islands.otthon.anya.met).toBe(true);
 
+    // Tapping the just-chosen picture while the required slow reveal audio is
+    // playing must not interrupt it or prevent the next-arrow prompt from appearing.
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().audio.log.includes("voice:word:anya:slow"), null, { timeout: 3000 });
+    await tapHotspot(page, "match-choice:anya");
+
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
     await page.waitForTimeout(550);
     await snap(page, "fireworks-03-match-reveal");

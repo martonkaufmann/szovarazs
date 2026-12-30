@@ -4,6 +4,7 @@ import { AudioEngine, MAX_DECODED_CLIPS, type AudioManifest } from "../src/audio
 interface FakeParam {
   value: number;
   targets: number[];
+  linearRamps: number[];
   setValueAtTime(v: number): void;
   linearRampToValueAtTime(v: number): void;
   exponentialRampToValueAtTime(v: number): void;
@@ -15,8 +16,9 @@ function makeParam(initial = 1): FakeParam {
   const p: FakeParam = {
     value: initial,
     targets: [],
+    linearRamps: [],
     setValueAtTime(v) { p.value = v; },
-    linearRampToValueAtTime(v) { p.value = v; },
+    linearRampToValueAtTime(v) { p.value = v; p.linearRamps.push(v); },
     exponentialRampToValueAtTime(v) { p.value = v; },
     setTargetAtTime(v) { p.value = v; p.targets.push(v); },
     cancelScheduledValues() {},
@@ -349,7 +351,7 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
     } as unknown as Response));
   };
 
-  it("remembers pre-unlock map music and starts it softly after unlock with volumeScale 0.65", async () => {
+  it("starts pre-unlock map music at full configured scale immediately after unlock (no extra resume call, no fade ramp)", async () => {
     okFetch();
     const engine = new AudioEngine();
     engine.configure(MANIFEST);
@@ -357,7 +359,6 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
     expect(engine.log).toEqual([]); // still locked — no audio scheduled
 
     await engine.unlock();
-    engine.resumeMusicIfNeeded();
     await vi.advanceTimersByTimeAsync(30);
 
     expect(engine.log).toContain("music:map");
@@ -371,6 +372,7 @@ describe("AudioEngine per-track music volumeScale (ocean ambience)", () => {
     }
     const trackGain = ctxGainsOf(FakeAudioContext.instances[0]!)[3]!.gain;
     expect(trackGain.value).toBeCloseTo(0.65, 5); // per-track scale, not bus gain
+    expect(trackGain.linearRamps).toEqual([]); // immediate ocean start, no 1.2s delayed ramp
   });
 
   function ctxGainsOf(ctx: FakeAudioContext) {

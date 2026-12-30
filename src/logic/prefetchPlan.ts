@@ -122,6 +122,10 @@ export function computePrefetchPlan(state: ProgressState, opts?: { boostIslandId
   }
   for (const id of tier1Final) pushIsland(id, 1);
 
+  // The tiny map ocean loop is needed on the very first tap, so warm it before
+  // the bulk of Tier-2 island audio. It is deduped from the music loop below.
+  push("./assets/audio/music/map.mp3", "http", 1);
+
   // Tier 2: remaining unlocked islands — 0-point unlocked first, then completed (>=5 points).
   const t2Ids = ISLANDS
     .filter((i) => isIslandUnlocked(state, i.id) && !placed.has(i.id))

@@ -111,6 +111,11 @@ describe("priority-tiered prefetch planner", () => {
       }
     }
 
+    // The map ocean loop is warmed before Tier-2 island bulk so first-tap ambience starts promptly.
+    const mapMusic = byUrl.get("./assets/audio/music/map.mp3");
+    expect(mapMusic?.kind).toBe("http");
+    expect(mapMusic?.tier).toBe(1);
+
     // Every planned URL points to an existing committed file in public/ (zero 404s).
     expect(plan.items.length).toBeGreaterThan(850);
     for (const it of plan.items) {

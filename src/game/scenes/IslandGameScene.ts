@@ -154,6 +154,9 @@ export class IslandGameScene extends Phaser.Scene {
   private letterIndex = 0;
   private letterLocked = false;
   private completed = false;
+  /** True while the required word_slow/word_normal reveal audio is running.
+   *  Replay taps during this window must not interrupt the completion sequence. */
+  private completionAudioBusy = false;
   private wordHadHint = false;
   private hintsShown = 0;
   private runToken = 0;
@@ -283,6 +286,7 @@ export class IslandGameScene extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.runToken += 1;
+      this.completionAudioBusy = false;
       this.cancelTraceLoad?.();
       this.cancelTraceLoad = null;
       this.clearTraceTextures();
@@ -362,6 +366,7 @@ export class IslandGameScene extends Phaser.Scene {
   }
 
   private setupChallenge(index: number): void {
+    this.completionAudioBusy = false;
     const token = ++this.runToken;
     this.hintEpoch += 1;
     this.cancelTraceLoad?.();
@@ -1001,7 +1006,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!icon) return;
     if (this.completed) {
       gameState.audio.playSfx(word.sfx, 0.8);
-      void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
+      if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
       this.tweens.add({ targets: icon, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
       return;
     }
@@ -1231,7 +1236,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (this.completed) {
       if (option.word.id === this.currentWord.id) {
         gameState.audio.playSfx(option.word.sfx, 0.8);
-        void gameState.audio.playVoice(wordNormalKey(option.word.id), { interrupt: true });
+        if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(option.word.id), { interrupt: true });
         this.tweens.add({ targets: option.container, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
       }
       return;
@@ -1922,6 +1927,7 @@ export class IslandGameScene extends Phaser.Scene {
   private completeWord(token: number): void {
     if (this.completed || token !== this.runToken) return;
     this.completed = true;
+    this.completionAudioBusy = true;
     this.letterLocked = true;
     this.orderLocked = true;
     this.matchLocked = true;
@@ -1980,8 +1986,8 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     // 2) Stretched blend plays while the last traced letter stays visible.
-    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!slowDone || !isCurrent()) return;
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!isCurrent()) return;
 
     // 3) Crisp word → the living object pops in OVER the last traced letter.
     gameState.audio.playSfx("ui_pop", 0.7);
@@ -2008,13 +2014,14 @@ export class IslandGameScene extends Phaser.Scene {
       if (!actor.active) return;
       actor.react();
       gameState.audio.playSfx(word.sfx);
-      void gameState.audio.playVoice(wordNormalKey(word.id));
+      if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(word.id));
       showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200, fontSize: 52 });
     });
     this.addHotspot({ id: "object-hatched", x: OBJECT_REVEAL.x, y: OBJECT_REVEAL.y, meta: { wordId: word.id }, r: 124 });
 
-    const normalDone = await normalPromise;
-    if (!normalDone || !isCurrent()) return;
+    await normalPromise;
+    if (!isCurrent()) return;
+    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -2028,8 +2035,8 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     // 2) Stretched blend.
-    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!slowDone || !isCurrent()) return;
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!isCurrent()) return;
 
     // 3) Crisp word → the already-visible object sticker comes alive in place.
     gameState.audio.playSfx("ui_pop", 0.7);
@@ -2047,8 +2054,9 @@ export class IslandGameScene extends Phaser.Scene {
     }
     this.addHotspot({ id: "object-hatched", x: ORDER_ICON.x, y: ORDER_ICON.y, meta: { wordId: word.id }, r: 88 });
 
-    const normalDone = await normalPromise;
-    if (!normalDone || !isCurrent()) return;
+    await normalPromise;
+    if (!isCurrent()) return;
+    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -2066,8 +2074,8 @@ export class IslandGameScene extends Phaser.Scene {
     }
 
     // Stretched blend → crisp word, with the chosen picture cheering in place.
-    const slowDone = await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!slowDone || !isCurrent()) return;
+    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
+    if (!isCurrent()) return;
 
     gameState.audio.playSfx("ui_pop", 0.7);
     const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
@@ -2094,8 +2102,9 @@ export class IslandGameScene extends Phaser.Scene {
       this.addHotspot({ id: "object-hatched", x: chosen.x, y: chosen.y, meta: { wordId: word.id }, r: 100 });
     }
 
-    const normalDone = await normalPromise;
-    if (!normalDone || !isCurrent()) return;
+    await normalPromise;
+    if (!isCurrent()) return;
+    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 

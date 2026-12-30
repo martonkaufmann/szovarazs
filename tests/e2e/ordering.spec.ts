@@ -172,6 +172,11 @@ test.describe("Letter ordering mini-game", () => {
     expect(saved.islands.otthon.anya.met).toBe(true);
     expect(saved.islandGoals.otthon.points).toBe(1);
 
+    // Tapping the completed word icon while the required slow reveal audio is
+    // playing must not interrupt the completion sequence or suppress next-arrow.
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().audio.log.includes("voice:word:anya:slow"), null, { timeout: 3000 });
+    await tapOrderIcon(page);
+
     // Word completion reveal: object above fields cheers, word audio plays, phrase + signature.
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
     await page.waitForTimeout(550);
