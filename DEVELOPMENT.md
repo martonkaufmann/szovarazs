@@ -33,7 +33,7 @@ Local environment used for development & verification: Bazzite (immutable Fedora
 
 ```bash
 npm ci              # install pinned dependencies (never downloads game art, icons or fonts)
-npm run dev         # Vite dev server (http://localhost:5173)
+npm run dev -- --host 0.0.0.0   # Vite dev server on 0.0.0.0:5173 (LAN/Tailscale reachable; always bind host 0.0.0.0, never 127.0.0.1)
 npm run typecheck   # strict TypeScript check (tsc --noEmit, single tsconfig.json)
 npm test            # Vitest unit + committed-asset integrity tests (142 tests)
 npm run build       # typecheck + production PWA build → dist/ (vite only; no asset generation/downloads)
