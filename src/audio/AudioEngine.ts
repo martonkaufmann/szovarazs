@@ -4,7 +4,7 @@
 
 export interface AudioManifestEntry {
   file: string;
-  source: "human" | "placeholder";
+  source: "human" | "placeholder" | "omnivoice";
   category: string;
   text?: string;
   durationSec?: number;

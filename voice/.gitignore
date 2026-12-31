@@ -1,0 +1,7 @@
+# Project-local, never committed (everything OmniVoice needs stays inside voice/)
+.venv/
+.python/
+.cache/
+out/
+__pycache__/
+*.pyc

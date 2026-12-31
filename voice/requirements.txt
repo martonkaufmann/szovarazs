@@ -1,0 +1,6 @@
+# OmniVoice TTS tooling for the Szóvarázs voice clips.
+# torch/torchaudio are installed separately by setup.sh from the PyTorch cu128
+# wheel index (required for RTX 5050 Blackwell / sm_120) so the CUDA build is
+# never accidentally replaced by a CPU wheel from PyPI.
+omnivoice==0.2.1
+soundfile

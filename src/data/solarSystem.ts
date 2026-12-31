@@ -208,4 +208,4 @@ export const spaceFactKey = (bodyId: string, factNum: 1 | 2 | 3): string => `spa
 export const spaceFactFile = (bodyId: string, factNum: 1 | 2 | 3): string => `hu/space_${bodyId}_fact${factNum}.mp3`;
 export const SPACE_INTRO_KEY = "space:intro";
 export const SPACE_INTRO_FILE = "hu/ui_space_intro.mp3";
-export const SPACE_INTRO_TEXT = "Üdv a Naprendszerben! Koppints egy bolygóra, és hallj róla érdekességeket!";
+export const SPACE_INTRO_TEXT = "Üdv a Naprendszerben! Ha szeretnél többet megtudni egy bolygóról, csak koppints rá!";

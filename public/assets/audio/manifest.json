@@ -2704,10 +2704,10 @@
     },
     "ui:locked_island": {
       "file": "hu/ui_locked_island.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "ui",
       "text": "Ez a sziget még alszik. Kelts életre több szót az előző szigeten!",
-      "durationSec": 5.44
+      "durationSec": 5.51
     },
     "ui:round_done": {
       "file": "hu/ui_round_done.mp3",
@@ -2739,10 +2739,10 @@
     },
     "ui:island_all_done": {
       "file": "hu/ui_island_all_done.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "ui",
-      "text": "Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!",
-      "durationSec": 5.45
+      "text": "Szép munka! Mind a nyolc játékot végigcsináltad! Ügyes vagy!",
+      "durationSec": 5.25
     },
     "space:nap:fact1": {
       "file": "hu/space_nap_fact1.mp3",
@@ -2781,10 +2781,10 @@
     },
     "space:merkur:fact3": {
       "file": "hu/space_merkur_fact3.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
       "text": "Az első bolygó pályája a leggyorsabb: nyolcvannyolc nap alatt kerüli meg a Napot.",
-      "durationSec": 6.37
+      "durationSec": 7.4
     },
     "space:venusz:fact1": {
       "file": "hu/space_venusz_fact1.mp3",
@@ -2851,10 +2851,10 @@
     },
     "space:jupiter:fact1": {
       "file": "hu/space_jupiter_fact1.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
       "text": "A Jupiter a Naptól számítva az ötödik bolygó, és a legnagyobb az egész Naprendszerben.",
-      "durationSec": 6.48
+      "durationSec": 7.92
     },
     "space:jupiter:fact2": {
       "file": "hu/space_jupiter_fact2.mp3",
@@ -3019,10 +3019,10 @@
     },
     "space:intro": {
       "file": "hu/ui_space_intro.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
-      "text": "Üdv a Naprendszerben! Koppints egy bolygóra, és hallj róla érdekességeket!",
-      "durationSec": 6.48
+      "text": "Üdv a Naprendszerben! Ha szeretnél többet megtudni egy bolygóról, csak koppints rá!",
+      "durationSec": 6.46
     },
     "earth:kereg:fact1": {
       "file": "hu/earth_kereg_fact1.mp3",
@@ -3103,17 +3103,17 @@
     },
     "earth:kopeny:fact3": {
       "file": "hu/earth_kopeny_fact3.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
-      "text": "A köpeny alján két kontinensnyi rejtélyes kőzettömb van — egy Afrikával, egy a Csendes-óceán alatt.",
-      "durationSec": 8.46
+      "text": "A köpeny alján két kontinensnyi rejtélyes kőzettömb van — egy Afrika, egy pedig a Csendes-óceán alatt.",
+      "durationSec": 9.09
     },
     "earth:kulsomag:fact1": {
       "file": "hu/earth_kulsomag_fact1.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
       "text": "A külső mag folyékony és körülbelül 2200 km vastag: a nyíróhullámok nem hatolnak át rajta.",
-      "durationSec": 8.98
+      "durationSec": 9.25
     },
     "earth:kulsomag:fact2": {
       "file": "hu/earth_kulsomag_fact2.mp3",
@@ -3131,10 +3131,10 @@
     },
     "earth:belsomag:fact1": {
       "file": "hu/earth_belsomag_fact1.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
       "text": "Olyan forró, mint a Nap felszíne, mégis szilárd: a nyomás 3,6 millió légköri nyomásnak felel meg.",
-      "durationSec": 9.17
+      "durationSec": 10.16
     },
     "earth:belsomag:fact2": {
       "file": "hu/earth_belsomag_fact2.mp3",
@@ -3145,17 +3145,17 @@
     },
     "earth:belsomag:fact3": {
       "file": "hu/earth_belsomag_fact3.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
       "text": "A 2025-ös kutatások szerint forgása is változó, a felső rétege pedig enyhén deformálódhat.",
-      "durationSec": 8.7
+      "durationSec": 9.48
     },
     "earth:intro": {
       "file": "hu/ui_earth_intro.mp3",
-      "source": "placeholder",
+      "source": "omnivoice",
       "category": "phrase",
-      "text": "Üdv a Föld belsejében! Koppints egy rétegre, és hallj róla érdekességeket!",
-      "durationSec": 6.76
+      "text": "Üdv a Föld belsejében! Koppints egy rétegre, ha szeretnél többet megtudni róla!",
+      "durationSec": 6.92
     }
   }
 }

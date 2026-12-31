@@ -75,7 +75,7 @@ describe("Earth layers data, current scientific facts, clips and responsive layo
     const manifest = JSON.parse(readFileSync(join(root, "public/assets/audio/manifest.json"), "utf8"));
     for (const clip of EARTH_CLIPS) {
       expect(manifest.clips[clip.key]?.file).toBe(clip.file);
-      expect(manifest.clips[clip.key]?.source).toBe("placeholder");
+      expect(["placeholder", "omnivoice"]).toContain(manifest.clips[clip.key]?.source);
       expect(manifest.clips[clip.key]?.durationSec).toBeGreaterThan(2);
     }
   });

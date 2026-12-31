@@ -92,7 +92,7 @@ export const UI_CLIPS: readonly UiClipDef[] = [
   ui("new_island", "Új sziget ébredt fel!", "Ünnepélyesen, örömmel!"),
   ui("map_greeting", "Válassz egy szigetet!", "Vidáman, hívogatóan."),
   ui("album_greeting", "Nézd meg a varázsalbumodat!", "Csodálkozva, büszkén."),
-  ui("island_all_done", "Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!", "Ünnepélyesen, lelkesen, büszkén: „Brávó! Mind a nyolc játékot végigcsináltad! Ügyes vagy!”"),
+  ui("island_all_done", "Szép munka! Mind a nyolc játékot végigcsináltad! Ügyes vagy!", "Ünnepélyesen, lelkesen, büszkén: „Szép munka! Mind a nyolc játékot végigcsináltad! Ügyes vagy!”"),
 ];
 
 export const PHONEME_CLIPS: readonly ClipDef[] = ALL_GRAPHEMES.map((grapheme) => ({
@@ -169,7 +169,7 @@ export const SPACE_CLIPS: readonly ClipDef[] = [
     category: "phrase",
     text: SPACE_INTRO_TEXT,
     hint: `Lelkes, barátságos hangon: „${SPACE_INTRO_TEXT}”`,
-    maxDurationMs: 8000,
+    maxDurationMs: 9000,
   },
 ];
 

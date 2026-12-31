@@ -86,7 +86,7 @@ export const EARTH_LAYERS: readonly EarthLayerDef[] = [
     facts: [
       "A köpeny körülbelül 2900 km vastag — a Föld térfogatának körülbelül 84 százaléka.",
       "Szilárd kőzet, mégis millió évek alatt lassan áramlik, mint a lassan csúszó gleccser.",
-      "A köpeny alján két kontinensnyi rejtélyes kőzettömb van — egy Afrikával, egy a Csendes-óceán alatt.",
+      "A köpeny alján két kontinensnyi rejtélyes kőzettömb van — egy Afrika, egy pedig a Csendes-óceán alatt.",
     ],
   },
   {
@@ -124,7 +124,7 @@ export const EARTH_LAYER_BY_ID: Readonly<Record<string, EarthLayerDef>> = Object
 export const EARTH_LAYER_IDS: readonly EarthLayerId[] = EARTH_LAYERS.map((l) => l.id);
 
 export const EARTH_INTRO_KEY = "earth:intro";
-export const EARTH_INTRO_TEXT = "Üdv a Föld belsejében! Koppints egy rétegre, és hallj róla érdekességeket!";
+export const EARTH_INTRO_TEXT = "Üdv a Föld belsejében! Koppints egy rétegre, ha szeretnél többet megtudni róla!";
 export const EARTH_INTRO_FILE = "hu/ui_earth_intro.mp3";
 
 export function earthFactKey(id: string, n: 1 | 2 | 3): string {

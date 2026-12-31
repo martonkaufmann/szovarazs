@@ -128,6 +128,13 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     for (const clip of ALL_CLIPS) {
       const entry = audio.clips?.[clip.key];
       if (!entry) problems.push(`audio manifest missing ${clip.key}`);
+      else {
+        // voice/generate.py reads manifest text as its synthesis inventory: it must never drift from ALL_CLIPS.
+        if (entry.text !== clip.text) problems.push(`audio manifest text drift for ${clip.key}`);
+        if (entry.file !== clip.file) problems.push(`audio manifest file drift for ${clip.key}`);
+        if (!["human", "placeholder", "omnivoice"].includes(entry.source)) problems.push(`audio manifest bad source for ${clip.key}: ${entry.source}`);
+        if (!(entry.durationSec > 0) || entry.durationSec * 1000 > clip.maxDurationMs) problems.push(`audio manifest duration out of range for ${clip.key}: ${entry.durationSec}`);
+      }
       problems.push(...fileProblems(join(pub, `assets/audio/${clip.file}`), `audio/${clip.file}`, clip.category === "phoneme" ? 600 : 400));
     }
     for (const word of WORDS) {
