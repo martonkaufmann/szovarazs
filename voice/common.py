@@ -54,25 +54,38 @@ def setup_local_env() -> None:
 #   trailing silence, never over audible speech).
 # Measured result on a 1.3x take: 680 ms after last >-30 dB, 440 ms after -45 dB,
 # 350 ms digital-silence tail.
-AUDIO_FILTER = (
-    "silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.02,"
-    "areverse,"
-    "silenceremove=start_periods=1:start_threshold=-70dB:start_silence=0.10,"
-    "areverse,"
-    "loudnorm=I=-18:TP=-2:LRA=11,"
-    "apad=pad_dur=0.30,"
-    "afade=t=in:st=0:d=0.008,"
-    "areverse,afade=t=in:st=0:d=0.05,areverse"
-)
+def audio_filter(stretch: float | None = None) -> str:
+    """The OmniVoice post-processing chain; `stretch` adds pitch-preserving atempo.
+
+    `word:*:slow` clips pass stretch=WORD_SLOW_STRETCH (0.71 -> ~1.4x longer):
+    OmniVoice's `speed<1` does not reliably slow a single isolated word (the
+    duration estimator is noisy for one-word inputs and the take can come out
+    faster than the normal clip), so the slow clip is a time-stretched take.
+    """
+    mid = f"atempo={stretch}," if stretch else ""
+    return (
+        "silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.02,"
+        "areverse,"
+        "silenceremove=start_periods=1:start_threshold=-70dB:start_silence=0.10,"
+        "areverse,"
+        f"{mid}"
+        "loudnorm=I=-18:TP=-2:LRA=11,"
+        "apad=pad_dur=0.30,"
+        "afade=t=in:st=0:d=0.008,"
+        "areverse,afade=t=in:st=0:d=0.05,areverse"
+    )
 
 
-def encode_mp3(wav: Path, mp3: Path) -> None:
+AUDIO_FILTER = audio_filter()
+
+
+def encode_mp3(wav: Path, mp3: Path, stretch: float | None = None) -> None:
     """WAV -> committed-format MP3 (mono, 44.1 kHz, 64 kbps, loudness-normalized)."""
     mp3.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [
             "ffmpeg", "-y", "-loglevel", "error", "-i", str(wav),
-            "-af", AUDIO_FILTER,
+            "-af", audio_filter(stretch),
             "-codec:a", "libmp3lame", "-b:a", "64k", "-ar", "44100", "-ac", "1",
             "-map_metadata", "-1", str(mp3),
         ],

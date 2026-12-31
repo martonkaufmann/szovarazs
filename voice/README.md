@@ -131,6 +131,19 @@ installed.
   To audition, generate 6–8 candidates with different seeds, measure durations,
   fine pauses (`silencedetect=-32dB:0.10`), F0 (`librosa.pyin`, last phrase vs
   body) and run Whisper ASR, pick one, then record its seed here.
+- **Word clips (`word:<id>:slow|normal|phrase`):** `word_normal` (the bare word)
+  and `word_*:phrase` use the default 1.3 speed. `word_slow` is generated from
+  the word text at the same speed and then **pitch-preserving time-stretched**
+  with `atempo=0.71` (~1.4×, `WORD_SLOW_STRETCH` in `generate.py` +
+  `audio_filter(stretch)` in `common.py`): OmniVoice's own `speed<1` did not
+  reliably slow an isolated word (the duration estimator is noisy for one-word
+  input and a "slow" take could come out shorter than the normal one).
+  `word_seed_for()` seeds each word's `normal` and `slow` clips identically
+  (crc32 of the word id → stable across runs), so both use the very same raw
+  take and the slow clip is always ~1.4× the normal performance.
+- **Phonemes (`ph:*`):** stay eSpeak placeholders — OmniVoice cannot produce
+  isolated pure phonemes reliably (single letters are read as letter names or
+  with a trailing vowel), and these clips teach the pure sounds.
 - Tuning knobs: `--speed` (default 1.3; per-clip/reproducible takes use the
   dicts above), `--num-step 32` (32 default, 16 faster), `--language hu`
   (default; pass `--language ''` for language-agnostic), `--device cpu` fallback.

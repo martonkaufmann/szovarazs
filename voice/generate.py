@@ -23,6 +23,7 @@ import re
 import shutil
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 from common import (
@@ -100,6 +101,32 @@ SEED_OVERRIDES: dict[str, int] = {
     "earth:intro": 88,   # "koppincs" heard correctly, no mid-phrase pause
     "ui:island_all_done": 55,  # "Ügyes vagy!" rises to ~200 Hz vs ~133 Hz body, pause before it
 }
+
+# Word clips: `word_slow` is a deliberately stretched, connected reading (~1.4x
+# the normal clip's speech). OmniVoice `speed<1` does not slow an isolated word
+# reliably, so the slow take is generated like a normal word and pitch-preserving
+# time-stretched with atempo=0.71 (~1.41x) in the ffmpeg chain.
+WORD_SLOW_STRETCH = 0.71
+
+
+def stretch_for(key: str) -> float | None:
+    if key.startswith("word:") and key.endswith(":slow"):
+        return WORD_SLOW_STRETCH
+    return None
+
+
+def word_seed_for(key: str) -> int | None:
+    """Deterministic seed shared by a word's `normal` and `slow` clips.
+
+    With the same seed, word text, speed and settings, the raw take is identical
+    for `word:<id>:normal` and `word:<id>:slow`; the slow clip is then just
+    atempo-stretched, so it is always ~1.4x the normal performance (no random
+    take can make "slow" shorter than "normal").
+    """
+    if key.startswith("word:") and (key.endswith(":normal") or key.endswith(":slow")):
+        wid = key.split(":")[1]
+        return 100000 + (zlib.crc32(wid.encode("utf-8")) % 90000)
+    return None
 
 # Upper duration ceilings per category (mirrors ClipDef.maxDurationMs in
 # src/data/clipScript.ts; explorer fact/intro clips override the phrase default).
@@ -181,12 +208,16 @@ def cmd_generate(args: argparse.Namespace, manifest: dict) -> None:
         text = entry["text"]
         speak_text = SPOKEN_OVERRIDES.get(key, text)
         speed = SPEED_OVERRIDES.get(key, args.speed)
+        stretch = stretch_for(key)
         seed = SEED_OVERRIDES.get(key)
+        auto_seed = seed is None
+        if auto_seed:
+            seed = word_seed_for(key)
         if re.search(r"\d", speak_text):
             print(f"WARN  {key}: digits in TTS input without a SPOKEN_OVERRIDES entry — OmniVoice may skip/misread them; listen carefully.", flush=True)
         if speak_text != text:
             print(f"      spoken override: {speak_text}", flush=True)
-        tags = (f" [speed={speed}]" if speed != 1.0 else "") + (f" [seed={seed}]" if seed is not None else "")
+        tags = (f" [speed={speed}]" if speed != 1.0 else "") + (f" [seed={seed}]" if seed is not None and not auto_seed else "")
         print(f"GEN   {key}{tags}: {text}", flush=True)
         if seed is not None:
             torch.manual_seed(seed)
@@ -198,7 +229,7 @@ def cmd_generate(args: argparse.Namespace, manifest: dict) -> None:
         with tempfile.TemporaryDirectory(dir=CACHE_DIR, prefix="gen-") as tmp:
             wav = Path(tmp) / "gen.wav"
             sf.write(str(wav), wav_data, 24000)
-            encode_mp3(wav, staged)
+            encode_mp3(wav, staged, stretch=stretch)
         dur = probe_duration(staged)
         old = entry.get("durationSec")
         limit = max_seconds_for(key, entry["category"])
