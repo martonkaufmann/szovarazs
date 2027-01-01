@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { gameState, type Hotspot } from "../GameContext.ts";
 import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, ISLANDS, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
-import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey, wordSlowKey } from "../../data/clipScript.ts";
+import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
 import { upperGrapheme, upperWord } from "../../logic/textDisplay.ts";
 import {
@@ -155,7 +155,7 @@ export class IslandGameScene extends Phaser.Scene {
   private letterIndex = 0;
   private letterLocked = false;
   private completed = false;
-  /** True while the required word_slow/word_normal reveal audio is running.
+  /** True while the required completion phrase reveal audio is running.
    *  Replay taps during this window must not interrupt the completion sequence. */
   private completionAudioBusy = false;
   private wordHadHint = false;
@@ -274,7 +274,7 @@ export class IslandGameScene extends Phaser.Scene {
       "ui:intro_kincskereso",
       ...PHONEME_CLIPS.map((c) => c.key),
       ...ISLAND_WORDS[this.islandId].map((w) => wordNormalKey(w.id)),
-      ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
+      ...this.challenges.flatMap((c) => [wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
 
     this.mascot = new Mascot(this, 186, 132, 0.34, { stationary: true, restFacing: "right" });
@@ -2018,13 +2018,9 @@ export class IslandGameScene extends Phaser.Scene {
     await this.wait(sylGroups.length * 170 + 360);
     if (!isCurrent()) return;
 
-    // 2) Stretched blend plays while the last traced letter stays visible.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
-
-    // 3) Crisp word → the living object pops in OVER the last traced letter.
+    // 2) Crisp word reveal → the living object pops in OVER the last traced letter
+    // and the word's phrase is spoken once (no separate slow/normal word repeats).
     gameState.audio.playSfx("ui_pop", 0.7);
-    const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
     // Fade the traced letter inside the card so the object sits cleanly in its place.
     if (this.traceLayer) {
       this.tweens.add({ targets: this.traceLayer, alpha: 0, duration: 260, ease: "Sine.Out" });
@@ -2052,9 +2048,6 @@ export class IslandGameScene extends Phaser.Scene {
     });
     this.addHotspot({ id: "object-hatched", x: OBJECT_REVEAL.x, y: OBJECT_REVEAL.y, meta: { wordId: word.id }, r: 124 });
 
-    await normalPromise;
-    if (!isCurrent()) return;
-    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -2067,13 +2060,9 @@ export class IslandGameScene extends Phaser.Scene {
     await this.wait(waitMs);
     if (!isCurrent()) return;
 
-    // 2) Stretched blend.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
-
-    // 3) Crisp word → the already-visible object sticker comes alive in place.
+    // 2) Crisp word reveal → the already-visible object sticker comes alive in place
+    // and the word's phrase is spoken once.
     gameState.audio.playSfx("ui_pop", 0.7);
-    const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
     await this.wait(70);
     if (!isCurrent()) return;
 
@@ -2087,9 +2076,6 @@ export class IslandGameScene extends Phaser.Scene {
     }
     this.addHotspot({ id: "object-hatched", x: ORDER_ICON.x, y: ORDER_ICON.y, meta: { wordId: word.id }, r: 88 });
 
-    await normalPromise;
-    if (!isCurrent()) return;
-    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -2106,12 +2092,9 @@ export class IslandGameScene extends Phaser.Scene {
       this.drawMatchWordCard(true);
     }
 
-    // Stretched blend → crisp word, with the chosen picture cheering in place.
-    await gameState.audio.playVoice(wordSlowKey(word.id), { interrupt: true });
-    if (!isCurrent()) return;
-
+    // Crisp word reveal, with the chosen picture cheering in place and the
+    // word's phrase spoken once.
     gameState.audio.playSfx("ui_pop", 0.7);
-    const normalPromise = gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: false });
     await this.wait(70);
     if (!isCurrent()) return;
 
@@ -2135,9 +2118,6 @@ export class IslandGameScene extends Phaser.Scene {
       this.addHotspot({ id: "object-hatched", x: chosen.x, y: chosen.y, meta: { wordId: word.id }, r: 100 });
     }
 
-    await normalPromise;
-    if (!isCurrent()) return;
-    this.completionAudioBusy = false;
     await this.finishPhraseAndPrompt(token, isCurrent);
   }
 
@@ -2158,8 +2138,9 @@ export class IslandGameScene extends Phaser.Scene {
   private async finishPhraseAndPrompt(token: number, isCurrent: () => boolean): Promise<void> {
     const word = this.currentWord;
     gameState.audio.playSfx(word.sfx, 0.85);
-    await gameState.audio.playVoice(wordPhraseKey(word.id), { interrupt: false });
+    await gameState.audio.playVoice(wordPhraseKey(word.id), { interrupt: true });
     if (!isCurrent()) return;
+    this.completionAudioBusy = false;
 
     const next = addIconButton(this, {
       x: 1158,

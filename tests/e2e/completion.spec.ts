@@ -71,7 +71,7 @@ test.describe("Island 5-point completion milestone & practice", () => {
     expect(st.progress.islands.otthon.words.hal.met).toBe(true);
     expect(st.progress.islands.allatok.unlocked).toBe(true);
     expect(st.recentlyUnlocked).toBe("allatok");
-    await expectAudioContains(page, "voice:word:hal:normal");
+    await expectAudioContains(page, "voice:word:hal:phrase");
 
     // Reaching 5 goes straight to the islands map: the newly unlocked island
     // celebrates there and every map button is immediately usable (no modal lock card).

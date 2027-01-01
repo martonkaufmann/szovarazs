@@ -62,7 +62,7 @@ describe("organic single-screen 11-island map layout", () => {
         expect(Math.hypot(p.x - hud.album.x, p.y - hud.album.y), `${label} ${i} album`).toBeGreaterThanOrEqual(150);
         expect(Math.hypot(p.x - hud.mascot.x, p.y - hud.mascot.y), `${label} ${i} mascot`).toBeGreaterThanOrEqual(158);
         expect(Math.hypot(p.x - hud.sun.x, p.y - hud.sun.y), `${label} ${i} sun`).toBeGreaterThanOrEqual(184);
-        expect(Math.hypot(p.x - hud.boat.x, p.y - hud.boat.y), `${label} ${i} boat`).toBeGreaterThanOrEqual(140);
+        expect(Math.hypot(p.x - hud.boat.x, p.y - hud.boat.y), `${label} ${i} boat`).toBeGreaterThanOrEqual(188);
         expect(Math.hypot(p.x - hud.sky.x, p.y - hud.sky.y), `${label} ${i} sky`).toBeGreaterThanOrEqual(140);
         expect(Math.hypot(p.x - hud.layers.x, p.y - hud.layers.y), `${label} ${i} layers`).toBeGreaterThanOrEqual(140);
         for (let j = i + 1; j < positions.length; j += 1) {
@@ -94,7 +94,7 @@ describe("organic single-screen 11-island map layout", () => {
     expect(HUD_BOOK_ICON_SIZE).toBe(132);
     expect(ref.mascot).toEqual({ x: 1200, y: 652 });
     expect(ref.sun).toEqual({ x: 118, y: 112 });
-    expect(ref.boat).toEqual({ x: 1125, y: 302 });
+    expect(ref.boat).toEqual({ x: 1160, y: 216 });
     expect(ref.sky).toEqual({ x: 640, y: 652 });
     expect(mapHudLayout(1558, 720).sky).toEqual({ x: 779, y: 652 });
     expect(ref.layers).toEqual({ x: 960, y: 652 });

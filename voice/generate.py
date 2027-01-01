@@ -127,6 +127,7 @@ SPEED_OVERRIDES = {
 SEED_OVERRIDES: dict[str, int] = {
     "space:intro": 303,  # smooth whole-sentence flow, no word-group choppiness (auditioned at speed 1.45)
     "earth:intro": 88,   # "koppincs" heard correctly, no mid-phrase pause
+    "ui:intro_kincskereso": 23,  # 2027 wording "találd meg a hozzá tartozó képet!" - compact take, no long internal pauses
     "ui:island_all_done": 55,  # "Ügyes vagy!" rises to ~200 Hz vs ~133 Hz body, pause before it
     # 2027 renamed curriculum words (auditioned seeds; normal/slow share the same seed per word
     # so the slow clip is always the stretched version of the exact normal take).

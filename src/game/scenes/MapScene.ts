@@ -52,6 +52,7 @@ interface DriftCloud {
 }
 
 const CLOUD_SPAN_PAD = 560;
+const BOAT_SIZE_SCALE = 2 / 3;
 const WAVE_EXTRA_WIDTH = 640;
 
 export class MapScene extends Phaser.Scene {
@@ -478,7 +479,8 @@ export class MapScene extends Phaser.Scene {
 
   private buildSun(): void {
     const group = this.add.container(0, 0).setDepth(-12);
-    const glow = this.add.image(0, 0, "mapArt:glow").setDisplaySize(272, 272).setAlpha(0.5);
+    const sunScale = 2 / 3;
+    const glow = this.add.image(0, 0, "mapArt:glow").setDisplaySize(272 * sunScale, 272 * sunScale).setAlpha(0.5);
     group.add(glow);
     this.tweens.add({
       targets: glow,
@@ -489,13 +491,13 @@ export class MapScene extends Phaser.Scene {
       ease: "Sine.InOut",
     });
 
-    const rays = this.add.image(0, 0, "mapArt:sun-rays").setDisplaySize(216, 216);
+    const rays = this.add.image(0, 0, "mapArt:sun-rays").setDisplaySize(216 * sunScale, 216 * sunScale);
     rays.disableInteractive();
     group.add(rays);
     this.sunRays = rays;
     this.startSunRaysIdle();
 
-    const core = this.add.image(0, 0, "mapArt:sun-core").setDisplaySize(164, 164);
+    const core = this.add.image(0, 0, "mapArt:sun-core").setDisplaySize(164 * sunScale, 164 * sunScale);
     core.disableInteractive();
     group.add(core);
     const csx = core.scaleX;
@@ -519,7 +521,7 @@ export class MapScene extends Phaser.Scene {
     this.boatGroup = this.add.container(0, 0).setDepth(16);
     const idle = this.add.container(0, 0);
     this.boatGroup.add(idle);
-    this.boatSprite = this.add.image(0, 0, "mapArt:boat").setDisplaySize(134, 134);
+    this.boatSprite = this.add.image(0, 0, "mapArt:boat").setDisplaySize(134 * BOAT_SIZE_SCALE, 134 * BOAT_SIZE_SCALE);
     idle.add(this.boatSprite);
     this.tweens.add({
       targets: idle,
@@ -608,8 +610,8 @@ export class MapScene extends Phaser.Scene {
     });
 
     const bx = this.boatGroup.x;
-    const by = this.boatGroup.y + 44;
-    const ring = this.add.circle(bx, by, 30, 0xffffff, 0).setStrokeStyle(3, 0xffffff, 0.85).setDepth(15);
+    const by = this.boatGroup.y + 44 * BOAT_SIZE_SCALE;
+    const ring = this.add.circle(bx, by, 30 * BOAT_SIZE_SCALE, 0xffffff, 0).setStrokeStyle(3, 0xffffff, 0.85).setDepth(15);
     ring.disableInteractive();
     this.tweens.add({
       targets: ring,

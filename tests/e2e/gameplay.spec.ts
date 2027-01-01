@@ -220,12 +220,13 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(objHotspot.y).toBeGreaterThan(stage.meta.top);
     expect(objHotspot.y).toBeLessThan(stage.meta.top + stage.meta.size);
     expect(st.scene.fireworksPlayed).toBe(1);
-    await expectAudioContains(page, "voice:word:anya:slow");
-    await expectAudioContains(page, "voice:word:anya:normal");
     await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
     await expectAudioContains(page, "sfx:ui_sparkle");
+    await expect
+      .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("voice:word:anya:")))
+      .toEqual(["voice:word:anya:phrase"]);
     expect(st.progress.islands.otthon.words.anya.met).toBe(true);
     expect(st.progress.islands.otthon.points).toBe(1);
     const savedAfterFirst = await page.evaluate(() => JSON.parse(window.localStorage.getItem("szovarazs.progress.v2") ?? "{}"));
@@ -247,8 +248,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.points).toBe(2);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:p", "ph:a"]);
     expect(st.progress.islands.otthon.words.apa.met).toBe(true);
-    await expectAudioContains(page, "voice:word:apa:slow");
-    await expectAudioContains(page, "voice:word:apa:normal");
+    await expectAudioContains(page, "voice:word:apa:phrase");
 
     // Challenge 3 is ordering (baba) from the mode bag.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
@@ -264,8 +264,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(true);
     expect(st.scene.points).toBe(3);
     expect(st.progress.islands.otthon.words.baba.met).toBe(true);
-    await expectAudioContains(page, "voice:word:baba:slow");
-    await expectAudioContains(page, "voice:word:baba:normal");
+    await expectAudioContains(page, "voice:word:baba:phrase");
 
     // Round complete (3 challenges, not all 8 done): NO extra card and NO duplicate play icons.
     // The single play icon (activity:island-game) is not there immediately so unlocked things
@@ -291,7 +290,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(gpIds).not.toContain("round-map");
     expect(gpIds).toContain("back-map");
     expect(st.progress.stats.roundsCompleted).toBe(1);
-    await expectAudioContains(page, "voice:word:baba:normal"); // from earlier challenge, no round_done card needed
+    await expectAudioContains(page, "voice:word:baba:phrase"); // from earlier challenge, no round_done card needed
     await snap(page, "08-island-single-play-fade");
 
     // Tapping the single play button -> next mixed round has the 2 remaining point challenges (match, then order).

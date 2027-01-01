@@ -10,8 +10,8 @@ All game assets are prebuilt and committed to this repository. The app uses **sy
 
 ## Art, audio and tracing assets
 
-- Island/background artwork, island terrain stages (`public/assets/sprites/map/`), ground shadow patches (`public/assets/sprites/patches/`), FX sprites, golden-aura glow and wave-strip (`glow`, `wave-strip`), uppercase trace polylines (`src/data/traceGlyphs.ts`) and trace PNGs (`public/assets/trace/`), as well as all Hungarian game text, were created specifically for Szóvarázs.
-- The four map props `sprites/map/boat.png`, `cloud.png`, `sun-core.png` and `sun-rays.png` are derived from Magnific Flaticon icons listed below (the sun core/rays are a concentric split of Flaticon `809019`; the 7 PWA/favicon icons are rendered from Magnific bee `809052`).
+- Island/background artwork, island terrain stages (`public/assets/sprites/map/`), the drifting cloud overlay (`cloud.png`), ground shadow patches (`public/assets/sprites/patches/`), FX sprites, golden-aura glow and wave-strip (`glow`, `wave-strip`), uppercase trace polylines (`src/data/traceGlyphs.ts`) and trace PNGs (`public/assets/trace/`), as well as all Hungarian game text, were created specifically for Szóvarázs.
+- The three map props `sprites/map/boat.png`, `sun-core.png` and `sun-rays.png` are derived from Magnific Flaticon icons listed below (the sun core/rays are a concentric split of Flaticon `809019`; the 7 PWA/favicon icons are rendered from Magnific bee `809052`).
 - Voice clips, sound effects and island music loops in `public/assets/audio/` are prebuilt and committed (`public/assets/audio/manifest.json` lists every clip's file path, text, duration and whether it is a placeholder, cloned or human recording). Words, phrases and explorer facts use the owner-cloned OmniVoice voice (`source: "omnivoice"`); isolated pure phoneme sounds stay eSpeak placeholders (`source: "placeholder"`). All audio was generated locally inside this project (see `voice/README.md`).
 
 ## Flaticon graphics
@@ -144,6 +144,5 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Mascot bee Szikra | Bee | `809052` | Magnific | Gardening | https://www.flaticon.com/free-icon/bee_809052 |
 | PWA / app icons (icon-512, icon-192, icon-512-maskable, icon-192-maskable, apple-touch-icon, favicon-64, favicon-32 — derived from bee 809052 on #FFF4DE) | Bee | `809052` | Magnific | Gardening | https://www.flaticon.com/free-icon/bee_809052 |
 | Map prop `boat.png` (180×180, from sailboat 1362024) | Sailboat | `1362024` | Magnific | Christmas Toys 22 | https://www.flaticon.com/free-icon/sailboat_1362024 |
-| Map prop `cloud.png` (320×170, from cloud 545217) | Cloud | `545217` | Magnific | Essentials 5 | https://www.flaticon.com/free-icon/cloud_545217 |
 | Map prop `sun-core.png` (320×320, stationary face from sun 809019) | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |
 | Map prop `sun-rays.png` (320×320, rotating pink zigzag crown from sun 809019) | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |

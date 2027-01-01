@@ -25,7 +25,7 @@ import {
  * and gently fades in its info card and labels.
  */
 
-const BAND_PX = 3;
+const TARGET_BANDS = 180;
 
 let activePan = false;
 let lastMapFrame: { img: HTMLImageElement; logicalW: number; logicalH: number } | null = null;
@@ -157,7 +157,6 @@ export function buildSkySourceCanvas(scene: Phaser.Scene, layout: SolarLayoutRes
  */
 function drawTiltFrame(
   ctx: CanvasRenderingContext2D,
-  tex: Phaser.Textures.CanvasTexture,
   g: SkyTiltGeometry,
   mapImg: HTMLImageElement,
   skyCanvas: HTMLCanvasElement,
@@ -166,14 +165,13 @@ function drawTiltFrame(
 ): void {
   const mapSrcW = mapImg.naturalWidth || mapImg.width || g.width;
   const mapSrcH = mapImg.naturalHeight || mapImg.height || g.height;
-  const count = Math.ceil(g.height / BAND_PX);
+  const bandPx = Math.max(3, Math.ceil(g.height / TARGET_BANDS));
+  const count = Math.ceil(g.height / bandPx);
 
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "medium";
-  ctx.fillStyle = "#101B44";
-  ctx.fillRect(0, 0, g.width, g.height);
 
   const mapRowAt = (ys: number): number => {
     const betaDest = alpha + Math.atan((g.cy - ys) / g.f);
@@ -186,15 +184,14 @@ function drawTiltFrame(
   };
 
   for (let i = 0; i < count; i += 1) {
-    const yTop = i * BAND_PX;
-    const yMid = yTop + BAND_PX * 0.5;
+    const yTop = i * bandPx;
+    const yMid = yTop + bandPx * 0.5;
     const yMap = mapRowAt(yMid);
-
 
     if (yMap >= 0) {
       // Map row — full-bleed draw from cached map frame.
       const ym0 = mapRowAt(yTop);
-      const ym1 = mapRowAt(Math.min(g.height, yTop + BAND_PX));
+      const ym1 = mapRowAt(Math.min(g.height, yTop + bandPx));
       const srcCenter = (ym0 + ym1) * 0.5;
       let sh = Math.max(0.8, Math.abs(ym1 - ym0) * (mapSrcH / g.height));
       if (sh > mapSrcH) sh = mapSrcH;
@@ -202,17 +199,17 @@ function drawTiltFrame(
       const sy = Math.max(0, Math.min(mapSrcH - sh, syCenter - sh * 0.5));
 
       // Cylindrical-panorama horizontal mapping keeps vertical columns straight (no sideways drift).
-      ctx.drawImage(mapImg, 0, sy, mapSrcW, sh, 0, yTop, g.width, BAND_PX + 0.35);
+      ctx.drawImage(mapImg, 0, sy, mapSrcW, sh, 0, yTop, g.width, bandPx + 0.35);
     } else {
       // Sky row above horizon seam — full-bleed from full-viewport pure sky canvas.
       const skyW = skyCanvas.width;
       const skyH = skyCanvas.height;
       const ys0 = skyRowAt(yTop);
-      const ys1 = skyRowAt(yTop + BAND_PX);
+      const ys1 = skyRowAt(yTop + bandPx);
       const rawCenter = (ys0 + ys1) * 0.5;
-      const sh = Math.max(0.8, Math.min(skyH, Math.abs(ys1 - ys0) || BAND_PX));
+      const sh = Math.max(0.8, Math.min(skyH, Math.abs(ys1 - ys0) || bandPx));
       const sy = Math.max(0, Math.min(skyH - sh, rawCenter - sh * 0.5));
-      ctx.drawImage(skyCanvas, 0, sy, skyW, sh, 0, yTop, g.width, BAND_PX + 0.35);
+      ctx.drawImage(skyCanvas, 0, sy, skyW, sh, 0, yTop, g.width, bandPx + 0.35);
     }
   }
 
@@ -235,7 +232,6 @@ function drawTiltFrame(
   }
 
   ctx.restore();
-  tex.refresh();
 }
 
 function runTiltAnimation(opts: {
@@ -258,11 +254,10 @@ function runTiltAnimation(opts: {
     logicalH,
     geometry: skyTiltGeometry(logicalW, logicalH),
     durationMs: SKY_PAN_DURATION_MS,
-    texKeyPrefix: "sky-tilt-frame",
     snapshotKey: "skyTilt",
     pitch: skyTiltPitch,
-    renderFrame: (ctx, tex, g, frameMap, source, alpha, glow) => {
-      drawTiltFrame(ctx, tex, g, frameMap, source as HTMLCanvasElement, alpha, glow);
+    renderFrame: (ctx, g, frameMap, source, alpha, glow) => {
+      drawTiltFrame(ctx, g, frameMap, source as HTMLCanvasElement, alpha, glow);
     },
     onComplete,
     onCleanup: () => { activePan = false; },

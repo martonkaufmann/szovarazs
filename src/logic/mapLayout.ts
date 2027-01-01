@@ -37,7 +37,7 @@ export function mapHudLayout(width: number, height: number): MapHudLayout {
     adult: { x: width - 48, y: 46 },
     fullscreen: { x: width - 144, y: 46 },
     sun: { x: 118, y: 112 },
-    boat: { x: width - 155, y: Math.round(height * 0.42) },
+    boat: { x: width - 120, y: Math.round(height * 0.3) },
     sky: { x: Math.round(width / 2), y: height - 68 },
     layers: { x: width - 320, y: height - 68 },
   };
@@ -96,7 +96,7 @@ export function mapScatterPositions(width: number, height: number): MapPoint[] {
         [hud.layers, 150],
         [hud.mascot, 168],
         [hud.sun, 192],
-        [hud.boat, 150],
+        [hud.boat, 190],
       ] as const) {
         const dx = p.x - c.x;
         const dy = p.y - c.y;

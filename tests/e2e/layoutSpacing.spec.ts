@@ -50,7 +50,7 @@ test.describe("Finished word letter spacing", () => {
 
     await traceWord(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
-    await expectAudioContains(page, "voice:word:csiga:slow");
+    await expectAudioContains(page, "voice:word:csiga:phrase");
     st = await getState(page);
     const after = st.scene.traceSlots as Array<{ x: number; w: number; filled: boolean }>;
     expect(after).toHaveLength(4);
@@ -90,7 +90,7 @@ test.describe("Finished word letter spacing", () => {
 
     await dragCurrentOrderWord(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
-    await expectAudioContains(page, "voice:word:csiga:slow");
+    await expectAudioContains(page, "voice:word:csiga:phrase");
     st = await getState(page);
     const after = st.scene.orderSlots as Array<{ x: number; w: number; filled: boolean }>;
     expect(after).toHaveLength(4);

@@ -85,7 +85,7 @@ function ui(slug: string, text: string, hint: string): UiClipDef {
 
 export const UI_CLIPS: readonly UiClipDef[] = [
   ui("wake", "Szia! Gyere, olvassunk!", "Vidáman, kedvesen, mint egy barátságos kis barát: „Szia! Gyere, olvassunk!”"),
-  ui("intro_kincskereso", "Olvasd el a szót, és találd meg a képen!", "Kíváncsian, biztatóan."),
+  ui("intro_kincskereso", "Olvasd el a szót, és találd meg a hozzá tartozó képet!", "Kíváncsian, biztatóan."),
   ui("praise_6", "Ez már igazi varázslat!", "Elvarázsolva, kacagva."),
   ui("locked_island", "Ez a sziget még alszik. Kelts életre több szót az előző szigeten!", "Kedvesen, sejtelmesen."),
   ui("round_done", "Hűha, de szép munka! Jöhet a következő kör?", "Lelkesen, kíváncsian."),

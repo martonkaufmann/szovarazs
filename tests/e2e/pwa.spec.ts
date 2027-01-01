@@ -99,9 +99,11 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     await clearAudioLog(page);
     await playCurrentChallenge(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
-    await expectAudioContains(page, "voice:word:anya:slow");
-    await expectAudioContains(page, "voice:word:anya:normal");
+    await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
+    await expect
+      .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("voice:word:anya:")))
+      .toEqual(["voice:word:anya:phrase"]);
     await expect.poll(async () => (await getState(page)).progress.islands.otthon.words.anya.met, { timeout: 15_000 }).toBe(true);
     expect((await getState(page)).progress.islands.otthon.points).toBe(1);
     await page.waitForTimeout(350);

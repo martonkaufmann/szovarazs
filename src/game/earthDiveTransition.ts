@@ -21,7 +21,7 @@ import { drawEarthCrossSection } from "./earthCrossSectionArt.ts";
  * on scene shutdown, never blanks and warms textures before starting motion.
  */
 
-const BAND_PX = 3;
+const TARGET_BANDS = 180;
 let activeDive = false;
 let lastMapFrame: { img: HTMLImageElement; logicalW: number; logicalH: number } | null = null;
 
@@ -59,7 +59,6 @@ export function buildEarthSourceCanvas(scene: Phaser.Scene, width: number, heigh
 
 function drawDiveFrame(
   ctx: CanvasRenderingContext2D,
-  tex: Phaser.Textures.CanvasTexture,
   g: SkyTiltGeometry,
   mapImg: HTMLImageElement,
   earthCanvas: HTMLCanvasElement,
@@ -69,33 +68,32 @@ function drawDiveFrame(
   const mapSrcW = mapImg.naturalWidth || mapImg.width || g.width;
   const mapSrcH = mapImg.naturalHeight || mapImg.height || g.height;
   const earthW = earthCanvas.width, earthH = earthCanvas.height;
-  const count = Math.ceil(g.height / BAND_PX);
+  const bandPx = Math.max(3, Math.ceil(g.height / TARGET_BANDS));
+  const count = Math.ceil(g.height / bandPx);
 
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "medium";
-  ctx.fillStyle = "#2A1830";
-  ctx.fillRect(0, 0, g.width, g.height);
 
   for (let i = 0; i < count; i += 1) {
-    const yTop = i * BAND_PX;
-    const yMid = yTop + BAND_PX * 0.5;
+    const yTop = i * bandPx;
+    const yMid = yTop + bandPx * 0.5;
     const sMid = diveRowSources(g, alpha, yMid, earthH);
     if (sMid.isMap) {
       const s0 = diveRowSources(g, alpha, yTop, earthH).mapY;
-      const s1 = diveRowSources(g, alpha, Math.min(g.height, yTop + BAND_PX), earthH).mapY;
+      const s1 = diveRowSources(g, alpha, Math.min(g.height, yTop + bandPx), earthH).mapY;
       const sh = Math.min(mapSrcH, Math.max(0.8, Math.abs(s1 - s0) * (mapSrcH / g.height)));
       const syCenter = ((s0 + s1) * 0.5) * (mapSrcH / g.height);
       const sy = Math.max(0, Math.min(mapSrcH - sh, syCenter - sh * 0.5));
-      ctx.drawImage(mapImg, 0, sy, mapSrcW, sh, 0, yTop, g.width, BAND_PX + 0.35);
+      ctx.drawImage(mapImg, 0, sy, mapSrcW, sh, 0, yTop, g.width, bandPx + 0.35);
     } else {
       const e0 = diveRowSources(g, alpha, yTop, earthH).earthY;
-      const e1 = diveRowSources(g, alpha, yTop + BAND_PX, earthH).earthY;
-      const sh = Math.min(earthH, Math.max(0.8, Math.abs(e1 - e0) || BAND_PX));
+      const e1 = diveRowSources(g, alpha, yTop + bandPx, earthH).earthY;
+      const sh = Math.min(earthH, Math.max(0.8, Math.abs(e1 - e0) || bandPx));
       const center = Math.max(0, Math.min(earthH, (e0 + e1) * 0.5));
       const sy = Math.max(0, Math.min(earthH - sh, center - sh * 0.5));
-      ctx.drawImage(earthCanvas, 0, sy, earthW, sh, 0, yTop, g.width, BAND_PX + 0.35);
+      ctx.drawImage(earthCanvas, 0, sy, earthW, sh, 0, yTop, g.width, bandPx + 0.35);
     }
   }
 
@@ -118,7 +116,6 @@ function drawDiveFrame(
   }
 
   ctx.restore();
-  tex.refresh();
 }
 
 function runDiveAnimation(opts: {
@@ -141,11 +138,10 @@ function runDiveAnimation(opts: {
     logicalH,
     geometry: earthDiveGeometry(logicalW, logicalH),
     durationMs: EARTH_DIVE_DURATION_MS,
-    texKeyPrefix: "earth-dive-frame",
     snapshotKey: "earthDive",
     pitch: earthDivePitch,
-    renderFrame: (ctx, tex, g, frameMap, source, alpha, glow) => {
-      drawDiveFrame(ctx, tex, g, frameMap, source as HTMLCanvasElement, alpha, glow);
+    renderFrame: (ctx, g, frameMap, source, alpha, glow) => {
+      drawDiveFrame(ctx, g, frameMap, source as HTMLCanvasElement, alpha, glow);
     },
     onComplete,
     onCleanup: () => { activeDive = false; },

@@ -2692,8 +2692,8 @@
       "file": "hu/ui_intro_kincskereso.mp3",
       "source": "omnivoice",
       "category": "ui",
-      "text": "Olvasd el a szót, és találd meg a képen!",
-      "durationSec": 3.63
+      "text": "Olvasd el a szót, és találd meg a hozzá tartozó képet!",
+      "durationSec": 4.64
     },
     "ui:praise_6": {
       "file": "hu/ui_praise_6.mp3",

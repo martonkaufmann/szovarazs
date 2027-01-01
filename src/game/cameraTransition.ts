@@ -25,12 +25,10 @@ export interface CameraTransitionOptions {
   readonly logicalH: number;
   readonly geometry: SkyTiltGeometry;
   readonly durationMs: number;
-  readonly texKeyPrefix: string;
   readonly snapshotKey: "skyTilt" | "earthDive";
   readonly pitch: (direction: "up" | "down", progress: number, alphaFinal: number) => number;
   readonly renderFrame: (
     ctx: CanvasRenderingContext2D,
-    tex: Phaser.Textures.CanvasTexture,
     geometry: SkyTiltGeometry,
     mapImg: HTMLImageElement,
     sourceCanvas: HTMLCanvasElement,
@@ -49,16 +47,34 @@ export interface CameraTransitionOptions {
 export function runCameraTransition(opts: CameraTransitionOptions): boolean {
   const {
     scene, direction, glowDirection, mapImg, sourceCanvas, logicalW, logicalH,
-    geometry: g, durationMs, texKeyPrefix, snapshotKey, pitch, renderFrame, onComplete, onCleanup,
+    geometry: g, durationMs, snapshotKey, pitch, renderFrame, onComplete, onCleanup,
   } = opts;
-  const texKey = `${texKeyPrefix}:${scene.scene.key}:${Date.now()}`;
-  const canvasTex = scene.textures.createCanvas(texKey, Math.round(logicalW), Math.round(logicalH));
-  if (!canvasTex) return false;
-  const ctx = canvasTex.getContext();
+  // A DOM 2D canvas overlay avoids re-uploading a full-viewport WebGL texture
+  // every animation frame. It sits above the game canvas (same viewport for all
+  // full-bleed EXPAND scenes) and is removed on scene shutdown.
+  const host = scene.game.canvas.parentElement;
+  if (!host) return false;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(logicalW));
+  canvas.height = Math.max(1, Math.round(logicalH));
+  canvas.style.position = "absolute";
+  canvas.style.inset = "0";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  canvas.style.display = "block";
+  canvas.style.pointerEvents = "none";
+  host.appendChild(canvas);
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) {
+    canvas.remove();
+    return false;
+  }
 
-  const viewW = scene.scale.width || logicalW;
-  const viewH = scene.scale.height || logicalH;
-  const overlayImg = scene.add.image(viewW / 2, viewH / 2, texKey).setDisplaySize(viewW, viewH).setDepth(10000);
+  // The overlay is opaque and covers the whole viewport: skip rendering the
+  // covered Phaser scene while the camera pan is on screen.
+  const camera = scene.cameras.main;
+  const cameraWasVisible = camera.visible;
+  camera.setVisible(false);
 
   let finished = false;
   let cleaned = false;
@@ -71,8 +87,8 @@ export function runCameraTransition(opts: CameraTransitionOptions): boolean {
     window.clearTimeout(safetyTimer);
     if (fallbackCleanupTimer !== null) window.clearTimeout(fallbackCleanupTimer);
     scene.events.off("shutdown", cleanup);
-    if (overlayImg.active) overlayImg.destroy();
-    if (scene.textures.exists(texKey)) scene.textures.remove(texKey);
+    canvas.remove();
+    camera.setVisible(cameraWasVisible);
     if (scene.input) scene.input.enabled = true;
     onCleanup();
   };
@@ -81,7 +97,7 @@ export function runCameraTransition(opts: CameraTransitionOptions): boolean {
     const clamped = Math.max(0, Math.min(1, t));
     const alpha = pitch(direction, clamped, g.alphaFinal);
     const envelope = direction === glowDirection ? Math.sin(Math.PI * clamped) : Math.sin(Math.PI * (1 - clamped));
-    renderFrame(ctx, canvasTex, g, mapImg, sourceCanvas, alpha, envelope);
+    renderFrame(ctx, g, mapImg, sourceCanvas, alpha, envelope);
   };
 
   const finish = (): void => {

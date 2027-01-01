@@ -26,7 +26,7 @@ test.describe("Word-to-picture match mini-game", () => {
     test.setTimeout(180_000);
     const errors = trackErrors(page);
     await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.matchFirst] } });
-    await openApp(page);
+    await openApp(page, "?test=1&wakeMs=250&varazsHintMs=6000&nextDelayMs=5000&holdMs=300");
       await enterIsland(page, "otthon");
     await enterIslandGame(page);
 
@@ -148,9 +148,9 @@ test.describe("Word-to-picture match mini-game", () => {
     expect(saved.islandGoals.otthon.points).toBe(1);
     expect(saved.islands.otthon.anya.met).toBe(true);
 
-    // Tapping the just-chosen picture while the required slow reveal audio is
-    // playing must not interrupt it or prevent the next-arrow prompt from appearing.
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().audio.log.includes("voice:word:anya:slow"), null, { timeout: 3000 });
+    // Tapping the just-chosen picture while the required completion phrase audio
+    // is playing must not interrupt it or prevent the next-arrow prompt from appearing.
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().audio.log.includes("voice:word:anya:phrase"), null, { timeout: 3000 });
     await tapHotspot(page, "match-choice:anya");
 
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
@@ -164,15 +164,22 @@ test.describe("Word-to-picture match mini-game", () => {
     const anyaChoice = choices.find((c) => c.id === "anya")!;
     expect(hatched).toMatchObject({ x: anyaChoice.x, y: anyaChoice.y });
     expect(st.scene.fireworksPlayed).toBe(1);
-    await expectAudioContains(page, "voice:word:anya:slow");
-    await expectAudioContains(page, "voice:word:anya:normal");
     await expectAudioContains(page, "voice:word:anya:phrase");
     await expectAudioContains(page, "sfx:ui_hatch");
     await expectAudioContains(page, "sfx:twinkle");
     await expectAudioContains(page, "sfx:ui_sparkle");
+    await expect
+      .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("voice:word:anya:")))
+      .toEqual(["voice:word:anya:phrase"]);
     await snap(page, "match-05-correct-reveal");
 
-    // Tapping the completed picture replays its word without counting another hint or firework.
+    // Wait for the completion phrase to finish (next-arrow), then tapping the
+    // completed picture replays its word without counting another hint or firework.
+    await page.waitForFunction(
+      () => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"),
+      null,
+      { timeout: 10_000 },
+    );
     const hintCountBeforeReplay = st.scene.hintsShown as number;
     await clearAudioLog(page);
     await tapHotspot(page, "object-hatched");
