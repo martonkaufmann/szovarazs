@@ -21,7 +21,7 @@ describe("Varázsszó uppercase tracing glyph dataset", () => {
     expect(Object.keys(TRACE_GLYPHS).sort()).toEqual([...ALL_GRAPHEMES].sort());
     expect(Object.keys(TRACE_GLYPHS)).toHaveLength(38);
     const strokeCount = Object.values(TRACE_GLYPHS).reduce((n, g) => n + g.strokes.length, 0);
-    expect(strokeCount).toBe(106);
+    expect(strokeCount).toBe(101);
   });
 
   it("maps every word letter to an uppercase display glyph with at least one stroke", () => {
@@ -39,7 +39,7 @@ describe("Varázsszó uppercase tracing glyph dataset", () => {
     expect(TRACE_GLYPHS["sz"]!.display).toBe("SZ");
     expect(TRACE_GLYPHS["ty"]!.display).toBe("TY");
     expect(TRACE_GLYPHS["gy"]!.display).toBe("GY");
-    expect(TRACE_GLYPHS["dzs"]!.display).toBe("DZS");
+    expect(TRACE_GLYPHS["j"]!.display).toBe("J");
     expect(TRACE_GLYPHS["ly"]!.display).toBe("LY");
     expect(TRACE_GLYPHS["zs"]!.display).toBe("ZS");
     expect(TRACE_GLYPHS["b"]!.display).toBe("B");

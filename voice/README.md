@@ -170,6 +170,37 @@ changes) and updates each manifest entry: `source: "omnivoice"` and the freshly
 measured `durationSec`. Manifest order, `text`, `category` and extra fields are
 kept intact.
 
+## 2027 curriculum refresh notes
+
+- All generation runs inside the project folder: `common.setup_local_env()` pins
+  `HF_HOME`/`TORCH_HOME`/`TRITON_CACHE_DIR`/`TMPDIR` under `voice/.cache/` and sets
+  `HF_HUB_OFFLINE=1`; no external app or tool outside the repo (e.g. VoiceStudio)
+  is used. Owner listening approval is still mandatory before `--apply`.
+- 12 renamed/replaced words (`banan`, `vonat`, `gitar`, `kabat`, `flamingo`,
+  `lajhar`, `teknos`, `kolibri`, `keselyu`, `pelikan`, `bagoly`, `strucc`)
+  replace 36 old word clips 1-for-1; all 36 are now `"omnivoice"` (total stays
+  332 omnivoice + 38 placeholder = 370 clips). `ph:dzs` / `ph_dzs.mp3` was replaced
+  by `ph:j` / `ph_j.mp3` (eSpeak input `[[j]][[j]][[j]][[j]]`, 0.347 s pure glide,
+  manifest `text: "j"`).
+- `SPOKEN_OVERRIDES` / `SEED_OVERRIDES` in `generate.py` record the approved takes:
+  - Final `.` in phrase overrides (manifest keeps `!`) gives natural 150–500 ms
+    endings instead of abrupt 43–55 ms stops.
+  - `strucc`: phonetic `struc` (single `c` = correct `[ts]`), seeds 37 (word/phrase).
+  - `flamingó`: single-`m` word seed 67; phrase `flamingó! Rózsa szín a flamingó.`
+    seed 23 (`Rózsa szín` keeps both sibilants audible and avoids “flámingó”).
+  - `banán`: phrase seed 67 (strong final `n`; seed 11 swallowed the `n`).
+  - `kolibri`: phrase seed 47 (first-word F0 ~167 Hz vs ~457 Hz artifact on seed 71).
+  - Other phrase seeds: `keselyu` 53, `kabat` 11, `gitar` 23, `vonat` 23,
+    `lajhar` 23, `teknos` 53, `pelikan` 11, `bagoly` 61; word seeds `vonat` 41,
+    `bagoly` 41.
+  - `kabat` and `gitar` word normal/slow clips are not bare-word syntheses
+    (OmniVoice stretched the long vowels): they are cut from the first word of
+    their approved phrase takes (cut at 0.72 s and 0.70 s inside silence), then
+    encoded with `encode_mp3` (normal) and `stretch=0.71` (slow).
+- Three new SFX (`public/assets/audio/sfx/{pluck,bite,chug}.mp3`) were synthesized
+  locally with numpy + ffmpeg for `gitár`, `banán` and `vonat`; `ALL_SFX_IDS`
+  lists 61 stems equal to the SFX files on disk while the 48 core SFX stay unique.
+
 ## After applying
 
 - `npm test` (manifest text/duration/source checks), `npm run build`, full E2E

@@ -290,15 +290,15 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Ő traces counterclockwise loop plus two top-to-bottom double-acute strokes (left then right) in gőz", async ({ page }) => {
+  test("Ő traces counterclockwise loop plus two top-to-bottom double-acute strokes (left then right) in sütő", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackErrors(page);
-    const metFirstSeven = Object.fromEntries(
-      ["alma", "korte", "malna", "suto", "viz", "cukor", "tok"].map((id) => [id, { met: true, summoned: 1 }]),
+    const metOtherSeven = Object.fromEntries(
+      ["alma", "korte", "malna", "viz", "cukor", "tok", "banan"].map((id) => [id, { met: true, summoned: 1 }]),
     );
     await seedProgress(
       page,
-      { finomsagok: metFirstSeven },
+      { finomsagok: metOtherSeven },
       {},
       {
         otthon: { points: 5 },
@@ -311,19 +311,24 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     await enterIslandGame(page);
 
     let st = await getState(page);
-    expect(st.scene).toMatchObject({ mode: "trace", wordId: "goz", graphemes: ["g", "ő", "z"], grapheme: "g" });
+    expect(st.scene).toMatchObject({ mode: "trace", wordId: "suto", graphemes: ["s", "ü", "t", "ő"], grapheme: "s" });
     await traceCurrentLetter(page);
     st = await getState(page);
-    expect(st.scene).toMatchObject({ completedLetters: 1, grapheme: "ő", display: "Ő" });
+    expect(st.scene).toMatchObject({ completedLetters: 1, grapheme: "ü", display: "Ü" });
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ completedLetters: 2, grapheme: "t", display: "T" });
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ completedLetters: 3, grapheme: "ő", display: "Ő" });
 
     await clearAudioLog(page);
     await traceCurrentLetter(page);
     await expectAudioContains(page, "ph:ő");
     st = await getState(page);
-    expect(st.scene.completed).toBe(false);
-    expect(st.scene).toMatchObject({ completedLetters: 2, grapheme: "z", letterLocked: false });
+    expect(st.scene.wordId).toBe("suto");
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ő"]);
-    await snap(page, "trace-double-acute-goz");
+    await snap(page, "trace-double-acute-suto");
     expect(errors).toEqual([]);
   });
 });

@@ -49,14 +49,6 @@
       "durationSec": 0.2,
       "grapheme": "d"
     },
-    "ph:dzs": {
-      "file": "hu/ph_dzs.mp3",
-      "source": "placeholder",
-      "category": "phoneme",
-      "text": "dzs",
-      "durationSec": 0.28,
-      "grapheme": "dzs"
-    },
     "ph:e": {
       "file": "hu/ph_e.mp3",
       "source": "placeholder",
@@ -120,6 +112,14 @@
       "text": "í",
       "durationSec": 1.02,
       "grapheme": "í"
+    },
+    "ph:j": {
+      "file": "hu/ph_j.mp3",
+      "source": "placeholder",
+      "category": "phoneme",
+      "text": "j",
+      "durationSec": 0.35,
+      "grapheme": "j"
     },
     "ph:k": {
       "file": "hu/ph_k.mp3",
@@ -481,7 +481,7 @@
       "source": "omnivoice",
       "category": "word_normal",
       "text": "fog",
-      "durationSec": 1.0,
+      "durationSec": 1,
       "islandId": "otthon",
       "wordId": "fog"
     },
@@ -926,32 +926,32 @@
       "islandId": "finomsagok",
       "wordId": "tok"
     },
-    "word:goz:slow": {
-      "file": "hu/word_goz_slow.mp3",
+    "word:banan:slow": {
+      "file": "hu/word_banan_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "gőz",
-      "durationSec": 1.59,
+      "text": "banán",
+      "durationSec": 1.62,
       "islandId": "finomsagok",
-      "wordId": "goz"
+      "wordId": "banan"
     },
-    "word:goz:normal": {
-      "file": "hu/word_goz_normal.mp3",
+    "word:banan:normal": {
+      "file": "hu/word_banan_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "gőz",
-      "durationSec": 1.24,
+      "text": "banán",
+      "durationSec": 1.26,
       "islandId": "finomsagok",
-      "wordId": "goz"
+      "wordId": "banan"
     },
-    "word:goz:phrase": {
-      "file": "hu/word_goz_phrase.mp3",
+    "word:banan:phrase": {
+      "file": "hu/word_banan_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Gőz! Száll a gőz!",
-      "durationSec": 1.79,
+      "text": "Banán! Sárga a banán!",
+      "durationSec": 2.16,
       "islandId": "finomsagok",
-      "wordId": "goz"
+      "wordId": "banan"
     },
     "word:csiga:slow": {
       "file": "hu/word_csiga_slow.mp3",
@@ -1304,32 +1304,32 @@
       "islandId": "jatekok",
       "wordId": "csuszda"
     },
-    "word:babu:slow": {
-      "file": "hu/word_babu_slow.mp3",
+    "word:vonat:slow": {
+      "file": "hu/word_vonat_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "bábu",
-      "durationSec": 1.66,
+      "text": "vonat",
+      "durationSec": 1.7,
       "islandId": "jatekok",
-      "wordId": "babu"
+      "wordId": "vonat"
     },
-    "word:babu:normal": {
-      "file": "hu/word_babu_normal.mp3",
+    "word:vonat:normal": {
+      "file": "hu/word_vonat_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "bábu",
-      "durationSec": 1.29,
+      "text": "vonat",
+      "durationSec": 1.32,
       "islandId": "jatekok",
-      "wordId": "babu"
+      "wordId": "vonat"
     },
-    "word:babu:phrase": {
-      "file": "hu/word_babu_phrase.mp3",
+    "word:vonat:phrase": {
+      "file": "hu/word_vonat_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Bábu! Táncol a bábu!",
-      "durationSec": 2.08,
+      "text": "Vonat! Dübörög a vonat!",
+      "durationSec": 2.3,
       "islandId": "jatekok",
-      "wordId": "babu"
+      "wordId": "vonat"
     },
     "word:dob:slow": {
       "file": "hu/word_dob_slow.mp3",
@@ -1358,59 +1358,59 @@
       "islandId": "jatekok",
       "wordId": "dob"
     },
-    "word:duda:slow": {
-      "file": "hu/word_duda_slow.mp3",
+    "word:gitar:slow": {
+      "file": "hu/word_gitar_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "duda",
-      "durationSec": 1.48,
+      "text": "gitár",
+      "durationSec": 1.26,
       "islandId": "jatekok",
-      "wordId": "duda"
+      "wordId": "gitar"
     },
-    "word:duda:normal": {
-      "file": "hu/word_duda_normal.mp3",
+    "word:gitar:normal": {
+      "file": "hu/word_gitar_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "duda",
-      "durationSec": 1.16,
+      "text": "gitár",
+      "durationSec": 1.0,
       "islandId": "jatekok",
-      "wordId": "duda"
+      "wordId": "gitar"
     },
-    "word:duda:phrase": {
-      "file": "hu/word_duda_phrase.mp3",
+    "word:gitar:phrase": {
+      "file": "hu/word_gitar_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Duda! Fúj a duda!",
-      "durationSec": 1.83,
+      "text": "Gitár! Szól a gitár!",
+      "durationSec": 2.08,
       "islandId": "jatekok",
-      "wordId": "duda"
+      "wordId": "gitar"
     },
-    "word:dzseki:slow": {
-      "file": "hu/word_dzseki_slow.mp3",
+    "word:kabat:slow": {
+      "file": "hu/word_kabat_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "dzseki",
-      "durationSec": 1.48,
+      "text": "kabát",
+      "durationSec": 1.3,
       "islandId": "ruhak",
-      "wordId": "dzseki"
+      "wordId": "kabat"
     },
-    "word:dzseki:normal": {
-      "file": "hu/word_dzseki_normal.mp3",
+    "word:kabat:normal": {
+      "file": "hu/word_kabat_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "dzseki",
-      "durationSec": 1.16,
+      "text": "kabát",
+      "durationSec": 1.02,
       "islandId": "ruhak",
-      "wordId": "dzseki"
+      "wordId": "kabat"
     },
-    "word:dzseki:phrase": {
-      "file": "hu/word_dzseki_phrase.mp3",
+    "word:kabat:phrase": {
+      "file": "hu/word_kabat_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Dzseki! Meleg dzseki!",
-      "durationSec": 2.23,
+      "text": "Kabát! Meleg a kabát!",
+      "durationSec": 2.14,
       "islandId": "ruhak",
-      "wordId": "dzseki"
+      "wordId": "kabat"
     },
     "word:sapka:slow": {
       "file": "hu/word_sapka_slow.mp3",
@@ -1732,7 +1732,7 @@
       "source": "omnivoice",
       "category": "phrase",
       "text": "Táska! Tele a táska!",
-      "durationSec": 2.0,
+      "durationSec": 2,
       "islandId": "iskola",
       "wordId": "taska"
     },
@@ -1871,32 +1871,32 @@
       "islandId": "afrika",
       "wordId": "zebra"
     },
-    "word:gepard:slow": {
-      "file": "hu/word_gepard_slow.mp3",
+    "word:flamingo:slow": {
+      "file": "hu/word_flamingo_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "gepárd",
-      "durationSec": 1.9,
+      "text": "flamingó",
+      "durationSec": 1.95,
       "islandId": "afrika",
-      "wordId": "gepard"
+      "wordId": "flamingo"
     },
-    "word:gepard:normal": {
-      "file": "hu/word_gepard_normal.mp3",
+    "word:flamingo:normal": {
+      "file": "hu/word_flamingo_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "gepárd",
-      "durationSec": 1.46,
+      "text": "flamingó",
+      "durationSec": 1.5,
       "islandId": "afrika",
-      "wordId": "gepard"
+      "wordId": "flamingo"
     },
-    "word:gepard:phrase": {
-      "file": "hu/word_gepard_phrase.mp3",
+    "word:flamingo:phrase": {
+      "file": "hu/word_flamingo_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Gepárd! Gyors a gepárd!",
-      "durationSec": 2.37,
+      "text": "Flamingó! Rózsaszín a flamingó!",
+      "durationSec": 3.22,
       "islandId": "afrika",
-      "wordId": "gepard"
+      "wordId": "flamingo"
     },
     "word:vizilo:slow": {
       "file": "hu/word_vizilo_slow.mp3",
@@ -2011,7 +2011,7 @@
       "source": "omnivoice",
       "category": "word_slow",
       "text": "oroszlán",
-      "durationSec": 2.0,
+      "durationSec": 2,
       "islandId": "afrika",
       "wordId": "oroszlan"
     },
@@ -2060,59 +2060,59 @@
       "islandId": "damerika",
       "wordId": "ara"
     },
-    "word:puma:slow": {
-      "file": "hu/word_puma_slow.mp3",
+    "word:lajhar:slow": {
+      "file": "hu/word_lajhar_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "puma",
-      "durationSec": 1.37,
+      "text": "lajhár",
+      "durationSec": 1.85,
       "islandId": "damerika",
-      "wordId": "puma"
+      "wordId": "lajhar"
     },
-    "word:puma:normal": {
-      "file": "hu/word_puma_normal.mp3",
+    "word:lajhar:normal": {
+      "file": "hu/word_lajhar_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "puma",
-      "durationSec": 1.09,
+      "text": "lajhár",
+      "durationSec": 1.43,
       "islandId": "damerika",
-      "wordId": "puma"
+      "wordId": "lajhar"
     },
-    "word:puma:phrase": {
-      "file": "hu/word_puma_phrase.mp3",
+    "word:lajhar:phrase": {
+      "file": "hu/word_lajhar_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Puma! Ugrál a puma!",
-      "durationSec": 1.93,
+      "text": "Lajhár! Lassú a lajhár!",
+      "durationSec": 2.34,
       "islandId": "damerika",
-      "wordId": "puma"
+      "wordId": "lajhar"
     },
-    "word:lama:slow": {
-      "file": "hu/word_lama_slow.mp3",
+    "word:teknos:slow": {
+      "file": "hu/word_teknos_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "láma",
-      "durationSec": 1.61,
+      "text": "teknős",
+      "durationSec": 1.9,
       "islandId": "damerika",
-      "wordId": "lama"
+      "wordId": "teknos"
     },
-    "word:lama:normal": {
-      "file": "hu/word_lama_normal.mp3",
+    "word:teknos:normal": {
+      "file": "hu/word_teknos_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "láma",
-      "durationSec": 1.25,
+      "text": "teknős",
+      "durationSec": 1.46,
       "islandId": "damerika",
-      "wordId": "lama"
+      "wordId": "teknos"
     },
-    "word:lama:phrase": {
-      "file": "hu/word_lama_phrase.mp3",
+    "word:teknos:phrase": {
+      "file": "hu/word_teknos_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Láma! Szőrös a láma!",
-      "durationSec": 2.08,
+      "text": "Teknős! Úszik a teknős!",
+      "durationSec": 2.32,
       "islandId": "damerika",
-      "wordId": "lama"
+      "wordId": "teknos"
     },
     "word:tukan:slow": {
       "file": "hu/word_tukan_slow.mp3",
@@ -2141,86 +2141,86 @@
       "islandId": "damerika",
       "wordId": "tukan"
     },
-    "word:tapir:slow": {
-      "file": "hu/word_tapir_slow.mp3",
+    "word:kolibri:slow": {
+      "file": "hu/word_kolibri_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "tapír",
-      "durationSec": 1.7,
+      "text": "kolibri",
+      "durationSec": 1.48,
       "islandId": "damerika",
-      "wordId": "tapir"
+      "wordId": "kolibri"
     },
-    "word:tapir:normal": {
-      "file": "hu/word_tapir_normal.mp3",
+    "word:kolibri:normal": {
+      "file": "hu/word_kolibri_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "tapír",
-      "durationSec": 1.32,
+      "text": "kolibri",
+      "durationSec": 1.17,
       "islandId": "damerika",
-      "wordId": "tapir"
+      "wordId": "kolibri"
     },
-    "word:tapir:phrase": {
-      "file": "hu/word_tapir_phrase.mp3",
+    "word:kolibri:phrase": {
+      "file": "hu/word_kolibri_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Tapír! Fekete-fehér a tapír!",
-      "durationSec": 2.8,
+      "text": "Kolibri! Kicsi a kolibri!",
+      "durationSec": 2.55,
       "islandId": "damerika",
-      "wordId": "tapir"
+      "wordId": "kolibri"
     },
-    "word:kondor:slow": {
-      "file": "hu/word_kondor_slow.mp3",
+    "word:keselyu:slow": {
+      "file": "hu/word_keselyu_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "kondor",
-      "durationSec": 1.67,
+      "text": "keselyű",
+      "durationSec": 1.53,
       "islandId": "damerika",
-      "wordId": "kondor"
+      "wordId": "keselyu"
     },
-    "word:kondor:normal": {
-      "file": "hu/word_kondor_normal.mp3",
+    "word:keselyu:normal": {
+      "file": "hu/word_keselyu_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "kondor",
-      "durationSec": 1.3,
+      "text": "keselyű",
+      "durationSec": 1.2,
       "islandId": "damerika",
-      "wordId": "kondor"
+      "wordId": "keselyu"
     },
-    "word:kondor:phrase": {
-      "file": "hu/word_kondor_phrase.mp3",
+    "word:keselyu:phrase": {
+      "file": "hu/word_keselyu_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Kondor! Magasan száll a kondor!",
-      "durationSec": 3.12,
+      "text": "Keselyű! Magasan száll a keselyű!",
+      "durationSec": 3.28,
       "islandId": "damerika",
-      "wordId": "kondor"
+      "wordId": "keselyu"
     },
-    "word:piranha:slow": {
-      "file": "hu/word_piranha_slow.mp3",
+    "word:pelikan:slow": {
+      "file": "hu/word_pelikan_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "piranha",
-      "durationSec": 1.33,
+      "text": "pelikán",
+      "durationSec": 1.94,
       "islandId": "damerika",
-      "wordId": "piranha"
+      "wordId": "pelikan"
     },
-    "word:piranha:normal": {
-      "file": "hu/word_piranha_normal.mp3",
+    "word:pelikan:normal": {
+      "file": "hu/word_pelikan_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "piranha",
-      "durationSec": 1.06,
+      "text": "pelikán",
+      "durationSec": 1.49,
       "islandId": "damerika",
-      "wordId": "piranha"
+      "wordId": "pelikan"
     },
-    "word:piranha:phrase": {
-      "file": "hu/word_piranha_phrase.mp3",
+    "word:pelikan:phrase": {
+      "file": "hu/word_pelikan_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Piranha! Éhes a piranha!",
-      "durationSec": 2.45,
+      "text": "Pelikán! Repül a pelikán!",
+      "durationSec": 2.55,
       "islandId": "damerika",
-      "wordId": "piranha"
+      "wordId": "pelikan"
     },
     "word:krokodil:slow": {
       "file": "hu/word_krokodil_slow.mp3",
@@ -2438,59 +2438,59 @@
       "islandId": "azsia",
       "wordId": "makako"
     },
-    "word:varanusz:slow": {
-      "file": "hu/word_varanusz_slow.mp3",
+    "word:bagoly:slow": {
+      "file": "hu/word_bagoly_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "varánusz",
-      "durationSec": 1.92,
+      "text": "bagoly",
+      "durationSec": 1.4,
       "islandId": "azsia",
-      "wordId": "varanusz"
+      "wordId": "bagoly"
     },
-    "word:varanusz:normal": {
-      "file": "hu/word_varanusz_normal.mp3",
+    "word:bagoly:normal": {
+      "file": "hu/word_bagoly_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "varánusz",
-      "durationSec": 1.47,
+      "text": "bagoly",
+      "durationSec": 1.11,
       "islandId": "azsia",
-      "wordId": "varanusz"
+      "wordId": "bagoly"
     },
-    "word:varanusz:phrase": {
-      "file": "hu/word_varanusz_phrase.mp3",
+    "word:bagoly:phrase": {
+      "file": "hu/word_bagoly_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Varánusz! Nagy gyík a varánusz!",
-      "durationSec": 3.08,
+      "text": "Bagoly! Csücsül a bagoly!",
+      "durationSec": 2.59,
       "islandId": "azsia",
-      "wordId": "varanusz"
+      "wordId": "bagoly"
     },
-    "word:emu:slow": {
-      "file": "hu/word_emu_slow.mp3",
+    "word:strucc:slow": {
+      "file": "hu/word_strucc_slow.mp3",
       "source": "omnivoice",
       "category": "word_slow",
-      "text": "emu",
-      "durationSec": 1.49,
+      "text": "strucc",
+      "durationSec": 1.48,
       "islandId": "ausztralia",
-      "wordId": "emu"
+      "wordId": "strucc"
     },
-    "word:emu:normal": {
-      "file": "hu/word_emu_normal.mp3",
+    "word:strucc:normal": {
+      "file": "hu/word_strucc_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "emu",
-      "durationSec": 1.17,
+      "text": "strucc",
+      "durationSec": 1.16,
       "islandId": "ausztralia",
-      "wordId": "emu"
+      "wordId": "strucc"
     },
-    "word:emu:phrase": {
-      "file": "hu/word_emu_phrase.mp3",
+    "word:strucc:phrase": {
+      "file": "hu/word_strucc_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Emu! Fut az emu!",
-      "durationSec": 1.77,
+      "text": "Strucc! Fut a strucc!",
+      "durationSec": 1.95,
       "islandId": "ausztralia",
-      "wordId": "emu"
+      "wordId": "strucc"
     },
     "word:kivi:slow": {
       "file": "hu/word_kivi_slow.mp3",

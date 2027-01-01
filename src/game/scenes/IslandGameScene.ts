@@ -277,7 +277,7 @@ export class IslandGameScene extends Phaser.Scene {
       ...this.challenges.flatMap((c) => [wordSlowKey(c.word.id), wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
 
-    this.mascot = new Mascot(this, 186, 132, 0.34, { stationary: true });
+    this.mascot = new Mascot(this, 186, 132, 0.34, { stationary: true, restFacing: "right" });
     this.mascot.setDepth(50);
 
     this.layer = this.add.container(0, 0);

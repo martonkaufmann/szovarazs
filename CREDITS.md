@@ -10,135 +10,140 @@ All game assets are prebuilt and committed to this repository. The app uses **sy
 
 ## Art, audio and tracing assets
 
-- Island/background/map/patch/FX PNGs in `public/assets/bg/` and `public/assets/sprites/`, and uppercase trace polylines (`src/data/traceGlyphs.ts`) and PNGs (`public/assets/trace/`), were created specifically for Szóvarázs.
-- Voice clips, sound effects and island music loops in `public/assets/audio/` are prebuilt and committed (`public/assets/audio/manifest.json` lists every clip's file path and whether it is a placeholder or human recording). Voice placeholders are eSpeak stand-ins; procedural SFX and music loops are original and license-free.
+- Island/background artwork, island terrain stages (`public/assets/sprites/map/`), ground shadow patches (`public/assets/sprites/patches/`), FX sprites, golden-aura glow and wave-strip (`glow`, `wave-strip`), uppercase trace polylines (`src/data/traceGlyphs.ts`) and trace PNGs (`public/assets/trace/`), as well as all Hungarian game text, were created specifically for Szóvarázs.
+- The four map props `sprites/map/boat.png`, `cloud.png`, `sun-core.png` and `sun-rays.png` are derived from Magnific Flaticon icons listed below (the sun core/rays are a concentric split of Flaticon `809019`; the 7 PWA/favicon icons are rendered from Magnific bee `809052`).
+- Voice clips, sound effects and island music loops in `public/assets/audio/` are prebuilt and committed (`public/assets/audio/manifest.json` lists every clip's file path, text, duration and whether it is a placeholder, cloned or human recording). Words, phrases and explorer facts use the owner-cloned OmniVoice voice (`source: "omnivoice"`); isolated pure phoneme sounds stay eSpeak placeholders (`source: "placeholder"`). All audio was generated locally inside this project (see `voice/README.md`).
 
 ## Flaticon graphics
 
-Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purchased Flaticon license. Per-item source identifiers and links are kept here for provenance.
+Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purchased Flaticon license. Every icon below is authored by **Magnific**; per-item source identifiers and links are kept here for provenance.
 
 | Used for | Icon name | Flaticon ID | Author | Pack | Source page |
 |---|---|---|---|---|---|
-| PWA / app icon | Abc | `709418` | Magnific | Baby | https://www.flaticon.com/free-icon/abc_709418 |
-| Mascot bee | Bee | `347297` | Magnific | Easter | https://www.flaticon.com/free-icon/bee_347297 |
-| UI icon `back_map` | Reply | `1299995` | Magnific | Blog | https://www.flaticon.com/free-icon/reply_1299995 |
-| UI icon `album` | Open book | `2015159` | Magnific | Stationery | https://www.flaticon.com/free-icon/open-book_2015159 |
-| UI icon `adult` | Padlock | `595759` | Magnific | Objects Flaticon Emojis | https://www.flaticon.com/free-icon/padlock_595759 |
-| UI icon `play_again` | Play | `2377746` | Magnific | Essentials | https://www.flaticon.com/free-icon/play_2377746 |
-| UI icon `home` | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
-| UI icon `speaker` | Sound | `3208768` | Magnific | User Interface | https://www.flaticon.com/free-icon/sound_3208768 |
-| UI hint hand `hint_hand` | Left Click | `10187222` | Md Tanvirul Haque | — | https://www.flaticon.com/free-icon/left-click_10187222 |
-| UI icon `island_game` | Abc | `709418` | Magnific | Baby | https://www.flaticon.com/free-icon/abc_709418 |
-| Island icon (otthon) | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
-| Island icon (allatok) | Pawprint | `6317009` | Magnific | Pets | https://www.flaticon.com/free-icon/pawprint_6317009 |
-| Island icon (finomsagok) | Cupcake | `3173469` | Magnific | Sweets and Candies | https://www.flaticon.com/free-icon/cupcake_3173469 |
-| Island icon (termeszet) | Tree | `489969` | Magnific | Safari | https://www.flaticon.com/free-icon/tree_489969 |
-| Island icon (jatekok) | Beach ball | `3012458` | Magnific | Summer Sales | https://www.flaticon.com/free-icon/beach-ball_3012458 |
-| Island icon (ruhak) | Tshirt | `1867565` | Magnific | Summer Clothing | https://www.flaticon.com/free-icon/tshirt_1867565 |
-| Island icon (afrika) | Lion | `9305326` | Stickers | Wild Animals | https://www.flaticon.com/free-sticker/lion_9305326 |
-| Island icon (damerika) | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
-| Island icon (azsia) | Panda | `7603322` | Surfsup.Vector | Panda | https://www.flaticon.com/free-sticker/panda_7603322 |
-| Island icon (ausztralia) | Koala | `6519528` | aslaiart | Koala Bear | https://www.flaticon.com/free-sticker/koala_6519528 |
-| Word illustration `anya` | Mother | `865567` | Magnific | Mother's Day | https://www.flaticon.com/free-icon/mother_865567 |
-| Word illustration `apa` | Father | `2829715` | Magnific | Family Life | https://www.flaticon.com/free-icon/father_2829715 |
-| Word illustration `baba` | Baby | `10776916` | Surfsup.Vector | Baby | https://www.flaticon.com/free-sticker/baby_10776916 |
-| Word illustration `cica` | Smile | `11565122` | Adorableninana | Cute Funny Orange Cat Illustration Sticker Set | https://www.flaticon.com/free-sticker/smile_11565122 |
-| Word illustration `hal` | Fish | `7602903` | Gohsantosadrive | Fish | https://www.flaticon.com/free-sticker/fish_7602903 |
-| Word illustration `fogkefe` | Toothbrush | `2387961` | Magnific | Time to Sleep | https://www.flaticon.com/free-icon/toothbrush_2387961 |
-| Word illustration `fog` | Clean | `2779588` | Magnific | Dental Care | https://www.flaticon.com/free-icon/clean_2779588 |
-| Word illustration `nap` | Sun | `8956414` | bukeicon | Weather | https://www.flaticon.com/free-sticker/sun_8956414 |
-| Word illustration `lo` | Horse | `9537813` | Magnific | Andalucia | https://www.flaticon.com/free-icon/horse_9537813 |
-| Word illustration `lud` | Duck | `2303686` | Magnific | Farming | https://www.flaticon.com/free-icon/duck_2303686 |
-| Word illustration `beka` | Frog | `10776313` | Surfsup.Vector | Frog | https://www.flaticon.com/free-sticker/frog_10776313 |
-| Word illustration `roka` | Fox | `4193312` | Stickers | Animals | https://www.flaticon.com/free-sticker/fox_4193312 |
-| Word illustration `mokus` | Squirrel | `7286654` | Lesen Fox | Fairytale characters | https://www.flaticon.com/free-sticker/squirrel_7286654 |
-| Word illustration `sas` | Bird | `18865771` | vectorsmarket15 | Cartoon piano | https://www.flaticon.com/free-icon/bird_18865771 |
-| Word illustration `teve` | Camel | `10808838` | Gohsantosadrive | Ramadhan | https://www.flaticon.com/free-sticker/camel_10808838 |
-| Word illustration `pava` | Peacock | `510003` | Magnific | Independence day (India) | https://www.flaticon.com/free-icon/peacock_510003 |
-| Word illustration `alma` | Apple | `6641865` | Gohsantosadrive | Fruits | https://www.flaticon.com/free-sticker/apple_6641865 |
-| Word illustration `korte` | Pear | `6641900` | Gohsantosadrive | Fruits | https://www.flaticon.com/free-sticker/pear_6641900 |
-| Word illustration `malna` | Raspberry | `6641905` | Gohsantosadrive | Fruits | https://www.flaticon.com/free-sticker/raspberry_6641905 |
-| Word illustration `suto` | Oven | `7457374` | Gohsantosadrive | Kitchen | https://www.flaticon.com/free-sticker/oven_7457374 |
-| Word illustration `viz` | Drop | `427112` | Vectors Market | Industrial | https://www.flaticon.com/free-icon/drop_427112 |
-| Word illustration `cukor` | Sugar cube | `2774025` | Magnific | Allergies | https://www.flaticon.com/free-icon/sugar-cube_2774025 |
-| Word illustration `tok` | Pumpkin | `8154549` | smashingstocks | Food | https://www.flaticon.com/free-sticker/pumpkin_8154549 |
-| Word illustration `goz` | Steam | `16740379` | meaicon | User interface | https://www.flaticon.com/free-icon/steam_16740379 |
-| Word illustration `csiga` | Snail | `6376103` | Gohsantosadrive | Spring Day | https://www.flaticon.com/free-sticker/snail_6376103 |
-| Word illustration `szolo` | Grape | `7439309` | Ina Mella | Fresh Summer Fruits | https://www.flaticon.com/free-sticker/grape_7439309 |
-| Word illustration `csokor` | Bouquet | `7039059` | alien.studio | Spring | https://www.flaticon.com/free-sticker/bouquet_7039059 |
-| Word illustration `szena` | Hay | `9739959` | kerismaker | Farming | https://www.flaticon.com/free-sticker/hay_9739959 |
-| Word illustration `eso` | Rain | `11654227` | Meiliastudio | Weather | https://www.flaticon.com/free-sticker/rain_11654227 |
-| Word illustration `szel` | Wind | `11654243` | Meiliastudio | Weather | https://www.flaticon.com/free-sticker/wind_11654243 |
-| Word illustration `ho` | Snow | `11654231` | Meiliastudio | Weather | https://www.flaticon.com/free-sticker/snow_11654231 |
-| Word illustration `cserep` | Flower pot | `7155890` | Ghozi Muhtarom | Spring Sticker | https://www.flaticon.com/free-sticker/flower-pot_7155890 |
-| Word illustration `labda` | Beach ball | `5965344` | Gohsantosadrive | Travel | https://www.flaticon.com/free-sticker/beach-ball_5965344 |
-| Word illustration `kutya` | Dog | `6028614` | DinosoftLabs | Dog | https://www.flaticon.com/free-sticker/dog_6028614 |
-| Word illustration `gyuru` | Ring | `11933624` | Manuel Viveros | Love Elements | https://www.flaticon.com/free-sticker/ring_11933624 |
-| Word illustration `hinta` | Swings | `7297502` | Gohsantosadrive | Playground Sticker | https://www.flaticon.com/free-sticker/swings_7297502 |
-| Word illustration `csuszda` | Slide | `7665199` | Magnific | City Park | https://www.flaticon.com/free-icon/slide_7665199 |
-| Word illustration `babu` | Doll | `14116585` | Stickers | Traditional childrens games | https://www.flaticon.com/free-sticker/doll_14116585 |
-| Word illustration `dob` | Drum | `9616991` | vectorsmarket15 | Cute Stickers | https://www.flaticon.com/free-sticker/drum_9616991 |
-| Word illustration `duda` | Bagpipes | `4488181` | imaginationlol | Music instrument | https://www.flaticon.com/free-icon/bagpipes_4488181 |
-| Word illustration `dzseki` | Jacket | `7295278` | Gohsantosadrive | Camping | https://www.flaticon.com/free-sticker/jacket_7295278 |
-| Word illustration `sapka` | Baseball hat | `6347526` | Gohsantosadrive | Hats | https://www.flaticon.com/free-sticker/baseball-hat_6347526 |
-| Word illustration `sal` | Scarf | `8027804` | Magnific | Peru | https://www.flaticon.com/free-icon/scarf_8027804 |
-| Word illustration `kalap` | Hat | `6347509` | Gohsantosadrive | Hats | https://www.flaticon.com/free-sticker/hat_6347509 |
-| Word illustration `kesztyu` | Gloves | `9616983` | vectorsmarket15 | Cute Stickers | https://www.flaticon.com/free-sticker/gloves_9616983 |
-| Word illustration `ruha` | Dress | `7360328` | DinosoftLabs | Mothers Day | https://www.flaticon.com/free-sticker/dress_7360328 |
-| Word illustration `cipo` | Shoes | `10686553` | kerismaker | Education | https://www.flaticon.com/free-sticker/shoes_10686553 |
-| Word illustration `zokni` | Sock | `5965352` | Gohsantosadrive | Cozy Home | https://www.flaticon.com/free-sticker/sock_5965352 |
-| Word illustration `zsiraf` | Giraffe | `6029089` | DinosoftLabs | Animal | https://www.flaticon.com/free-sticker/giraffe_6029089 |
-| Word illustration `zebra` | Zebra | `6028994` | DinosoftLabs | Animal | https://www.flaticon.com/free-sticker/zebra_6028994 |
-| Word illustration `gepard` | Cheetah | `4193335` | Stickers | Animals | https://www.flaticon.com/free-sticker/cheetah_4193335 |
-| Word illustration `vizilo` | Hippopotamus | `4193375` | Stickers | Animals | https://www.flaticon.com/free-sticker/hippopotamus_4193375 |
-| Word illustration `gorilla` | Gorilla | `10775309` | Surfsup.Vector | Gorilla | https://www.flaticon.com/free-sticker/gorilla_10775309 |
-| Word illustration `elefant` | Elephant | `9305323` | Stickers | Wild Animals | https://www.flaticon.com/free-sticker/elephant_9305323 |
-| Word illustration `antilop` | Antelope | `4193273` | Stickers | Animals | https://www.flaticon.com/free-sticker/antelope_4193273 |
-| Word illustration `oroszlan` | Lion | `9305326` | Stickers | Wild Animals | https://www.flaticon.com/free-sticker/lion_9305326 |
-| Word illustration `ara` | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
-| Word illustration `puma` | Cougar | `2417597` | max.icons | Life Of Amazon | https://www.flaticon.com/free-icon/cougar_2417597 |
-| Word illustration `lama` | Llama | `6239728` | Anna Kuba | Christmas | https://www.flaticon.com/free-sticker/llama_6239728 |
-| Word illustration `tukan` | Toucan | `8516966` | Stickers | Brazil | https://www.flaticon.com/free-sticker/toucan_8516966 |
-| Word illustration `tapir` | Tapir | `2622169` | Magnific | Wildlife | https://www.flaticon.com/free-icon/tapir_2622169 |
-| Word illustration `kondor` | Condor | `3187558` | Magnific | Colombia | https://www.flaticon.com/free-icon/condor_3187558 |
-| Word illustration `piranha` | Piranha | `10277924` | Stickers | Ocean | https://www.flaticon.com/free-sticker/piranha_10277924 |
-| Word illustration `krokodil` | Crocodile | `10776432` | Surfsup.Vector | Crocodile | https://www.flaticon.com/free-sticker/crocodile_10776432 |
-| Word illustration `kigyo` | Snake | `10757377` | Surfsup.Vector | Snake | https://www.flaticon.com/free-sticker/snake_10757377 |
-| Word illustration `bivaly` | Buffalo | `4193245` | Stickers | Animals | https://www.flaticon.com/free-sticker/buffalo_4193245 |
-| Word illustration `panda` | Panda | `7603322` | Surfsup.Vector | Panda | https://www.flaticon.com/free-sticker/panda_7603322 |
-| Word illustration `medve` | Bear | `4193282` | Stickers | Animals | https://www.flaticon.com/free-sticker/bear_4193282 |
-| Word illustration `tigris` | Tiger | `10078371` | kerismaker | Wild Animal | https://www.flaticon.com/free-sticker/tiger_10078371 |
-| Word illustration `delfin` | Dolphin | `10252209` | Surfsup.Vector | Dolphin | https://www.flaticon.com/free-sticker/dolphin_10252209 |
-| Word illustration `makako` | Monkey | `7648562` | Surfsup.Vector | Monkey | https://www.flaticon.com/free-sticker/monkey_7648562 |
-| Word illustration `varanusz` | Komodo | `15094906` | Graficon | Wildlife Animals | https://www.flaticon.com/free-icon/komodo_15094906 |
-| Word illustration `emu` | Emu | `12690991` | Stickers | Australia | https://www.flaticon.com/free-sticker/emu_12690991 |
-| Word illustration `kivi` | Kiwi | `427524` | Magnific | In The Zoo | https://www.flaticon.com/free-icon/kiwi_427524 |
-| Word illustration `foka` | Seal | `10252632` | Surfsup.Vector | Fur Seal | https://www.flaticon.com/free-sticker/seal_10252632 |
-| Word illustration `capa` | Shark | `10757350` | Surfsup.Vector | Cute Shark | https://www.flaticon.com/free-sticker/shark_10757350 |
-| Word illustration `koala` | Koala | `6519528` | aslaiart | Koala Bear | https://www.flaticon.com/free-sticker/koala_6519528 |
-| Word illustration `balna` | Whale | `7414947` | inipagistudio | Ocean Life | https://www.flaticon.com/free-sticker/whale_7414947 |
-| Word illustration `kakadu` | Cockatoo | `17682248` | Slamlabs | Exotic Pets | https://www.flaticon.com/free-icon/cockatoo_17682248 |
-| Word illustration `kenguru` | Kangaroo | `12690984` | Stickers | Australia | https://www.flaticon.com/free-sticker/kangaroo_12690984 |
-| Word illustration `toll` | Pen | `6300651` | See source page | Pens and Pencils (Lineal Color) | https://www.flaticon.com/free-icon/pen_6300651 |
-| Word illustration `fuzet` | Notebook | `2098298` | Freepik | Workplace (Special Lineal color) | https://www.flaticon.com/free-icon/notebook_2098298 |
-| Word illustration `tabla` | Chalkboard | `17651708` | See source page | School Set 1 (color lineal-color) | https://www.flaticon.com/free-icon/chalkboard_17651708 |
-| Word illustration `ceruza` | Pencil | `11720135` | See source page | School Lineal Color | https://www.flaticon.com/free-icon/pencil_11720135 |
-| Word illustration `taska` | School bag | `3275938` | See source page | See source page | https://www.flaticon.com/free-icon/school-bag_3275938 |
-| Word illustration `radir` | Eraser | `1661324` | See source page | Office (Lineal color) | https://www.flaticon.com/free-icon/eraser_1661324 |
-| Word illustration `vonalzo` | Ruler | `5807334` | See source page | Teacher (Lineal color) | https://www.flaticon.com/free-icon/ruler_5807334 |
-| Word illustration `konyv` | Book | `207114` | See source page | See source page | https://www.flaticon.com/free-icon/book_207114 |
-| Island icon (`iskola`) | School | `11720154` | See source page | School Lineal Color | https://www.flaticon.com/free-icon/school_11720154 |
-| Sky explorer icon — Sun (`nap`) | Sun | `1266559` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/sun_1266559 |
-| Sky explorer planet — `merkur` | Mercury | `1266547` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/mercury_1266547 |
-| Sky explorer planet — `venusz` | Venus | `1266549` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/venus_1266549 |
-| Sky explorer planet — `fold` (Earth) | Earth | `1266538` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/planet-earth_1266538 |
-| Sky explorer planet — `mars` | Mars | `1266546` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/mars_1266546 |
-| Sky explorer planet — `jupiter` | Jupiter | `1266544` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/jupiter_1266544 |
-| Sky explorer planet — `szaturnusz` | Saturn | `1266557` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/saturn_1266557 |
-| Sky explorer planet — `uranusz` | Uranus | `8967303` | See source page | Space (color lineal-color) | https://www.flaticon.com/free-icon/uranus_8967303 |
-| Sky explorer planet — `neptunusz` | Neptune | `1266548` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/neptune_1266548 |
-| Sky explorer — Moon (`hold`) | Moon | `8605890` | See source page | Space (Lineal color) | https://www.flaticon.com/free-icon/moon_8605890 |
-| Sky explorer — asteroid / belt rocks | Asteroid | `2530826` | See source page | Space (Lineal Color) | https://www.flaticon.com/free-icon/asteroid_2530826 |
-| Sky explorer — Halley comet icon | Comet | `1266540` | See source page | Universe (Lineal Color) | https://www.flaticon.com/free-icon/comet_1266540 |
-| Map sky button — telescope (`ui:telescope`) | Telescope | `4631319` | See source page | Space Technology (Lineal Color) | https://www.flaticon.com/free-icon/telescope_4631319 |
-| Map Earth's layers button icon | Geology (Earth layers cutaway) | `14114647` | See source page | Geology (Lineal Color) | https://www.flaticon.com/free-icon/geology_14114647 |
+| Word icon `anya` (anya) | Mother | `865567` | Magnific | Mother's day | https://www.flaticon.com/free-icon/mother_865567 |
+| Word icon `apa` (apa) | Father | `2829715` | Magnific | Family life | https://www.flaticon.com/free-icon/father_2829715 |
+| Word icon `baba` (baba) | Baby | `7458874` | Magnific | Parents 18 | https://www.flaticon.com/free-icon/baby_7458874 |
+| Word icon `cica` (cica) | Cat | `2138205` | Magnific | Cats | https://www.flaticon.com/free-icon/cat_2138205 |
+| Word icon `hal` (hal) | Fish | `7478246` | Magnific | Kawaii Food | https://www.flaticon.com/free-icon/fish_7478246 |
+| Word icon `fogkefe` (fogkefe) | Toothbrush | `2387961` | Magnific | Time to sleep | https://www.flaticon.com/free-icon/toothbrush_2387961 |
+| Word icon `fog` (fog) | Tooth | `14698571` | Magnific | Dentist Day | https://www.flaticon.com/free-icon/tooth_14698571 |
+| Word icon `nap` (nap) | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |
+| Word icon `lo` (ló) | Horse | `8493172` | Magnific | Animals | https://www.flaticon.com/free-icon/horse_8493172 |
+| Word icon `lud` (lúd) | Goose | `9920205` | Magnific | Birds | https://www.flaticon.com/free-icon/goose_9920205 |
+| Word icon `beka` (béka) | Frog | `375122` | Magnific | Kawaii Animals 3 | https://www.flaticon.com/free-icon/frog_375122 |
+| Word icon `roka` (róka) | Fox | `8493052` | Magnific | Animals | https://www.flaticon.com/free-icon/fox_8493052 |
+| Word icon `mokus` (mókus) | Squirrel | `183967` | Magnific | Nature Lineal Color | https://www.flaticon.com/free-icon/squirrel_183967 |
+| Word icon `sas` (sas) | Eagle | `6158484` | Magnific | Wildlife | https://www.flaticon.com/free-icon/eagle_6158484 |
+| Word icon `teve` (teve) | Camel | `8493123` | Magnific | Animals | https://www.flaticon.com/free-icon/camel_8493123 |
+| Word icon `pava` (páva) | Peacock | `510003` | Magnific | Independence day (india) | https://www.flaticon.com/free-icon/peacock_510003 |
+| Word icon `alma` (alma) | Apple | `570719` | Magnific | Autumn | https://www.flaticon.com/free-icon/apple_570719 |
+| Word icon `korte` (körte) | Pear | `3506966` | Magnific | Autumn Nature 33 | https://www.flaticon.com/free-icon/pear_3506966 |
+| Word icon `malna` (málna) | Berry | `3506924` | Magnific | Autumn Nature 33 | https://www.flaticon.com/free-icon/berry_3506924 |
+| Word icon `suto` (sütő) | Oven | `2098466` | Magnific | Cooking | https://www.flaticon.com/free-icon/oven_2098466 |
+| Word icon `viz` (víz) | Drop | `809018` | Magnific | Gardening | https://www.flaticon.com/free-icon/drop_809018 |
+| Word icon `cukor` (cukor) | Sugar Cube | `2774025` | Magnific | Allergies | https://www.flaticon.com/free-icon/sugar-cube_2774025 |
+| Word icon `tok` (tök) | Pumpkin | `570708` | Magnific | Autumn | https://www.flaticon.com/free-icon/pumpkin_570708 |
+| Word icon `banan` (banán) | Banana | `1907110` | Magnific | Summer Food 2 | https://www.flaticon.com/free-icon/banana_1907110 |
+| Word icon `csiga` (csiga) | Snail | `8493025` | Magnific | Animals | https://www.flaticon.com/free-icon/snail_8493025 |
+| Word icon `szolo` (szőlő) | Grapes | `3507174` | Magnific | Autumn Nature | https://www.flaticon.com/free-icon/grapes_3507174 |
+| Word icon `csokor` (csokor) | Bouquet | `5976451` | Magnific | Birthday | https://www.flaticon.com/free-icon/bouquet_5976451 |
+| Word icon `szena` (széna) | Haystack | `4251860` | Magnific | Agriculture | https://www.flaticon.com/free-icon/haystack_4251860 |
+| Word icon `eso` (eső) | Rainy | `2204338` | Magnific | Weather | https://www.flaticon.com/free-icon/rainy_2204338 |
+| Word icon `szel` (szél) | Wind | `2204347` | Magnific | Weather 255 | https://www.flaticon.com/free-icon/wind_2204347 |
+| Word icon `ho` (hó) | Snowflake | `2204370` | Magnific | Weather | https://www.flaticon.com/free-icon/snowflake_2204370 |
+| Word icon `cserep` (cserép) | Pot | `1390278` | Magnific | Children Toys 12 | https://www.flaticon.com/free-icon/pot_1390278 |
+| Word icon `labda` (labda) | Beach Ball | `1390267` | Magnific | Children toys | https://www.flaticon.com/free-icon/beach-ball_1390267 |
+| Word icon `kutya` (kutya) | Dog | `8493038` | Magnific | Animals | https://www.flaticon.com/free-icon/dog_8493038 |
+| Word icon `gyuru` (gyűrű) | Ring | `1739140` | Magnific | Magic 39 | https://www.flaticon.com/free-icon/ring_1739140 |
+| Word icon `hinta` (hinta) | Swing | `4592421` | Magnific | Playground 96 | https://www.flaticon.com/free-icon/swing_4592421 |
+| Word icon `csuszda` (csúszda) | Slide | `7665199` | Magnific | City park | https://www.flaticon.com/free-icon/slide_7665199 |
+| Word icon `vonat` (vonat) | Train | `1149836` | Magnific | Fair 20 | https://www.flaticon.com/free-icon/train_1149836 |
+| Word icon `dob` (dob) | Drum | `1390252` | Magnific | Children toys | https://www.flaticon.com/free-icon/drum_1390252 |
+| Word icon `gitar` (gitár) | Guitar | `1913235` | Magnific | Music Instruments | https://www.flaticon.com/free-icon/guitar_1913235 |
+| Word icon `kabat` (kabát) | Winter Jacket | `9752760` | Magnific | Second Hand Store | https://www.flaticon.com/free-icon/winter-jacket_9752760 |
+| Word icon `sapka` (sapka) | Knit Hat | `1176974` | Magnific | Clothes 84 | https://www.flaticon.com/free-icon/knit-hat_1176974 |
+| Word icon `sal` (sál) | Scarf | `8027804` | Magnific | Peru | https://www.flaticon.com/free-icon/scarf_8027804 |
+| Word icon `kalap` (kalap) | Hat | `1785366` | Magnific | Clothes | https://www.flaticon.com/free-icon/hat_1785366 |
+| Word icon `kesztyu` (kesztyű) | Gloves | `809053` | Magnific | Gardening | https://www.flaticon.com/free-icon/gloves_809053 |
+| Word icon `ruha` (ruha) | Dress | `1176989` | Magnific | Clothes | https://www.flaticon.com/free-icon/dress_1176989 |
+| Word icon `cipo` (cipő) | Sneakers | `1785348` | Magnific | Clothes 110 | https://www.flaticon.com/free-icon/sneakers_1785348 |
+| Word icon `zokni` (zokni) | Socks | `1176982` | Magnific | Clothes | https://www.flaticon.com/free-icon/socks_1176982 |
+| Word icon `toll` (toll) | Pen | `1046248` | Magnific | Back to School | https://www.flaticon.com/free-icon/pen_1046248 |
+| Word icon `fuzet` (füzet) | Notebook | `2098298` | Magnific | Workplace (special lineal color) | https://www.flaticon.com/free-icon/notebook_2098298 |
+| Word icon `tabla` (tábla) | Blackboard | `1046264` | Magnific | Back to School | https://www.flaticon.com/free-icon/blackboard_1046264 |
+| Word icon `ceruza` (ceruza) | Pencil | `544347` | Magnific | Back To School 22 | https://www.flaticon.com/free-icon/pencil_544347 |
+| Word icon `taska` (táska) | Backpack | `1046246` | Magnific | Back to School | https://www.flaticon.com/free-icon/backpack_1046246 |
+| Word icon `radir` (radír) | Eraser | `544351` | Magnific | Back To School 22 | https://www.flaticon.com/free-icon/eraser_544351 |
+| Word icon `vonalzo` (vonalzó) | Ruler | `1046258` | Magnific | Back to School | https://www.flaticon.com/free-icon/ruler_1046258 |
+| Word icon `konyv` (könyv) | Book | `1046245` | Magnific | Back to School | https://www.flaticon.com/free-icon/book_1046245 |
+| Word icon `zsiraf` (zsiráf) | Giraffe | `375115` | Magnific | Kawaii Animals 3 | https://www.flaticon.com/free-icon/giraffe_375115 |
+| Word icon `zebra` (zebra) | Zebra | `8493088` | Magnific | Animals | https://www.flaticon.com/free-icon/zebra_8493088 |
+| Word icon `flamingo` (flamingó) | Flamingo | `501325` | Magnific | Kawaii Summer Characters 3 | https://www.flaticon.com/free-icon/flamingo_501325 |
+| Word icon `vizilo` (víziló) | Hippo | `8493076` | Magnific | Animals | https://www.flaticon.com/free-icon/hippo_8493076 |
+| Word icon `gorilla` (gorilla) | Gorilla | `10197344` | Magnific | Wildlife 124 | https://www.flaticon.com/free-icon/gorilla_10197344 |
+| Word icon `elefant` (elefánt) | Elephant | `8493042` | Magnific | Animals | https://www.flaticon.com/free-icon/elephant_8493042 |
+| Word icon `antilop` (antilop) | Gazelle | `6158262` | Magnific | Wildlife | https://www.flaticon.com/free-icon/gazelle_6158262 |
+| Word icon `oroszlan` (oroszlán) | Lion | `4881953` | Magnific | Jungle 59 | https://www.flaticon.com/free-icon/lion_4881953 |
+| Word icon `ara` (ara) | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
+| Word icon `lajhar` (lajhár) | Sloth | `8493024` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/sloth_8493024 |
+| Word icon `teknos` (teknős) | Turtle | `8493027` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/turtle_8493027 |
+| Word icon `tukan` (tukán) | Toucan | `8493028` | Magnific | Animals | https://www.flaticon.com/free-icon/toucan_8493028 |
+| Word icon `kolibri` (kolibri) | Hummingbird | `9920184` | Magnific | Birds 89 | https://www.flaticon.com/free-icon/hummingbird_9920184 |
+| Word icon `keselyu` (keselyű) | Vulture | `10197287` | Magnific | Wildlife | https://www.flaticon.com/free-icon/vulture_10197287 |
+| Word icon `pelikan` (pelikán) | Pelican | `8493156` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/pelican_8493156 |
+| Word icon `krokodil` (krokodil) | Crocodile | `10197372` | Magnific | Wildlife 124 | https://www.flaticon.com/free-icon/crocodile_10197372 |
+| Word icon `kigyo` (kígyó) | Snake | `375114` | Magnific | Kawaii Animals 3 | https://www.flaticon.com/free-icon/snake_375114 |
+| Word icon `bivaly` (bivaly) | Buffalo | `8493136` | Magnific | Animals | https://www.flaticon.com/free-icon/buffalo_8493136 |
+| Word icon `panda` (panda) | Panda | `8493111` | Magnific | Animals | https://www.flaticon.com/free-icon/panda_8493111 |
+| Word icon `medve` (medve) | Bear | `7412007` | Magnific | Animals 205 | https://www.flaticon.com/free-icon/bear_7412007 |
+| Word icon `tigris` (tigris) | Tiger | `3195989` | Magnific | Rainforest | https://www.flaticon.com/free-icon/tiger_3195989 |
+| Word icon `delfin` (delfin) | Dolphin | `8493144` | Magnific | Animals | https://www.flaticon.com/free-icon/dolphin_8493144 |
+| Word icon `makako` (makákó) | Monkey | `8493048` | Magnific | Animals | https://www.flaticon.com/free-icon/monkey_8493048 |
+| Word icon `bagoly` (bagoly) | Owl | `8493148` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/owl_8493148 |
+| Word icon `strucc` (strucc) | Ostrich | `292666` | Magnific | Animals | https://www.flaticon.com/free-icon/ostrich_292666 |
+| Word icon `kivi` (kivi) | Kiwi | `427443` | Magnific | In the zoo | https://www.flaticon.com/free-icon/kiwi_427443 |
+| Word icon `foka` (fóka) | Seal | `10197311` | Magnific | Wildlife | https://www.flaticon.com/free-icon/seal_10197311 |
+| Word icon `capa` (cápa) | Shark | `375123` | Magnific | Kawaii Animals 3 | https://www.flaticon.com/free-icon/shark_375123 |
+| Word icon `koala` (koala) | Koala | `10197271` | Magnific | Wildlife 124 | https://www.flaticon.com/free-icon/koala_10197271 |
+| Word icon `balna` (bálna) | Whale | `10197255` | Magnific | Wildlife | https://www.flaticon.com/free-icon/whale_10197255 |
+| Word icon `kakadu` (kakadu) | Cockatoo | `3196038` | Magnific | Rainforest 9 | https://www.flaticon.com/free-icon/cockatoo_3196038 |
+| Word icon `kenguru` (kenguru) | Kangaroo | `8493160` | Magnific | Animals | https://www.flaticon.com/free-icon/kangaroo_8493160 |
+| Island icon (Otthon) | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
+| Island icon (Állatok) | Pawprint | `6317009` | Magnific | Pets | https://www.flaticon.com/free-icon/pawprint_6317009 |
+| Island icon (Finomságok) | Cupcake | `3173469` | Magnific | Sweets and candies | https://www.flaticon.com/free-icon/cupcake_3173469 |
+| Island icon (Természet) | Tree | `489969` | Magnific | Safari | https://www.flaticon.com/free-icon/tree_489969 |
+| Island icon (Játékok) | Beach Ball | `3012458` | Magnific | Summer sales | https://www.flaticon.com/free-icon/beach-ball_3012458 |
+| Island icon (Ruhák) | Tshirt | `1867565` | Magnific | Summer clothing | https://www.flaticon.com/free-icon/tshirt_1867565 |
+| Island icon (Iskola) | School | `4341081` | Magnific | Education 633 | https://www.flaticon.com/free-icon/school_4341081 |
+| Island icon (Afrika) | Lion | `4881953` | Magnific | Jungle 59 | https://www.flaticon.com/free-icon/lion_4881953 |
+| Island icon (Dél-Amerika) | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
+| Island icon (Ázsia) | Panda | `8493111` | Magnific | Animals | https://www.flaticon.com/free-icon/panda_8493111 |
+| Island icon (Ausztrália) | Koala | `10197271` | Magnific | Wildlife 124 | https://www.flaticon.com/free-icon/koala_10197271 |
+| UI icon `back_map` (Back to map arrow) | Reply | `1299995` | Magnific | Blog | https://www.flaticon.com/free-icon/reply_1299995 |
+| UI icon `album` (Sticker Album book) | Open Book | `2015159` | Magnific | Stationery | https://www.flaticon.com/free-icon/open-book_2015159 |
+| UI icon `adult` (Adult corner padlock) | Padlock | `595759` | Magnific | Objects flaticon emojis | https://www.flaticon.com/free-icon/padlock_595759 |
+| UI icon `play_again` (Play / start game button) | Play | `2377746` | Magnific | Essentials | https://www.flaticon.com/free-icon/play_2377746 |
+| UI icon `home` (Home icon (shell set)) | House | `619153` | Magnific | Travel & places emoticons | https://www.flaticon.com/free-icon/house_619153 |
+| UI icon `speaker` (Speaker / replay sound) | Sound | `3208768` | Magnific | User interface | https://www.flaticon.com/free-icon/sound_3208768 |
+| UI icon `island_game` (Island game / ABC icon) | Abc | `709418` | Magnific | Baby | https://www.flaticon.com/free-icon/abc_709418 |
+| UI icon `telescope` (Telescope (Solar explorer)) | Telescope | `4341102` | Magnific | Education 633 | https://www.flaticon.com/free-icon/telescope_4341102 |
+| UI icon `earth_layers` (Earth's layers explorer) | Earth Layers | `19030924` | Magnific | Geology | https://www.flaticon.com/free-icon/earth-layers_19030924 |
+| UI icon `hint_hand` (Hint hand (tap gesture)) | Tap | `603532` | Magnific | User Interface | https://www.flaticon.com/free-icon/tap_603532 |
+| Space icon `nap` | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |
+| Space icon `merkur` | Mercury | `3131829` | Magnific | Zodiac 10 | https://www.flaticon.com/free-icon/mercury_3131829 |
+| Space icon `venusz` | Venus | `2277569` | Magnific | Space | https://www.flaticon.com/free-icon/venus_2277569 |
+| Space icon `fold` | Earth | `2277570` | Magnific | Space | https://www.flaticon.com/free-icon/earth_2277570 |
+| Space icon `mars` | Mars | `3131867` | Magnific | Zodiac 10 | https://www.flaticon.com/free-icon/mars_3131867 |
+| Space icon `jupiter` | Jupiter | `2277572` | Magnific | Space | https://www.flaticon.com/free-icon/jupiter_2277572 |
+| Space icon `szaturnusz` | Saturn | `2277573` | Magnific | Space | https://www.flaticon.com/free-icon/saturn_2277573 |
+| Space icon `uranusz` | Uranus | `3131997` | Magnific | Zodiac 10 | https://www.flaticon.com/free-icon/uranus_3131997 |
+| Space icon `neptunusz` | Neptune | `3131850` | Magnific | Zodiac 10 | https://www.flaticon.com/free-icon/neptune_3131850 |
+| Space icon `hold` | Moon | `389177` | Magnific | Universe 18 | https://www.flaticon.com/free-icon/moon_389177 |
+| Space icon `asteroid` | Asteroid | `1083545` | Magnific | Science Fiction | https://www.flaticon.com/free-icon/asteroid_1083545 |
+| Space icon `comet` | Comet | `1083554` | Magnific | Science Fiction 14 | https://www.flaticon.com/free-icon/comet_1083554 |
+| Mascot bee Szikra | Bee | `809052` | Magnific | Gardening | https://www.flaticon.com/free-icon/bee_809052 |
+| PWA / app icons (icon-512, icon-192, icon-512-maskable, icon-192-maskable, apple-touch-icon, favicon-64, favicon-32 — derived from bee 809052 on #FFF4DE) | Bee | `809052` | Magnific | Gardening | https://www.flaticon.com/free-icon/bee_809052 |
+| Map prop `boat.png` (180×180, from sailboat 1362024) | Sailboat | `1362024` | Magnific | Christmas Toys 22 | https://www.flaticon.com/free-icon/sailboat_1362024 |
+| Map prop `cloud.png` (320×170, from cloud 545217) | Cloud | `545217` | Magnific | Essentials 5 | https://www.flaticon.com/free-icon/cloud_545217 |
+| Map prop `sun-core.png` (320×320, stationary face from sun 809019) | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |
+| Map prop `sun-rays.png` (320×320, rotating pink zigzag crown from sun 809019) | Sun | `809019` | Magnific | Gardening | https://www.flaticon.com/free-icon/sun_809019 |

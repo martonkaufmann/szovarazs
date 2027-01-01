@@ -204,11 +204,11 @@ describe("letter-ordering scrambled tiles", () => {
     }
   });
 
-  it("includes digraphs/trigraphs as single tiles and handles repeated letters", () => {
+  it("includes digraphs as single tiles and handles repeated letters", () => {
     const kesztyu = ISLAND_WORDS.otthon.concat(ISLANDS.flatMap((i) => ISLAND_WORDS[i.id])).find((w) => w.id === "kesztyu")!;
     expect(kesztyu.graphemes).toEqual(["k", "e", "sz", "ty", "ű"]);
-    const dzseki = ISLANDS.flatMap((i) => ISLAND_WORDS[i.id]).find((w) => w.id === "dzseki")!;
-    expect(dzseki.graphemes).toContain("dzs");
+    const bivaly = ISLANDS.flatMap((i) => ISLAND_WORDS[i.id]).find((w) => w.id === "bivaly")!;
+    expect(bivaly.graphemes).toContain("ly");
     const anya = ISLAND_WORDS.otthon.find((w) => w.id === "anya")!;
     for (let seed = 1; seed <= 60; seed += 1) {
       const tiles = makeScrambledTiles(anya.graphemes, createRng(seed));

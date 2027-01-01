@@ -33,11 +33,11 @@ export function addTapHandHint(scene: Phaser.Scene, opts: TapHandHintOptions): T
   const hoverY = opts.y - TAP_HOVER_PX;
 
   const container = scene.add.container(opts.x + 118, opts.y + 76).setDepth(depth).setAlpha(0).setScale(baseScale * 0.82);
-  // Flaticon "Left Click" (Md Tanvirul Haque, 10187222). Origin is the pale
-  // tap-circle center so the visual contact point lands on the target icon/island.
+  // Flaticon "Tap" (Magnific, 603532). Origin is the index fingertip pad / tap-ring
+  // center at (224, 112) on the 512px source so contact lands on the target icon/island.
   const handImg = scene.add
     .image(0, 0, "ui:hint_hand")
-    .setOrigin(94.5 / 512, 145.5 / 512)
+    .setOrigin(224 / 512, 112 / 512)
     .setDisplaySize(164, 164);
   container.add(handImg);
 

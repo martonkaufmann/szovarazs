@@ -10,7 +10,7 @@ const EXPECTED_NEW_PER_PACK: readonly (readonly string[])[] = [
   ["z", "í", "ö", "ü", "ő"],
   ["cs", "sz"],
   ["gy", "ty", "ű"],
-  ["dzs"],
+  [],
 ];
 
 const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>> = {
@@ -23,10 +23,11 @@ const ALLOWED_CROSS_CONSONANT_PAIRS: Readonly<Record<number, readonly string[]>>
   5: ["pk", "szty", "kn"],
 };
 
-// Expansion packs introduce new graphemes (zs in Afrika, ly in Ázsia) and
-// relax the short-word/syllable/cluster limits so real animal names fit.
+// Expansion packs introduce new graphemes (zs in Afrika; j and ly in Dél-Amerika;
+// Ázsia reinforces ly via bivaly and introduces none) and relax the
+// short-word/syllable/cluster limits so real animal names fit.
 // Expansion packs in ISLANDS order after the 6 core packs: Iskola, Afrika, Dél-Amerika, Ázsia, Ausztrália.
-const EXPANSION_NEW_GRAPHEMES: readonly (readonly string[])[] = [[], ["zs"], [], ["ly"], []];
+const EXPANSION_NEW_GRAPHEMES: readonly (readonly string[])[] = [[], ["zs"], ["j", "ly"], [], []];
 
 function adjacentConsonantPairs(wordId: string): string[] {
   const word = WORD_BY_ID[wordId]!;
@@ -53,7 +54,7 @@ describe("Hungarian grapheme tokenizer", () => {
     expect(tokenize("kutya")).toEqual(["k", "u", "ty", "a"]);
     expect(tokenize("csiga")).toEqual(["cs", "i", "g", "a"]);
     expect(tokenize("kesztyű")).toEqual(["k", "e", "sz", "ty", "ű"]);
-    expect(tokenize("dzseki")).toEqual(["dzs", "e", "k", "i"]);
+    expect(tokenize("dzsem")).toEqual(["dzs", "e", "m"]);
     expect(tokenize("szőlő")).toEqual(["sz", "ő", "l", "ő"]);
     expect(tokenize("gyűrű")).toEqual(["gy", "ű", "r", "ű"]);
     expect(tokenize("zsiráf")).toEqual(["zs", "i", "r", "á", "f"]);
@@ -146,10 +147,10 @@ describe("88-word curriculum data", () => {
     }
   });
 
-  it("covers core digraphs including ny in Otthon, introduces ly/zs in continent expansion packs (Iskola adds none); dz stays deferred", () => {
+  it("covers core digraphs including ny in Otthon, introduces zs in Afrika and j/ly in Dél-Amerika (Iskola, Ázsia, Ausztrália add none); dz and dzs stay deferred", () => {
     const digraphsUsed = ALL_GRAPHEMES.filter((g) => g.length > 1).sort();
-    expect(digraphsUsed).toEqual(["cs", "dzs", "gy", "ly", "ny", "sz", "ty", "zs"]);
-    for (const deferred of ["dz"]) {
+    expect(digraphsUsed).toEqual(["cs", "gy", "ly", "ny", "sz", "ty", "zs"]);
+    for (const deferred of ["dz", "dzs"]) {
       expect(digraphsUsed).not.toContain(deferred);
     }
   });

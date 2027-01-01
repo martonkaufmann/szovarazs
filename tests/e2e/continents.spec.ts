@@ -159,7 +159,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
       page,
       {
         ruhak: {
-          dzseki: { met: true, summoned: 1 },
+          kabat: { met: true, summoned: 1 },
           sapka: { met: true, summoned: 1 },
           sal: { met: true, summoned: 1 },
           kalap: { met: true, summoned: 1 },
@@ -337,7 +337,9 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     await openApp(page);
       await page.waitForTimeout(500);
 
-    // 1) Bee flies away from home around the map, then returns home and resumes hovering.
+    // 1) Bee rests facing left at home, side-flies upright around the map (mirrored to travel direction,
+    //    gentle ±25° tilt, wings/antennae on top), then returns home facing left and resumes hovering.
+    expect((await getState(page)).scene.beeFacing).toBe("left");
     await tapHotspot(page, "map-bee");
     await expect.poll(async () => (await getState(page)).scene.beeFlights).toBe(1);
     expect((await getState(page)).scene.beeFlying).toBe(true);
@@ -348,10 +350,28 @@ test.describe("Continent animal islands & single-screen islands map", () => {
         return s.beePos && s.mascotHome ? Math.hypot(s.beePos.x - s.mascotHome.x, s.beePos.y - s.mascotHome.y) : 0;
       })
       .toBeGreaterThan(120);
-    // Bee's head turns toward its direction of travel while flying.
-    await expect.poll(async () => Math.abs((await getState(page)).scene.beeAngle)).toBeGreaterThan(15);
-    await snap(page, "map-interact-01-bee-flying-around");
-    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.beeFlying === false, null, { timeout: 12_000 });
+    // Sample the whole flight: both facings appear, tilt stays within the upright ±25° clamp.
+    let maxAbsAngle = 0;
+    const seenFacings = new Set<string>();
+    let snappedMidFlight = false;
+    const flightDeadline = Date.now() + 12_000;
+    while (Date.now() < flightDeadline) {
+      const s = (await getState(page)).scene;
+      seenFacings.add(String(s.beeFacing));
+      maxAbsAngle = Math.max(maxAbsAngle, Math.abs(Number(s.beeAngle)));
+      if (!snappedMidFlight && s.beeFacing === "right") {
+        snappedMidFlight = true;
+        await snap(page, "map-interact-01-bee-flying-around");
+      }
+      if (!s.beeFlying) break;
+      await page.waitForTimeout(35);
+    }
+    expect(seenFacings.has("left")).toBe(true);
+    expect(seenFacings.has("right")).toBe(true);
+    expect(maxAbsAngle).toBeGreaterThan(1);
+    expect(maxAbsAngle).toBeLessThanOrEqual(25.5);
+    expect((await getState(page)).scene.beeFlying).toBe(false);
+    expect((await getState(page)).scene.beeFacing).toBe("left");
     await expect.poll(async () => Math.abs((await getState(page)).scene.beeAngle)).toBeLessThan(3);
     await expect
       .poll(async () => {

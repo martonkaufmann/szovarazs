@@ -73,6 +73,34 @@ SPOKEN_OVERRIDES = {
     "earth:kopeny:fact1": "A köpeny körülbelül kétezer-kilencszáz kilométer vastag, a Föld térfogatának körülbelül nyolcvannégy százaléka.",
     "earth:kulsomag:fact2": "Folyékony vas-nikkel négyezer és ötezer-ötszáz fok között, könnyű elemekkel, hidrogénnel is.",
     "earth:belsomag:fact2": "Évente körülbelül egy milliméterrel nő a külső magból fagyó vasból, nagyjából egy milliárd éves lehet.",
+    # Renamed word "strucc" (2027 curriculum): OmniVoice read "strucc" as "struk/struck"
+    # (English bias on "cc"). Single-c "struc" is read with the correct Hungarian [ts] sound
+    # (audited with whisper-large-v3-turbo: "Struc!"). Manifest text keeps the correct "strucc".
+    "word:strucc:normal": "struc",
+    "word:strucc:slow": "struc",
+    "word:strucc:phrase": "Struc! Fut a struc.",
+    # Renamed word "flamingó": OmniVoice pronounced the first vowel long ("flámingó")
+    # and "rózsaszín" collapsed to "rózaszín". Spaced "Rózsa szín" makes both sibilants
+    # audible; the owner-approved short-a phrase take uses lowercase "flamingó!" at
+    # seed 23 (audited with whisper-large-v3-turbo: "Flamingó, rózsaszín a flamingó.",
+    # vowel formants 497/1232 first and 732/1295 last, smooth 370 ms ending). The
+    # owner-approved isolated word is seed 67 (single-m "flamingó"). Manifest text
+    # keeps the correct spelling.
+    "word:flamingo:phrase": "flamingó! Rózsa szín a flamingó.",
+    # 2027 renamed words — phrase endings use a gentle final period in the TTS input
+    # (manifest/display text keeps the "!"): a final "!" made OmniVoice stop abruptly
+    # (20->45 dB decay only 43-55 ms, sounding clipped to the owner); a period gives a
+    # natural ~150-400 ms decay while the words and tone stay identical.
+    "word:keselyu:phrase": "Keselyű! Magasan száll a keselyű.",
+    "word:kabat:phrase": "Kabát! Meleg a kabát.",
+    "word:gitar:phrase": "Gitár! Szól a gitár.",
+    "word:banan:phrase": "Banán! Sárga a banán.",
+    "word:vonat:phrase": "Vonat! Dübörög a vonat.",
+    "word:lajhar:phrase": "Lajhár! Lassú a lajhár.",
+    "word:teknos:phrase": "Teknős! Úszik a teknős.",
+    "word:kolibri:phrase": "Kolibri! Kicsi a kolibri.",
+    "word:pelikan:phrase": "Pelikán! Repül a pelikán.",
+    "word:bagoly:phrase": "Bagoly! Csücsül a bagoly.",
 }
 
 # Speaking speed. OmniVoice at 1.0 speaks noticeably slower than the eSpeak
@@ -100,6 +128,32 @@ SEED_OVERRIDES: dict[str, int] = {
     "space:intro": 303,  # smooth whole-sentence flow, no word-group choppiness (auditioned at speed 1.45)
     "earth:intro": 88,   # "koppincs" heard correctly, no mid-phrase pause
     "ui:island_all_done": 55,  # "Ügyes vagy!" rises to ~200 Hz vs ~133 Hz body, pause before it
+    # 2027 renamed curriculum words (auditioned seeds; normal/slow share the same seed per word
+    # so the slow clip is always the stretched version of the exact normal take).
+    # Note: word:kabat:{normal,slow} and word:gitar:{normal,slow} are NOT synthesized from
+    # bare words (OmniVoice stretched their long vowels). They are cut from the first word
+    # of their approved phrase clips instead (see DEVELOPMENT.md). word:flamingo:normal/slow
+    # uses the owner-approved bare-word seed 67 (single-m "flamingó").
+    "word:flamingo:normal": 67,
+    "word:flamingo:slow": 67,
+    "word:vonat:normal": 41,
+    "word:vonat:slow": 41,
+    "word:bagoly:normal": 41,
+    "word:bagoly:slow": 41,
+    "word:strucc:normal": 37,
+    "word:strucc:slow": 37,
+    "word:keselyu:phrase": 53,
+    "word:kabat:phrase": 11,
+    "word:gitar:phrase": 23,
+    "word:strucc:phrase": 13,
+    "word:banan:phrase": 67,
+    "word:vonat:phrase": 23,
+    "word:flamingo:phrase": 23,
+    "word:lajhar:phrase": 23,
+    "word:teknos:phrase": 53,
+    "word:kolibri:phrase": 47,
+    "word:pelikan:phrase": 11,
+    "word:bagoly:phrase": 61,
 }
 
 # Word clips: `word_slow` is a deliberately stretched, connected reading (~1.4x

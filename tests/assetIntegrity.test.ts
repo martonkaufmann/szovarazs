@@ -99,6 +99,26 @@ describe("committed asset integrity (no generation scripts needed)", () => {
   it("ships CREDITS.md provenance file for bundled assets", () => {
     const problems: string[] = [];
     problems.push(...fileProblems(join(root, "CREDITS.md"), "CREDITS.md", 500));
+    const credits = readFileSync(join(root, "CREDITS.md"), "utf8");
+    const start = credits.indexOf("## Flaticon graphics");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const section = credits.slice(start);
+    const rows = section.split("\n").filter((line) => line.trim().startsWith("|"));
+    let dataRows = 0;
+    for (const line of rows) {
+      if (/^\|\s*(Used for|[-: ]+\|)/.test(line.trim())) continue;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.length < 6) continue;
+      dataRows += 1;
+      const usedFor = cells[0] ?? "";
+      const idCell = cells[2] ?? "";
+      const author = cells[3] ?? "";
+      const source = cells[5] ?? "";
+      if (!/\d+/.test(idCell)) problems.push(`CREDITS row missing Flaticon ID: ${usedFor}`);
+      if (author !== "Magnific") problems.push(`CREDITS non-Magnific author for ${usedFor}: ${author}`);
+      if (!/^https:\/\/www\.flaticon\.com\/free-icon\//.test(source)) problems.push(`CREDITS non-free-icon source for ${usedFor}: ${source}`);
+    }
+    if (dataRows < 120) problems.push(`CREDITS expected at least 120 Flaticon rows, got ${dataRows}`);
     expect(problems).toEqual([]);
   });
 

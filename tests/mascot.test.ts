@@ -14,7 +14,7 @@ describe("mascot bee and art manifest assets", () => {
     expect(header).toContain("PNG");
 
     const credits = readFileSync(join(root, "CREDITS.md"), "utf8");
-    expect(credits).toContain("347297");
+    expect(credits).toContain("809052");
     expect(credits).toContain("Magnific");
   });
 

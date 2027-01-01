@@ -157,6 +157,7 @@ export class MapScene extends Phaser.Scene {
       sunRaysAngle: 0,
       sunGroupAngle: 0,
       beeAngle: 0,
+      beeFacing: "left",
       beeFlying: false,
       skyTilt: null,
       prefetchPending: 0,
@@ -455,6 +456,7 @@ export class MapScene extends Phaser.Scene {
       gameState.patchSnapshot({
         beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
         beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10,
+        beeFacing: this.mascot.facing,
       });
       const dot = this.add.image(this.mascot.x, this.mascot.y, "fx:dot").setDepth(29).setTint(0xffd23f).setAlpha(0.85).setScale(0.24);
       this.tweens.add({
@@ -560,13 +562,21 @@ export class MapScene extends Phaser.Scene {
         gameState.patchSnapshot({
           beeFlying: false,
           beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+          beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10,
+          beeFacing: this.mascot.facing,
         });
         this.time.delayedCall(220, () => {
-          if (this.scene.isActive()) gameState.patchSnapshot({ beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10 });
+          if (this.scene.isActive()) {
+            gameState.patchSnapshot({
+              beeAngle: Math.round(Phaser.Math.Angle.WrapDegrees(this.mascot.image.angle) * 10) / 10,
+              beeFacing: this.mascot.facing,
+            });
+          }
         });
       })
       .catch(() => {
         this.beeFlying = false;
+        if (this.scene.isActive()) gameState.patchSnapshot({ beeFlying: false, beeFacing: this.mascot.facing });
       });
   }
 
@@ -975,6 +985,7 @@ export class MapScene extends Phaser.Scene {
               celebratingBeeSpin: false,
               beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
               beeAngle: 0,
+              beeFacing: this.mascot.facing,
             });
           });
       } else {
