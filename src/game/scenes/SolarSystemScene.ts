@@ -379,7 +379,7 @@ export class SolarSystemScene extends Phaser.Scene {
     this.factIndex = 0;
     this.updateSelectionVisual();
     this.updateCard();
-    gameState.audio.playSfx("ui_sparkle", 0.35);
+    gameState.audio.playSfx("ui_sparkle", 0.35, { speechOverlap: true });
     void gameState.audio.playVoice(spaceFactKey(id, 1), { interrupt: true });
   }
 
@@ -387,7 +387,7 @@ export class SolarSystemScene extends Phaser.Scene {
     if (!this.selectedId) return;
     this.factIndex = (this.factIndex + 1) % 3;
     this.updateCard();
-    gameState.audio.playSfx("ui_page", 0.45);
+    gameState.audio.playSfx("ui_page", 0.45, { speechOverlap: true });
     const factNum = (this.factIndex + 1) as 1 | 2 | 3;
     void gameState.audio.playVoice(spaceFactKey(this.selectedId, factNum), { interrupt: true });
   }
@@ -395,7 +395,7 @@ export class SolarSystemScene extends Phaser.Scene {
   private replayFact(): void {
     if (!this.selectedId) return;
     const factNum = (this.factIndex + 1) as 1 | 2 | 3;
-    gameState.audio.playSfx("ui_pop", 0.4);
+    gameState.audio.playSfx("ui_pop", 0.4, { speechOverlap: true });
     void gameState.audio.playVoice(spaceFactKey(this.selectedId, factNum), { interrupt: true });
   }
 

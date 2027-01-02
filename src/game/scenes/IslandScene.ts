@@ -137,7 +137,7 @@ export class IslandScene extends Phaser.Scene {
       actor.setInteractive(new Phaser.Geom.Circle(0, 0, hitRadius), Phaser.Geom.Circle.Contains);
       actor.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
         actor.react();
-        gameState.audio.playSfx(word.sfx);
+        gameState.audio.playSfx(word.sfx, 1, { speechOverlap: true });
         void gameState.audio.playVoice(wordNormalKey(word.id));
         sparkleAt(this, spot.x, spot.y - 24);
         showWordBadge(this, spot.x, spot.y - 104, word.text, { color: 0xfffbf3 });
@@ -266,9 +266,9 @@ export class IslandScene extends Phaser.Scene {
       if (!this.scene.isActive()) return;
       burstStars(this, 330, 220, { count: 20, radius: 190, life: 950, scale: 1 });
       burstStars(this, 950, 220, { count: 20, radius: 190, life: 950, scale: 1 });
-      gameState.audio.playSfx("ui_sparkle", 0.5);
+      gameState.audio.playSfx("ui_sparkle", 0.5, { speechOverlap: true });
     });
-    gameState.audio.playSfx("fanfare", 1);
+    gameState.audio.playSfx("fanfare", 1, { speechOverlap: true });
     this.time.delayedCall(980, () => {
       if (!this.scene.isActive()) return;
       void gameState.audio.playVoice("ui:island_all_done", { interrupt: false }).then((played) => {

@@ -828,7 +828,7 @@ export class MapScene extends Phaser.Scene {
             startSceneWarm(this, isIslandBarren(points) ? "IslandGame" : "Island", { islandId: island.id });
           });
         } else {
-          gameState.audio.playSfx("ui_zzz");
+          gameState.audio.playSfx("ui_zzz", 1, { speechOverlap: true });
           const baseX = this.islandPositions[island.id]?.x ?? pos.x;
           this.tweens.add({
             targets: c,
@@ -952,7 +952,7 @@ export class MapScene extends Phaser.Scene {
       const island = ISLAND_BY_ID[islandId];
       if (!island) return;
       const pos = this.islandPositions[islandId] ?? mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
-      gameState.audio.playSfx("ui_island");
+      gameState.audio.playSfx("ui_island", 1, { speechOverlap: true });
       void gameState.audio.playVoice("ui:new_island");
       burstStars(this, pos.x, pos.y, { count: 24, radius: 175, life: 900, scale: 1.0 });
       // Fly right over the newly unlocked island and do a 360° spin above it,
@@ -960,7 +960,7 @@ export class MapScene extends Phaser.Scene {
       const targetPos = this.islandPositions[islandId] ?? pos;
       this.mascot.disableInteractive();
       this.beeFlying = true;
-      gameState.audio.playSfx("squeak", 0.5);
+      gameState.audio.playSfx("squeak", 0.5, { speechOverlap: true });
       gameState.patchSnapshot({ beeFlying: true, celebratingBeeTarget: islandId, celebratingBeeSpin: false });
       void this.mascot
         .celebrateIslandFlight(targetPos.x, targetPos.y, {
@@ -968,7 +968,7 @@ export class MapScene extends Phaser.Scene {
             if (!this.scene.isActive()) return;
             this.beeUnlockSpins += 1;
             burstStars(this, this.mascot.x, this.mascot.y, { count: 18, radius: 115, life: 800, scale: 0.9 });
-            gameState.audio.playSfx("ui_sparkle", 0.6);
+            gameState.audio.playSfx("ui_sparkle", 0.6, { speechOverlap: true });
             gameState.patchSnapshot({ beeUnlockSpins: this.beeUnlockSpins, celebratingBeeSpin: true });
           },
         })

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AudioEngine, MAX_DECODED_CLIPS, type AudioManifest } from "../src/audio/AudioEngine.ts";
+import { AudioEngine, MAX_DECODED_CLIPS, SFX_SPEECH_VOLUME_SCALE, type AudioManifest } from "../src/audio/AudioEngine.ts";
 
 interface FakeParam {
   value: number;
@@ -255,6 +255,73 @@ describe("AudioEngine voice request sequencing", () => {
     // Last music gain target must be the unducked volume (0.4 * 0.72), not the ducked 14%.
     const musicBusGain = ctx.gains[2]!.gain;
     expect(musicBusGain.targets[musicBusGain.targets.length - 1]).toBeCloseTo(0.4 * 0.72, 5);
+  });
+});
+
+describe("AudioEngine fixed per-effect speech attenuation", () => {
+  const okFetch = () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as unknown as Response));
+  };
+
+  it("keeps speech-overlapped SFX at a fixed reduced gain from start to finish while normal SFX stay unchanged", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+
+    engine.playSfx("ui_hatch", 0.8);
+    await vi.advanceTimersByTimeAsync(20);
+    const normalGain = ctx.gains[3]!.gain;
+    expect(normalGain.value).toBeCloseTo(0.8, 5);
+
+    engine.playSfx("ui_sparkle", 0.6, { speechOverlap: true });
+    await vi.advanceTimersByTimeAsync(20);
+    const overlapGain = ctx.gains[4]!.gain;
+    const expected = 0.6 * SFX_SPEECH_VOLUME_SCALE;
+    expect(overlapGain.value).toBeCloseTo(expected, 5);
+    expect(overlapGain.targets).toEqual([]);
+    expect(overlapGain.linearRamps).toEqual([]);
+
+    const voiceDone = engine.playVoice("ui:a");
+    await vi.advanceTimersByTimeAsync(20);
+    // Voice starts: neither effect gain changes, and music ducking still works.
+    expect(overlapGain.value).toBeCloseTo(expected, 5);
+    expect(normalGain.value).toBeCloseTo(0.8, 5);
+    expect(overlapGain.targets).toEqual([]);
+    expect(ctx.gains[2]!.gain.value).toBeCloseTo(0.4 * 0.72 * 0.14, 5);
+
+    // Changing the master SFX setting scales the bus, not the fixed per-clip attenuation.
+    engine.applySettings({ voiceVolume: 1, sfxVolume: 0.5, musicVolume: 0.4 });
+    expect(ctx.gains[1]!.gain.value).toBeCloseTo(0.5 * 0.9, 5);
+    expect(overlapGain.value).toBeCloseTo(expected, 5);
+    expect(normalGain.value).toBeCloseTo(0.8, 5);
+
+    // Voice ends and music unducks: the effect that overlapped it never gets louder.
+    ctx.currentTime += 1.3;
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(await voiceDone).toBe(true);
+    expect(overlapGain.value).toBeCloseTo(expected, 5);
+    expect(normalGain.value).toBeCloseTo(0.8, 5);
+    expect(overlapGain.targets).toEqual([]);
+    expect(overlapGain.linearRamps).toEqual([]);
+    expect(ctx.gains[2]!.gain.value).toBeCloseTo(0.4 * 0.72, 5);
+  });
+
+  it("does not automate the SFX bus gain when voices start or end", async () => {
+    okFetch();
+    const { engine, ctx } = await makeEngine();
+    const sfxBus = ctx.gains[1]!.gain;
+    const targetsBefore = sfxBus.targets.length;
+
+    const voiceDone = engine.playVoice("ui:a");
+    await vi.advanceTimersByTimeAsync(20);
+    expect(sfxBus.targets.length).toBe(targetsBefore);
+
+    ctx.currentTime += 1.3;
+    await vi.advanceTimersByTimeAsync(1800);
+    expect(await voiceDone).toBe(true);
+    expect(sfxBus.targets.length).toBe(targetsBefore);
   });
 });
 

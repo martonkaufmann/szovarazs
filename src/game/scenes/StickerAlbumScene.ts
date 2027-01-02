@@ -229,7 +229,7 @@ export class StickerAlbumScene extends Phaser.Scene {
         card.setInteractive(new Phaser.Geom.Rectangle(-w / 2, -h / 2, w, h), Phaser.Geom.Rectangle.Contains);
         card.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
           actor.react();
-          gameState.audio.playSfx(word.sfx, 0.85);
+          gameState.audio.playSfx(word.sfx, 0.85, { speechOverlap: true });
           void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
           sparkleAt(this, pos.x, pos.y - 30);
           burstStars(this, pos.x, pos.y - 34, { count: 6, radius: 60, life: 460, scale: 0.55 });

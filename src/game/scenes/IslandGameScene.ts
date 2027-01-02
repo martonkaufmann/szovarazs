@@ -1007,7 +1007,7 @@ export class IslandGameScene extends Phaser.Scene {
     const icon = this.orderIcon;
     if (!icon) return;
     if (this.completed) {
-      gameState.audio.playSfx(word.sfx, 0.8);
+      gameState.audio.playSfx(word.sfx, 0.8, { speechOverlap: true });
       if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
       this.tweens.add({ targets: icon, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
       return;
@@ -1238,7 +1238,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!option) return;
     if (this.completed) {
       if (option.word.id === this.currentWord.id) {
-        gameState.audio.playSfx(option.word.sfx, 0.8);
+        gameState.audio.playSfx(option.word.sfx, 0.8, { speechOverlap: true });
         if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(option.word.id), { interrupt: true });
         this.tweens.add({ targets: option.container, scaleX: 1.08, scaleY: 0.92, duration: 100, yoyo: true, ease: "Sine.InOut" });
       }
@@ -1252,7 +1252,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.stopMatchHintVisuals();
       this.drawMatchCard(option, "correct");
       this.drawMatchWordCard(true);
-      gameState.audio.playSfx("ui_correct", 0.8);
+      gameState.audio.playSfx("ui_correct", 0.8, { speechOverlap: true });
       this.mascot.cheer();
       this.tweens.add({ targets: option.container, scaleX: 1.09, scaleY: 0.92, duration: 110, yoyo: true, ease: "Sine.InOut" });
       this.awardChallenge(token);
@@ -2023,7 +2023,7 @@ export class IslandGameScene extends Phaser.Scene {
 
     // 2) Crisp word reveal → the living object pops in OVER the last traced letter
     // and the word's phrase is spoken once (no extra word repeats).
-    gameState.audio.playSfx("ui_pop", 0.7);
+    gameState.audio.playSfx("ui_pop", 0.7, { speechOverlap: true });
     // Fade the traced letter inside the card so the object sits cleanly in its place.
     if (this.traceLayer) {
       this.tweens.add({ targets: this.traceLayer, alpha: 0, duration: 260, ease: "Sine.Out" });
@@ -2031,7 +2031,7 @@ export class IslandGameScene extends Phaser.Scene {
     await this.wait(70);
     if (!isCurrent()) return;
 
-    gameState.audio.playSfx("ui_hatch");
+    gameState.audio.playSfx("ui_hatch", 1, { speechOverlap: true });
     this.celebrateWordReveal();
     burstStars(this, OBJECT_REVEAL.x, OBJECT_REVEAL.y, { count: 20, radius: 190, life: 760, scale: 0.9 });
 
@@ -2045,7 +2045,7 @@ export class IslandGameScene extends Phaser.Scene {
     actor.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (!actor.active) return;
       actor.react();
-      gameState.audio.playSfx(word.sfx);
+      gameState.audio.playSfx(word.sfx, 1, { speechOverlap: true });
       if (!this.completionAudioBusy) void gameState.audio.playVoice(wordNormalKey(word.id));
       showWordBadge(this, WORD_BADGE_POS.x, WORD_BADGE_POS.y, word.text, { color: 0xfffdf8, durationMs: 1200, fontSize: 52 });
     });
@@ -2065,11 +2065,11 @@ export class IslandGameScene extends Phaser.Scene {
 
     // 2) Crisp word reveal → the already-visible object sticker comes alive in place
     // and the word's phrase is spoken once.
-    gameState.audio.playSfx("ui_pop", 0.7);
+    gameState.audio.playSfx("ui_pop", 0.7, { speechOverlap: true });
     await this.wait(70);
     if (!isCurrent()) return;
 
-    gameState.audio.playSfx("ui_hatch");
+    gameState.audio.playSfx("ui_hatch", 1, { speechOverlap: true });
     this.celebrateWordReveal();
     burstStars(this, ORDER_ICON.x, ORDER_ICON.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
     const icon = this.orderIcon;
@@ -2097,11 +2097,11 @@ export class IslandGameScene extends Phaser.Scene {
 
     // Crisp word reveal, with the chosen picture cheering in place and the
     // word's phrase spoken once.
-    gameState.audio.playSfx("ui_pop", 0.7);
+    gameState.audio.playSfx("ui_pop", 0.7, { speechOverlap: true });
     await this.wait(70);
     if (!isCurrent()) return;
 
-    gameState.audio.playSfx("ui_hatch");
+    gameState.audio.playSfx("ui_hatch", 1, { speechOverlap: true });
     this.celebrateWordReveal();
     if (chosen) {
       burstStars(this, chosen.x, chosen.y, { count: 20, radius: 150, life: 760, scale: 0.9 });
@@ -2133,14 +2133,14 @@ export class IslandGameScene extends Phaser.Scene {
   private celebrateWordReveal(): void {
     this.stopFireworks();
     this.fireworksPlayed += 1;
-    gameState.audio.playSfx("ui_sparkle", 0.65);
+    gameState.audio.playSfx("ui_sparkle", 0.65, { speechOverlap: true });
     this.fireworksCleanup = fireworksShow(this);
     this.syncSnapshot();
   }
 
   private async finishPhraseAndPrompt(token: number, isCurrent: () => boolean): Promise<void> {
     const word = this.currentWord;
-    gameState.audio.playSfx(word.sfx, 0.85);
+    gameState.audio.playSfx(word.sfx, 0.85, { speechOverlap: true });
     await gameState.audio.playVoice(wordPhraseKey(word.id), { interrupt: true });
     if (!isCurrent()) return;
     this.completionAudioBusy = false;

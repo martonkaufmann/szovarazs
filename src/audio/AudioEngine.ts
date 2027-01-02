@@ -1,6 +1,6 @@
 // Web Audio engine: offline-decoded MP3 buffers, separate voice/SFX/music
-// buses, strict speech ducking for music, synthesized marimba syllable notes,
-// and a test-observable playback log.
+// buses, speech ducking for music, fixed speech-overlap attenuation for SFX,
+// synthesized marimba syllable notes, and a test-observable playback log.
 
 export interface AudioManifestEntry {
   file: string;
@@ -22,6 +22,11 @@ export interface AudioSettings {
 }
 
 type VoiceOpts = { interrupt?: boolean; volumeScale?: number };
+export interface PlaySfxOptions {
+  /** Fixed attenuation for the whole clip when it accompanies spoken word/phrase audio. */
+  speechOverlap?: boolean;
+}
+export const SFX_SPEECH_VOLUME_SCALE = 0.5;
 
 const MARIMBA_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 /** Upper bound for decoded PCM clips retained in memory (LRU). */
@@ -161,8 +166,13 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     this.voiceGain.gain.setTargetAtTime(this.settings.voiceVolume, t, 0.03);
     this.sfxGain.gain.setTargetAtTime(this.settings.sfxVolume * 0.9, t, 0.03);
+    this.applyMusicDuck();
+  }
+
+  private applyMusicDuck(): void {
+    if (!this.ctx || !this.musicGain) return;
     const musicTarget = this.settings.musicVolume * 0.72 * (this.ducked ? 0.14 : 1);
-    this.musicGain.gain.setTargetAtTime(musicTarget, t, 0.08);
+    this.musicGain.gain.setTargetAtTime(musicTarget, this.ctx.currentTime, 0.08);
   }
 
   private entryFor(key: string): { file: string } | null {
@@ -214,7 +224,7 @@ export class AudioEngine {
     }
     if (!this.ducked) {
       this.ducked = true;
-      this.applyVolumes();
+      this.applyMusicDuck();
     }
   }
 
@@ -225,7 +235,7 @@ export class AudioEngine {
         this.duckTimer = null;
         if (this.duckCount === 0) {
           this.ducked = false;
-          this.applyVolumes();
+          this.applyMusicDuck();
         }
       }, 140);
     }
@@ -349,13 +359,16 @@ export class AudioEngine {
   }
 
   // ── SFX ──────────────────────────────────────────────────────────────────
-  playSfx(name: string, volumeScale = 1): void {
+  playSfx(name: string, volumeScale = 1, opts: PlaySfxOptions = {}): void {
     if (!this.unlocked || !this.ctx || !this.sfxGain) return;
     if (!this.isReady()) {
       this.kickResume();
       return;
     }
     const key = `sfx:${name}`;
+    // Fixed per-clip gain: speech-overlapped effects stay lowered from first to last sample,
+    // never following voice start/end automation.
+    const fixedGain = volumeScale * (opts.speechOverlap ? SFX_SPEECH_VOLUME_SCALE : 1);
     // Keep the synchronous log entry: tests and game logic observe the tap immediately.
     this.pushLog(key);
     void (async () => {
@@ -365,7 +378,7 @@ export class AudioEngine {
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
       const g = this.ctx.createGain();
-      g.gain.value = volumeScale;
+      g.gain.value = fixedGain;
       source.connect(g).connect(this.sfxGain);
       source.start();
     })();

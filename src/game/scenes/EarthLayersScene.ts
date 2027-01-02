@@ -365,7 +365,7 @@ export class EarthLayersScene extends Phaser.Scene {
     this.layoutEarth();
     this.updateBadgeTexture();
     this.updateCard();
-    gameState.audio.playSfx("ui_sparkle", 0.35);
+    gameState.audio.playSfx("ui_sparkle", 0.35, { speechOverlap: true });
     void gameState.audio.playVoice(earthFactKey(id, 1), { interrupt: true });
   }
 
@@ -373,7 +373,7 @@ export class EarthLayersScene extends Phaser.Scene {
     if (!this.selectedId) return;
     this.factIndex = (this.factIndex + 1) % 3;
     this.updateCard();
-    gameState.audio.playSfx("ui_page", 0.45);
+    gameState.audio.playSfx("ui_page", 0.45, { speechOverlap: true });
     const n = (this.factIndex + 1) as 1 | 2 | 3;
     void gameState.audio.playVoice(earthFactKey(this.selectedId, n), { interrupt: true });
   }
@@ -381,7 +381,7 @@ export class EarthLayersScene extends Phaser.Scene {
   private replayFact(): void {
     if (!this.selectedId) return;
     const n = (this.factIndex + 1) as 1 | 2 | 3;
-    gameState.audio.playSfx("ui_pop", 0.4);
+    gameState.audio.playSfx("ui_pop", 0.4, { speechOverlap: true });
     void gameState.audio.playVoice(earthFactKey(this.selectedId, n), { interrupt: true });
   }
 
