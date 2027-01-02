@@ -751,7 +751,7 @@ dialog.sz-dialog[open] {
   line-height: 1.35;
   box-shadow: 0 8px 24px rgb(74 55 40 / 22%);
   user-select: text;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .storage-warning-close {

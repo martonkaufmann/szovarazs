@@ -42,6 +42,10 @@ export function createAdultCorner(): AdultCornerHandle {
   storageBox.className = "storage-warning-box";
   storageBox.append(storageMsg, storageClose);
   storageBanner.append(storageBox);
+  // Phaser also listens for mouse events on window; keep non-modal banner clicks from tapping the game underneath.
+  for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend"]) {
+    storageBanner.addEventListener(type, (ev) => ev.stopPropagation());
+  }
   document.body.append(storageBanner);
   const saveStatusEl = document.createElement("p");
   const syncSaveStatus = (): void => {

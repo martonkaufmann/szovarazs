@@ -262,6 +262,7 @@ test.describe("Always-landscape presentation", () => {
     await snap(page, "landscape-06-rotated-storage-warning");
     await page.locator("#storage-warning .storage-warning-close").click();
     await expect(page.locator("#storage-warning")).toBeHidden();
+    await expect(page.locator("dialog.gate-dialog[open]")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
