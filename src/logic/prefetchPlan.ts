@@ -19,7 +19,7 @@ import { ISLAND_WORDS } from "../data/words.ts";
 import { TRACE_GLYPHS } from "../data/traceGlyphs.ts";
 import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile, wordSlowFile } from "../data/clipScript.ts";
 import { isIslandUnlocked, islandPoints, wordProgress, type ProgressState } from "./progress.ts";
-import { phonemeFile, phonemeSlug } from "./tokenizer.ts";
+import { phonemeSlug } from "./tokenizer.ts";
 import { SPACE_ICON_FILES } from "../data/solarSystem.ts";
 
 export type PrefetchTier = 1 | 2 | 3;
@@ -89,10 +89,7 @@ export function computePrefetchPlan(state: ProgressState, opts?: { boostIslandId
       }
     }
 
-    // 3) Compressed phoneme + word voice MP3s and word SFX into HTTP/SW cache (no AudioBuffer decode).
-    const graphemes = new Set<string>();
-    for (const w of words) for (const g of w.graphemes) graphemes.add(g);
-    for (const g of graphemes) push(`./assets/audio/${phonemeFile(g)}`, "http", tier);
+    // 3) Compressed word voice MP3s and word SFX into HTTP/SW cache (no AudioBuffer decode).
     for (const w of words) {
       push(`./assets/audio/${wordNormalFile(w.id)}`, "http", tier);
       push(`./assets/audio/${wordSlowFile(w.id)}`, "http", tier);

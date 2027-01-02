@@ -38,7 +38,7 @@ export function tokenize(text: string): string[] {
   return out;
 }
 
-/** ASCII-safe slug for every Hungarian grapheme, used in audio file names. */
+/** ASCII-safe slug for every Hungarian grapheme, used in trace asset file names. */
 const PHONEME_SLUGS: Readonly<Record<string, string>> = {
   a: "a",
   á: "aa",
@@ -75,13 +75,4 @@ const WORD_ASCII: Readonly<Record<string, string>> = {
 
 export function asciiWordSlug(text: string): string {
   return [...text.toLocaleLowerCase("hu-HU")].map((c) => WORD_ASCII[c] ?? c).join("");
-}
-
-/** Pure phoneme audio key for a grapheme tile. */
-export function phonemeKey(grapheme: string): string {
-  return `ph:${grapheme}`;
-}
-
-export function phonemeFile(grapheme: string): string {
-  return `hu/ph_${phonemeSlug(grapheme)}.mp3`;
 }

@@ -5,7 +5,7 @@ import { ISLANDS, ISLAND_BY_ID } from "../src/data/islands.ts";
 import { ISLAND_WORDS } from "../src/data/words.ts";
 import { TRACE_GLYPHS } from "../src/data/traceGlyphs.ts";
 import { createFreshProgress, type ProgressState } from "../src/logic/progress.ts";
-import { phonemeFile, phonemeSlug } from "../src/logic/tokenizer.ts";
+import { phonemeSlug } from "../src/logic/tokenizer.ts";
 import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile, wordSlowFile } from "../src/data/clipScript.ts";
 import { computePrefetchPlan } from "../src/logic/prefetchPlan.ts";
 import {
@@ -96,7 +96,6 @@ describe("priority-tiered prefetch planner", () => {
           mustInclude.push(`./assets/audio/${wordSlowFile(w.id)}`, `./assets/audio/${wordNormalFile(w.id)}`, `./assets/audio/${wordPhraseFile(w.id)}`);
           mustInclude.push(`./assets/audio/sfx/${w.sfx}.mp3`);
           for (const g of w.graphemes) {
-            mustInclude.push(`./assets/audio/${phonemeFile(g)}`);
             const gl = TRACE_GLYPHS[g]!;
             const slug = phonemeSlug(g);
             mustInclude.push(`./assets/trace/${slug}_ghost.png`);

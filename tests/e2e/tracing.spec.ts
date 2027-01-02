@@ -5,7 +5,6 @@ import {
   clearAudioLog,
   enterIsland,
   enterIslandGame,
-  expectAudioContains,
   getState,
   openApp,
   seedProgress,
@@ -66,6 +65,38 @@ async function dragAlongStroke(
 }
 
 test.describe("Tracing forgiveness and continuous strokes", () => {
+  test("tracing never plays letter-sound clips, including repeated letters and completion", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackErrors(page);
+    await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.traceFirst] } });
+    await openApp(page);
+    await enterIsland(page, "otthon");
+    await enterIslandGame(page);
+    await clearAudioLog(page);
+
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "trace", wordId: "anya", grapheme: "a", letterIndex: 0, completedLetters: 0 });
+    expect(st.scene.strokeCoverage).toBe(0);
+    await page.waitForTimeout(200);
+    st = await getState(page);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ grapheme: "ny", letterIndex: 1, completedLetters: 1 });
+
+    await traceCurrentLetter(page);
+    st = await getState(page);
+    expect(st.scene).toMatchObject({ grapheme: "a", letterIndex: 2, completedLetters: 2 });
+
+    await traceCurrentLetter(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
+    await page.waitForTimeout(250);
+    st = await getState(page);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test("tap near star with jitter draws nothing; offset start inside halo and drift catch-up complete the letter", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackErrors(page);
@@ -88,7 +119,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     const crossbar = glyph.strokes[2]!;
     const meta = await currentStageMeta(page);
 
-    // 1) Tap inside the start halo near the star with 1.5px jitter: zero ink, no phoneme.
+    // 1) Tap inside the start halo near the star with 1.5px jitter: zero ink, no letter sound.
     await clearAudioLog(page);
     const jitterIdx = Math.min(2, leg0.length - 1);
     const [jx, jy] = await toScreen(page, meta, leg0[jitterIdx]![0], leg0[jitterIdx]![1]);
@@ -157,7 +188,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     await page.mouse.move(ex, ey, { steps: 6 });
     await page.mouse.up();
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters >= 1, null, { timeout: 5000 });
-    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a"]);
+    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     st = await getState(page);
     expect(st.scene.completed).toBe(false); // word "apa" still has letters left
     expect(st.scene.points).toBe(0);
@@ -212,10 +243,10 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "trace-03-both-legs-one-go");
 
-    // Crossbar completes the letter and plays the phoneme once.
+    // Crossbar completes A with no letter-sound playback and the next letter P becomes ready.
     await dragAlongStroke(page, meta, crossbar);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters >= 1, null, { timeout: 5000 });
-    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a"]);
+    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await page.waitForFunction(
       () => {
         const s = (window as any).__szovarazs.getState().scene;
@@ -251,6 +282,7 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     await traceCurrentLetter(page);
     st = await getState(page);
     expect(st.scene).toMatchObject({ completedLetters: 1, grapheme: "ó", display: "Ó" });
+    await clearAudioLog(page);
 
     // Attempt a clockwise arc from the top toward the right side of the O loop.
     const stroke = TRACE_GLYPHS["ó"]!.strokes[0]!;
@@ -269,7 +301,6 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
       return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry] as const;
     });
     const meta = await currentStageMeta(page);
-    await clearAudioLog(page);
     await dragAlongStroke(page, meta, cwPts);
     await page.waitForTimeout(150);
 
@@ -278,14 +309,13 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     expect(st.scene.grapheme).toBe("ó");
     // At most a tiny lookahead-bounded creep; clockwise motion never completes O.
     expect(Number(st.scene.strokeProgress)).toBeLessThan(stroke.length * 0.4);
-    expect((st.audio.log as string[]).filter((l) => l === "ph:ó")).toEqual([]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
-    // Counterclockwise loop + top-to-bottom acute accent completes Ó and fires its phoneme once.
+    // Counterclockwise loop + acute completes Ó without repeating its start sound.
     await traceCurrentLetter(page);
-    await expectAudioContains(page, "ph:ó");
     st = await getState(page);
     expect(st.scene.completed).toBe(true);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ó"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "trace-o-counterclockwise-lo");
     expect(errors).toEqual([]);
   });
@@ -321,13 +351,12 @@ test.describe("Tracing forgiveness and continuous strokes", () => {
     await traceCurrentLetter(page);
     st = await getState(page);
     expect(st.scene).toMatchObject({ completedLetters: 3, grapheme: "ő", display: "Ő" });
-
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await clearAudioLog(page);
     await traceCurrentLetter(page);
-    await expectAudioContains(page, "ph:ő");
     st = await getState(page);
     expect(st.scene.wordId).toBe("suto");
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ő"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "trace-double-acute-suto");
     expect(errors).toEqual([]);
   });

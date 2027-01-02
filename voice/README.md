@@ -141,9 +141,9 @@ installed.
   `word_seed_for()` seeds each word's `normal` and `slow` clips identically
   (crc32 of the word id → stable across runs), so both use the very same raw
   take and the slow clip is always ~1.4× the normal performance.
-- **Phonemes (`ph:*`):** stay eSpeak placeholders — OmniVoice cannot produce
-  isolated pure phonemes reliably (single letters are read as letter names or
-  with a trailing vowel), and these clips teach the pure sounds.
+- **Letter sounds (`ph:*`):** removed from the game for now. There are no
+  letter-sound clips in the inventory; the game plays only word, UI and explorer
+  clips, SFX and music.
 - Tuning knobs: `--speed` (default 1.3; per-clip/reproducible takes use the
   dicts above), `--num-step 32` (32 default, 16 faster), `--language hu`
   (default; pass `--language ''` for language-agnostic), `--device cpu` fallback.
@@ -178,10 +178,9 @@ kept intact.
   is used. Owner listening approval is still mandatory before `--apply`.
 - 12 renamed/replaced words (`banan`, `vonat`, `gitar`, `kabat`, `flamingo`,
   `lajhar`, `teknos`, `kolibri`, `keselyu`, `pelikan`, `bagoly`, `strucc`)
-  replace 36 old word clips 1-for-1; all 36 are now `"omnivoice"` (total stays
-  332 omnivoice + 38 placeholder = 370 clips). `ph:dzs` / `ph_dzs.mp3` was replaced
-  by `ph:j` / `ph_j.mp3` (eSpeak input `[[j]][[j]][[j]][[j]]`, 0.347 s pure glide,
-  manifest `text: "j"`).
+  replace 36 old word clips 1-for-1; all 36 are now `"omnivoice"` (the inventory
+  is 332 OmniVoice clips). The 38 `ph:*` letter-sound clips and their manifest
+  entries were removed from the game for now.
 - `SPOKEN_OVERRIDES` / `SEED_OVERRIDES` in `generate.py` record the approved takes:
   - Final `.` in phrase overrides (manifest keeps `!`) gives natural 150–500 ms
     endings instead of abrupt 43–55 ms stops.

@@ -423,52 +423,20 @@ describe("AudioEngine suspended-context guards for non-voice sounds", () => {
     } as unknown as Response));
   };
 
-  it("never schedules sweep, full phoneme, marimba or SFX sounds while the context stays suspended", async () => {
+  it("never schedules marimba or SFX sounds while the context stays suspended", async () => {
     okFetch();
     FakeAudioContext.hangResume = true;
     const engine = new AudioEngine();
-    engine.configure({
-      version: 1,
-      clips: { "ph:a": { file: "hu/ph_a.mp3", source: "placeholder", category: "phoneme" } },
-    });
+    engine.configure(MANIFEST);
     const unlockP = engine.unlock();
     await vi.advanceTimersByTimeAsync(600);
     await unlockP;
     const ctx = FakeAudioContext.instances[0]!;
     expect(ctx.state).toBe("suspended");
 
-    engine.playPhonemeSweep("a");
-    const full = engine.playPhonemeFull("a");
     engine.playMarimbaNote(0);
     engine.playSfx("ui_button");
     await vi.advanceTimersByTimeAsync(300);
-    await full;
-
-    expect(ctx.sources).toHaveLength(0);
-    expect(engine.log).toEqual([]);
-  });
-
-  it("does not start a full phoneme if the context suspends while its clip loads", async () => {
-    const clipFetch = deferred<ArrayBuffer>();
-    globalThis.fetch = vi.fn(async () => ({
-      ok: true,
-      arrayBuffer: () => clipFetch.promise,
-    } as unknown as Response));
-    const engine = new AudioEngine();
-    engine.configure({
-      version: 1,
-      clips: { "ph:a": { file: "hu/ph_a.mp3", source: "placeholder", category: "phoneme" } },
-    });
-    await engine.unlock();
-    const ctx = FakeAudioContext.instances[0]!;
-
-    const p = engine.playPhonemeFull("a");
-    await vi.advanceTimersByTimeAsync(10);
-    ctx.state = "suspended";
-    FakeAudioContext.hangResume = true;
-    clipFetch.resolve(new ArrayBuffer(8));
-    await vi.advanceTimersByTimeAsync(30);
-    await p;
 
     expect(ctx.sources).toHaveLength(0);
     expect(engine.log).toEqual([]);

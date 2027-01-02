@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { gameState, type Hotspot } from "../GameContext.ts";
 import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, ISLANDS, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
-import { PHONEME_CLIPS, wordNormalKey, wordPhraseKey } from "../../data/clipScript.ts";
+import { wordNormalKey, wordPhraseKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
 import { upperGrapheme, upperWord } from "../../logic/textDisplay.ts";
 import {
@@ -272,7 +272,6 @@ export class IslandGameScene extends Phaser.Scene {
 
     gameState.audio.preload([
       "ui:intro_kincskereso",
-      ...PHONEME_CLIPS.map((c) => c.key),
       ...ISLAND_WORDS[this.islandId].map((w) => wordNormalKey(w.id)),
       ...this.challenges.flatMap((c) => [wordNormalKey(c.word.id), wordPhraseKey(c.word.id)]),
     ]);
@@ -298,7 +297,6 @@ export class IslandGameScene extends Phaser.Scene {
       this.stopOrderHintVisuals();
       this.stopMatchHintVisuals();
       this.stopFireworks();
-      gameState.audio.stopPhonemes(20);
       gameState.audio.stopVoice(20);
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
       this.input.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
@@ -380,7 +378,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.stopMatchHintVisuals();
     this.stopFireworks();
     gameState.audio.stopVoice(25);
-    gameState.audio.stopPhonemes(25);
 
     this.clearChallengeHotspots();
     if (this.nextArrow) {
@@ -945,26 +942,17 @@ export class IslandGameScene extends Phaser.Scene {
 
     const isLast = this.filledCount >= this.currentWord.graphemes.length;
     if (isLast) {
-      // No next letter remains: lock only for word completion, save the point
-      // and awakened word immediately, and let the final phoneme ring out cleanly
-      // before starting the word blend.
+      // No next letter remains: lock for word completion and save the point
+      // and awakened word immediately.
       this.orderLocked = true;
       this.redrawOrderSlots();
       this.awardChallenge(token);
       this.syncSnapshot();
-      void (async () => {
-        await gameState.audio.playPhonemeFull(tile.value, { interrupt: true });
-        if (!this.isCurrent(token)) return;
-        await this.wait(120);
-        if (!this.isCurrent(token)) return;
-        this.completeWord(token);
-      })();
+      this.completeWord(token);
       return;
     }
 
-    // Next letter is immediately placeable; the phoneme plays non-blocking
-    // (crossfading if the child already placed the next letter).
-    gameState.audio.playPhonemeSweep(tile.value);
+    // No letter-sound playback: the next letter is immediately placeable.
     this.scheduleHint(token);
     this.syncSnapshot();
   }
@@ -1021,7 +1009,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.wordHadHint = true;
     this.hintsShown += 1;
     this.stopOrderHintVisuals();
-    gameState.audio.stopPhonemes(25);
     void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
     this.tweens.add({ targets: icon, scaleX: 1.05, scaleY: 0.95, duration: 110, yoyo: true, ease: "Sine.InOut" });
     this.syncSnapshot();
@@ -1229,7 +1216,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.wordHadHint = true;
     this.hintsShown += 1;
     this.stopMatchHintVisuals();
-    gameState.audio.stopPhonemes(25);
     void gameState.audio.playVoice(wordNormalKey(word.id), { interrupt: true });
     if (this.matchWordCard) {
       this.tweens.add({ targets: this.matchWordCard, scaleX: 1.05, scaleY: 1.05, duration: 110, yoyo: true, ease: "Sine.InOut" });
@@ -1923,7 +1909,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.setupStroke(token);
   }
 
-  // ── Letter completion → sound + lowercase letter into the word strip ────
+  // ── Letter completion → lowercase letter into the word strip ────────────
   private letterComplete(token: number): void {
     if (token !== this.runToken) return;
     this.letterLocked = true;
@@ -1931,29 +1917,21 @@ export class IslandGameScene extends Phaser.Scene {
     this.clearHintTimer();
     this.clearHighlightAndMarkers();
     this.fillG?.clear();
-    const grapheme = this.currentWord.graphemes[this.letterIndex]!;
     const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
 
-    // Little inky stage celebration, but NO letter-name audio: only the pure phoneme.
+    // Little inky stage celebration; the letter's sound already played at its start.
     burstStars(this, STAGE.x, STAGE.y, { count: 15, radius: 175, life: 720, scale: 0.85, colors: [wordColor, 0xffe27a, 0xffffff] });
     this.fillSlot(this.letterIndex);
     const isLastLetter = this.letterIndex >= this.currentWord.graphemes.length - 1;
     if (isLastLetter) this.awardChallenge(token);
     else this.syncSnapshot();
 
-    void (async () => {
-      // The letter's pure sound plays ONLY now that tracing is complete.
-      await gameState.audio.playPhonemeFull(grapheme, { interrupt: true });
-      if (!this.isCurrent(token)) return;
-      await this.wait(190);
-      if (!this.isCurrent(token)) return;
-      const next = this.letterIndex + 1;
-      if (next >= this.currentWord.graphemes.length) {
-        this.completeWord(token);
-        return;
-      }
-      this.setupLetter(token, next);
-    })();
+    const next = this.letterIndex + 1;
+    if (next >= this.currentWord.graphemes.length) {
+      this.completeWord(token);
+      return;
+    }
+    this.setupLetter(token, next);
   }
 
   // ── Whole word complete → syllables sing, object appears over last letter ──
@@ -2186,7 +2164,6 @@ export class IslandGameScene extends Phaser.Scene {
     this.runToken += 1;
     this.stopFireworks();
     gameState.audio.stopVoice(20);
-    gameState.audio.stopPhonemes(20);
     if (isIslandBarren(islandPoints(gameState.progress, this.islandId))) {
       // Still barren (no completed point-games yet): return to the map, not an empty hub.
       startSceneWarm(this, "Map");
@@ -2195,7 +2172,7 @@ export class IslandGameScene extends Phaser.Scene {
     startSceneWarm(this, "Island", { islandId: this.islandId, freshWords: [...this.freshWords] });
   }
 
-  // ── Gentle hints (silent demo only — NEVER plays the letter sound early) ─
+  // ── Gentle hints (silent visual demo only; no letter-sound playback) ─────
   private scheduleHint(token: number): void {
     this.clearHintTimer();
     if (this.completed || this.letterLocked || this.orderLocked || this.matchLocked) return;

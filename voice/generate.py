@@ -185,7 +185,7 @@ def word_seed_for(key: str) -> int | None:
 
 # Upper duration ceilings per category (mirrors ClipDef.maxDurationMs in
 # src/data/clipScript.ts; explorer fact/intro clips override the phrase default).
-CATEGORY_MAX_SEC = {"phoneme": 1.5, "word_slow": 3.5, "word_normal": 2.0, "ui": 6.0, "phrase": 12.0}
+CATEGORY_MAX_SEC = {"word_slow": 3.5, "word_normal": 2.0, "ui": 6.0, "phrase": 12.0}
 
 
 def max_seconds_for(key: str, category: str) -> float:

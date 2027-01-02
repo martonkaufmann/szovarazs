@@ -175,7 +175,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(false);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
-    // Stopping at 80% of A's crossbar must NOT auto-complete or play the phoneme.
+    // Stopping at 80% of A's crossbar must NOT auto-complete or repeat the sound.
     await clearAudioLog(page);
     await traceCurrentLetter(page, { stopLastStrokeAtFraction: 0.8 });
     st = await getState(page);
@@ -187,7 +187,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.strokeCoverage).toBeLessThan(0.95);
     expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
-    // Tracing the remaining tail completes A, plays its pure phoneme and fills its slot.
+    // Tracing the remaining tail completes A silently, fills its slot, and the next letter NY becomes ready.
     await clearAudioLog(page);
     await traceCurrentLetter(page);
     st = await getState(page);
@@ -197,7 +197,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.display).toBe("NY");
     expect(st.scene.letterLocked).toBe(false);
     expect(st.scene.points).toBe(0); // challenge not complete yet
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a"]);
+    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "05-first-letter-done");
 
     // Trace the remaining NY, A. Challenge completion awards 1 point + awakens anya.
@@ -207,7 +207,7 @@ test.describe("Islands map & unified island game (tracing)", () => {
     expect(st.scene.completed).toBe(true);
     expect(st.scene.completedLetters).toBe(3);
     expect(st.scene.points).toBe(1);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:ny", "ph:a"]);
+    await expect.poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.fireworksPlayed ?? 0) >= 1, null, { timeout: 6000 });
     await page.waitForTimeout(550);
     await snap(page, "fireworks-01-trace-reveal");
@@ -236,17 +236,17 @@ test.describe("Islands map & unified island game (tracing)", () => {
 
     // Go to next challenge (apa, tracing) using next-arrow.
     await page.waitForFunction(() => (window as any).__szovarazs.getState().hotspots.some((h: any) => h.id === "next-arrow"), null, { timeout: 20_000 });
+    await clearAudioLog(page);
     await tapHotspot(page, "next-arrow");
     await page.waitForFunction(() => {
       const s = (window as any).__szovarazs.getState().scene;
       return s.index === 1 && s.wordId === "apa" && s.mode === "trace" && !s.completed;
     }, null, { timeout: 10_000 });
-    await clearAudioLog(page);
     await traceWord(page);
     st = await getState(page);
     expect(st.scene.completed).toBe(true);
     expect(st.scene.points).toBe(2);
-    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual(["ph:a", "ph:p", "ph:a"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     expect(st.progress.islands.otthon.words.apa.met).toBe(true);
     await expectAudioContains(page, "voice:word:apa:phrase");
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CORE_ISLAND_COUNT, ISLANDS, ISLAND_POINTS_NEEDED, WORDS_PER_ISLAND } from "../src/data/islands.ts";
 import { ALL_GRAPHEMES, ISLAND_WORDS, WORD_BY_ID, WORDS, isMinimalPair } from "../src/data/words.ts";
-import { PHONEME_CLIPS, SPACE_CLIPS, EARTH_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
+import { SPACE_CLIPS, EARTH_CLIPS, ALL_CLIPS, CLIP_BY_KEY } from "../src/data/clipScript.ts";
 import { isVowel, tokenize } from "../src/logic/tokenizer.ts";
 
 const EXPECTED_NEW_PER_PACK: readonly (readonly string[])[] = [
@@ -186,11 +186,10 @@ describe("88-word curriculum data", () => {
     expect(isMinimalPair(WORD_BY_ID["alma"]!, WORD_BY_ID["malna"]!)).toBe(false);
   });
 
-  it("has one recording clip for every word, phoneme and UI line", () => {
+  it("has one recording clip for every word and UI line, with no letter-sound clips", () => {
     expect(ISLAND_POINTS_NEEDED).toBe(5);
     expect(ISLANDS.every((i) => i.spots.length === WORDS_PER_ISLAND)).toBe(true);
-    expect(PHONEME_CLIPS).toHaveLength(38);
-    expect(PHONEME_CLIPS.map((c) => c.grapheme).sort()).toEqual([...ALL_GRAPHEMES].sort());
+    expect(ALL_CLIPS.some((c) => c.key.startsWith("ph:"))).toBe(false);
     for (const word of WORDS) {
       expect(CLIP_BY_KEY[`word:${word.id}:slow`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
@@ -198,7 +197,7 @@ describe("88-word curriculum data", () => {
     }
     expect(SPACE_CLIPS).toHaveLength(40);
     expect(EARTH_CLIPS).toHaveLength(19);
-    expect(ALL_CLIPS).toHaveLength(38 + 88 * 3 + 9 + SPACE_CLIPS.length + EARTH_CLIPS.length);
+    expect(ALL_CLIPS).toHaveLength(88 * 3 + 9 + SPACE_CLIPS.length + EARTH_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

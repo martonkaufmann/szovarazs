@@ -61,9 +61,9 @@ describe("Earth layers data, current scientific facts, clips and responsive layo
     expect(upperWord("Aszténoszféra")).toBe("ASZTÉNOSZFÉRA");
   });
 
-  it("ships 19 EARTH_CLIPS (18 facts + 1 welcome), all in ALL_CLIPS (370) and audio manifest", () => {
+  it("ships 19 EARTH_CLIPS (18 facts + 1 welcome), all in ALL_CLIPS (332) and audio manifest", () => {
     expect(EARTH_CLIPS).toHaveLength(19);
-    expect(ALL_CLIPS).toHaveLength(370);
+    expect(ALL_CLIPS).toHaveLength(332);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
     expect(EARTH_INTRO_KEY).toBe("earth:intro");

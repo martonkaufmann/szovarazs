@@ -288,7 +288,7 @@ export function pressBounce(scene: Phaser.Scene, target: Phaser.GameObjects.Cont
   scene.tweens.add({ targets: target, scaleX: target.scaleX * 0.92, scaleY: target.scaleY * 0.92, duration: 70, yoyo: true, ease: "Sine.InOut" });
 }
 
-/** Browser speech-synthesis is NOT used for phonemes; helper for safe asset URLs only. */
+/** Browser speech-synthesis is not used; helper for safe asset URLs only. */
 export function assetUrl(path: string): string {
   return new URL(`./assets/${path}`, document.baseURI).href;
 }

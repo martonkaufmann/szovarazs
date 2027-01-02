@@ -222,7 +222,7 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Tracing the ZS digraph tile of zsiráf plays its new ph:zs phoneme only after completing ZS", async ({ page }) => {
+  test("ZS digraph tile of zsiráf traces with no letter-sound playback", async ({ page }) => {
     test.setTimeout(90_000);
     const errors = trackErrors(page);
     await seedProgress(
@@ -245,14 +245,14 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     await clearAudioLog(page);
     await page.waitForTimeout(250);
     st = await getState(page);
-    expect((st.audio.log as string[]).filter((l) => l === "ph:zs")).toEqual([]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
 
     await traceCurrentLetter(page);
     await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters === 1, null, { timeout: 6000 });
     st = await getState(page);
     expect(st.scene.grapheme).toBe("i");
     expect(st.scene.display).toBe("I");
-    expect((st.audio.log as string[]).filter((l) => l === "ph:zs")).toEqual(["ph:zs"]);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("ph:"))).toEqual([]);
     await snap(page, "continent-07-zs-tile-traced");
     expect(errors).toEqual([]);
   });

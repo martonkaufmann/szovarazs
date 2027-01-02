@@ -1,6 +1,6 @@
 // Web Audio engine: offline-decoded MP3 buffers, separate voice/SFX/music
-// buses, strict speech ducking for music, finger-speed phoneme crossfades,
-// synthesized marimba syllable notes, and a test-observable playback log.
+// buses, strict speech ducking for music, synthesized marimba syllable notes,
+// and a test-observable playback log.
 
 export interface AudioManifestEntry {
   file: string;
@@ -39,9 +39,6 @@ export class AudioEngine {
 
   private activeVoice: { source: AudioBufferSourceNode; key: string; stop: (fadeMs: number) => void } | null = null;
   private voiceReq = 0;
-  private sweepPhoneme: { source: AudioBufferSourceNode; gain: GainNode; grapheme: string } | null = null;
-  private activeFullPhoneme: { source: AudioBufferSourceNode; gain: GainNode; key: string } | null = null;
-  private fullPhonemeReq = 0;
   private musicSource: AudioBufferSourceNode | null = null;
   private musicSourceGain: GainNode | null = null;
   private musicId: string | null = null;
@@ -152,8 +149,6 @@ export class AudioEngine {
     if (this.buffers.size <= MAX_DECODED_CLIPS) return;
     const protectedKeys = new Set<string>();
     if (this.activeVoice) protectedKeys.add(this.activeVoice.key);
-    if (this.activeFullPhoneme) protectedKeys.add(this.activeFullPhoneme.key);
-    if (this.sweepPhoneme) protectedKeys.add(`ph:${this.sweepPhoneme.grapheme}`);
     if (this.musicId) protectedKeys.add(`music:${this.musicId}`);
     for (const key of [...this.buffers.keys()]) {
       if (this.buffers.size <= MAX_DECODED_CLIPS) break;
@@ -320,113 +315,6 @@ export class AudioEngine {
     });
     source.start();
     return finished;
-  }
-
-  // ── Phonemes ─────────────────────────────────────────────────────────────
-  /** Sweep mode: fire-and-forget, crossfades the previous phoneme over ~40ms. */
-  playPhonemeSweep(grapheme: string): void {
-    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    // Any pending/active full phoneme (exploration tap, hint, tap queue) yields to the sweep.
-    this.fullPhonemeReq += 1;
-    if (!this.isReady()) {
-      this.kickResume();
-      return;
-    }
-    const key = `ph:${grapheme}`;
-    void (async () => {
-      const buffer = await this.loadClip(key);
-      if (!buffer || !this.ctx || !this.sfxGain || this.ctx.state !== "running") return;
-      this.rememberBuffer(key, buffer);
-      this.fadeOutSweep(40);
-      const source = this.ctx.createBufferSource();
-      source.buffer = buffer;
-      const gain = this.ctx.createGain();
-      const t = this.ctx.currentTime;
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.95, t + 0.012);
-      source.connect(gain).connect(this.sfxGain!);
-      this.sweepPhoneme = { source, gain, grapheme };
-      this.pushLog(`ph:${grapheme}`);
-      source.start();
-      source.onended = () => {
-        if (this.sweepPhoneme?.source === source) this.sweepPhoneme = null;
-      };
-    })();
-  }
-
-  private fadeOutSweep(fadeMs: number): void {
-    if (!this.ctx || !this.sweepPhoneme) return;
-    const { source, gain } = this.sweepPhoneme;
-    this.sweepPhoneme = null;
-    try {
-      const t = this.ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + fadeMs / 1000);
-      source.stop(t + fadeMs / 1000 + 0.015);
-    } catch {
-      /* already stopped */
-    }
-  }
-
-  stopPhonemes(fadeMs = 35): void {
-    this.fullPhonemeReq += 1;
-    this.fadeOutSweep(fadeMs);
-    this.fadeActiveFullPhoneme(fadeMs);
-  }
-
-  private fadeActiveFullPhoneme(fadeMs = 25): void {
-    if (!this.ctx || !this.activeFullPhoneme) return;
-    const { source, gain } = this.activeFullPhoneme;
-    this.activeFullPhoneme = null;
-    try {
-      const t = this.ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + fadeMs / 1000);
-      source.stop(t + fadeMs / 1000 + 0.015);
-    } catch {
-      /* already stopped */
-    }
-  }
-
-  /** Tap / hint mode: full clean phoneme with ducking; resolves when done. */
-  async playPhonemeFull(grapheme: string, opts: { interrupt?: boolean } = {}): Promise<void> {
-    if (!this.unlocked || !this.ctx || !this.sfxGain) return;
-    const { interrupt = true } = opts;
-    const reqId = ++this.fullPhonemeReq;
-    if (!(await this.waitForRunning(180))) return;
-    const key = `ph:${grapheme}`;
-    const buffer = await this.loadClip(key);
-    // A newer tap/sweep/hint superseded this request, or the context froze while loading.
-    if (!buffer || reqId !== this.fullPhonemeReq || !this.ctx || !this.sfxGain || this.ctx.state !== "running") return;
-    this.rememberBuffer(key, buffer);
-    if (interrupt) {
-      this.fadeOutSweep(20);
-      this.fadeActiveFullPhoneme(20);
-    }
-    const source = this.ctx.createBufferSource();
-    source.buffer = buffer;
-    const gain = this.ctx.createGain();
-    gain.gain.value = 0.95;
-    source.connect(gain).connect(this.sfxGain);
-    this.pushLog(`ph:${grapheme}`);
-    this.duck();
-    this.activeFullPhoneme = { source, gain, key };
-    const finished = new Promise<void>((resolve) => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        if (this.activeFullPhoneme?.source === source) this.activeFullPhoneme = null;
-        this.unduck();
-        resolve();
-      };
-      source.onended = finish;
-      window.setTimeout(finish, Math.max(200, buffer.duration * 1000 + 200));
-    });
-    source.start();
-    await finished;
   }
 
   // ── Synthesized marimba note for syllable merges ─────────────────────────

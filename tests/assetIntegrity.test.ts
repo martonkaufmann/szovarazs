@@ -155,7 +155,7 @@ describe("committed asset integrity (no generation scripts needed)", () => {
         if (!["human", "placeholder", "omnivoice"].includes(entry.source)) problems.push(`audio manifest bad source for ${clip.key}: ${entry.source}`);
         if (!(entry.durationSec > 0) || entry.durationSec * 1000 > clip.maxDurationMs) problems.push(`audio manifest duration out of range for ${clip.key}: ${entry.durationSec}`);
       }
-      problems.push(...fileProblems(join(pub, `assets/audio/${clip.file}`), `audio/${clip.file}`, clip.category === "phoneme" ? 600 : 400));
+      problems.push(...fileProblems(join(pub, `assets/audio/${clip.file}`), `audio/${clip.file}`, 400));
     }
     for (const word of WORDS) {
       problems.push(...fileProblems(join(pub, `assets/audio/sfx/${word.sfx}.mp3`), `sfx/${word.sfx}.mp3`, 300));

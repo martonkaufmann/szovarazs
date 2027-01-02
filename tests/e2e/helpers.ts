@@ -130,7 +130,7 @@ export async function traceCurrentLetter(page: Page, opts: { stopLastStrokeAtFra
   }
 
   if (opts.stopLastStrokeAtFraction !== undefined) return;
-  // Wait for the letter's phoneme to finish and the next letter (or word end) to become ready.
+  // Wait for the next letter (or word end) to become ready after completion.
   await page.waitForFunction(
     ({ wi, li }) => {
       const state = (window as any).__szovarazs?.getState();
@@ -272,7 +272,7 @@ export async function dragBackwardsFromFrontier(page: Page): Promise<void> {
 
 /**
  * Trace one stroke only partially (default ~30%) without completing it, then
- * lift the finger. Used to prove no letter sound fires before completion.
+ * lift the finger. Used to prove no letter-sound playback fires during tracing.
  */
 export async function tracePartialCurrentStroke(page: Page, fraction = 0.3): Promise<void> {
   await pressAndDragCurrentStroke(page, fraction);
@@ -467,7 +467,7 @@ export async function dragCurrentOrderWord(page: Page): Promise<void> {
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
     await page.mouse.up();
-    // Wait until the drop resolved: either locked phoneme/progress advanced, challenge done or returned.
+    // Wait until the drop resolved: progress advanced, challenge done or tile returned.
     await page.waitForFunction(
       ({ wi, before }) => {
         const state = (window as any).__szovarazs?.getState();
