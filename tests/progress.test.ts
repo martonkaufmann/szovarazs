@@ -314,6 +314,25 @@ describe("points and awakened words consistency (root-cause guard)", () => {
     expect(wordProgress(s, "baba").met).toBe(true);
   });
 
+  it("renamed ara → papagáj without a save shim: old word progress is dropped while island points stay", () => {
+    const prev = {
+      schemaVersion: 2,
+      islands: {
+        damerika: {
+          ara: { met: true, summoned: 3, hinted: 1, lastPracticedAt: 123 },
+          lajhar: { met: true, summoned: 2, hinted: 0, lastPracticedAt: 456 },
+        },
+      },
+      islandGoals: { damerika: { points: 4, modeBag: ["order", "trace", "match", "order", "trace"] } },
+      settings: {},
+      stats: { roundsCompleted: 1 },
+    };
+    const next = normalizeProgress(prev);
+    expect(wordProgress(next, "papagaj")).toMatchObject({ met: false, summoned: 0 });
+    expect(wordProgress(next, "lajhar")).toMatchObject({ met: true, summoned: 2, lastPracticedAt: 456 });
+    expect(islandPoints(next, "damerika")).toBe(4);
+  });
+
   it("renamed csuszka → csuszda (csúszda): new id, syllables and text", () => {
     expect(WORD_BY_ID["csuszda"]).toBeDefined();
     expect(WORD_BY_ID["csuszda"]!.text).toBe("csúszda");

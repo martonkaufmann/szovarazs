@@ -131,16 +131,9 @@ installed.
   To audition, generate 6–8 candidates with different seeds, measure durations,
   fine pauses (`silencedetect=-32dB:0.10`), F0 (`librosa.pyin`, last phrase vs
   body) and run Whisper ASR, pick one, then record its seed here.
-- **Word clips (`word:<id>:slow|normal|phrase`):** `word_normal` (the bare word)
-  and `word_*:phrase` use the default 1.3 speed. `word_slow` is generated from
-  the word text at the same speed and then **pitch-preserving time-stretched**
-  with `atempo=0.71` (~1.4×, `WORD_SLOW_STRETCH` in `generate.py` +
-  `audio_filter(stretch)` in `common.py`): OmniVoice's own `speed<1` did not
-  reliably slow an isolated word (the duration estimator is noisy for one-word
-  input and a "slow" take could come out shorter than the normal one).
-  `word_seed_for()` seeds each word's `normal` and `slow` clips identically
-  (crc32 of the word id → stable across runs), so both use the very same raw
-  take and the slow clip is always ~1.4× the normal performance.
+- **Word clips (`word:<id>:normal|phrase`):** `word_normal` (the bare word)
+  and `word_*:phrase` use the default 1.3 speed. `word_seed_for()` seeds each
+  word's `normal` clip from the crc32 of the word id so regeneration is stable.
 - **Letter sounds (`ph:*`):** removed from the game for now. There are no
   letter-sound clips in the inventory; the game plays only word, UI and explorer
   clips, SFX and music.
@@ -178,9 +171,9 @@ kept intact.
   is used. Owner listening approval is still mandatory before `--apply`.
 - 12 renamed/replaced words (`banan`, `vonat`, `gitar`, `kabat`, `flamingo`,
   `lajhar`, `teknos`, `kolibri`, `keselyu`, `pelikan`, `bagoly`, `strucc`)
-  replace 36 old word clips 1-for-1; all 36 are now `"omnivoice"` (the inventory
-  is 332 OmniVoice clips). The 38 `ph:*` letter-sound clips and their manifest
-  entries were removed from the game for now.
+  were replaced one-for-one; all are now `"omnivoice"`. The 38 `ph:*`
+  letter-sound clips and all 88 unused `word_slow` clips were removed from the
+  game and pipeline (the inventory is 244 OmniVoice clips).
 - `SPOKEN_OVERRIDES` / `SEED_OVERRIDES` in `generate.py` record the approved takes:
   - Final `.` in phrase overrides (manifest keeps `!`) gives natural 150–500 ms
     endings instead of abrupt 43–55 ms stops.
@@ -192,10 +185,10 @@ kept intact.
   - Other phrase seeds: `keselyu` 53, `kabat` 11, `gitar` 23, `vonat` 23,
     `lajhar` 23, `teknos` 53, `pelikan` 11, `bagoly` 61; word seeds `vonat` 41,
     `bagoly` 41.
-  - `kabat` and `gitar` word normal/slow clips are not bare-word syntheses
+  - `kabat` and `gitar` word normal clips are not bare-word syntheses
     (OmniVoice stretched the long vowels): they are cut from the first word of
     their approved phrase takes (cut at 0.72 s and 0.70 s inside silence), then
-    encoded with `encode_mp3` (normal) and `stretch=0.71` (slow).
+    encoded with `encode_mp3`.
 - Three new SFX (`public/assets/audio/sfx/{pluck,bite,chug}.mp3`) were synthesized
   locally with numpy + ffmpeg for `gitár`, `banán` and `vonat`; `ALL_SFX_IDS`
   lists 61 stems equal to the SFX files on disk while the 48 core SFX stay unique.

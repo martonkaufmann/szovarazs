@@ -58,9 +58,12 @@ export function runCameraTransition(opts: CameraTransitionOptions): boolean {
   canvas.width = Math.max(1, Math.round(logicalW));
   canvas.height = Math.max(1, Math.round(logicalH));
   canvas.style.position = "absolute";
-  canvas.style.inset = "0";
+  canvas.style.left = "50%";
+  canvas.style.top = "50%";
   canvas.style.width = "100%";
   canvas.style.height = "100%";
+  canvas.style.transform = "translate(-50%, -50%) rotate(var(--game-rotation, 0deg))";
+  canvas.style.transformOrigin = "center";
   canvas.style.display = "block";
   canvas.style.pointerEvents = "none";
   host.appendChild(canvas);

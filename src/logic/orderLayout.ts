@@ -1,8 +1,21 @@
-/** Pure width metrics for the drag-to-order mini-game tiles and slots. */
+/** Pure geometry helpers for the drag-to-order mini-game tiles and slots. */
 
 export const ORDER_TILE_GAP = 22;
+export const ORDER_TILE_H = 116;
 /** Available inner width inside the 920px ordering panels. */
 export const ORDER_MAX_ROW_WIDTH = 880;
+
+/** Index of the slot containing a drop point, or null in gaps/outside the row. */
+export function orderSlotAt(
+  slots: readonly { x: number; w: number }[],
+  rowY: number,
+  x: number,
+  y: number,
+): number | null {
+  if (Math.abs(y - rowY) > ORDER_TILE_H / 2) return null;
+  const index = slots.findIndex((slot) => Math.abs(x - slot.x) <= slot.w / 2);
+  return index >= 0 ? index : null;
+}
 
 export function orderBaseWidth(grapheme: string): number {
   return grapheme.length >= 3 ? 164 : grapheme.length === 2 ? 132 : 104;

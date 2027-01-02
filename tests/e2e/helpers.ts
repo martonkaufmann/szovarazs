@@ -28,21 +28,42 @@ export async function clearAudioLog(page: Page): Promise<void> {
   await page.evaluate(() => (window as any).__szovarazs.clearAudioLog());
 }
 
-export async function screenPoint(page: Page, lx: number, ly: number): Promise<{ x: number; y: number; box: any }> {
+export interface CanvasMapping {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  lw: number;
+  lh: number;
+  /** Clockwise CSS rotation applied to the canvas: 0, 90 or -90. */
+  angle: number;
+}
+
+export async function canvasMapping(page: Page): Promise<CanvasMapping> {
   const info = await page.evaluate(() => {
     const el = document.querySelector("#game-root canvas") as HTMLCanvasElement | null;
     if (!el) return null;
     const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top, width: r.width, height: r.height, lw: el.width, lh: el.height };
+    const angle = Number(document.documentElement.dataset.landscapeAngle ?? 0) || 0;
+    return { x: r.left, y: r.top, width: r.width, height: r.height, lw: el.width, lh: el.height, angle };
   });
   if (!info || info.width <= 0 || info.height <= 0) throw new Error("Canvas bounding box unavailable");
-  return {
-    // Use the canvas's actual logical dimensions so the expanded full-screen map
-    // (which has a larger logical viewport than 1280×720) maps clicks accurately.
-    x: info.x + (lx / info.lw) * info.width,
-    y: info.y + (ly / info.lh) * info.height,
-    box: info,
-  };
+  return info;
+}
+
+export function mapCanvasPoint(info: CanvasMapping, lx: number, ly: number): { x: number; y: number } {
+  // Use the canvas's actual logical dimensions so the expanded full-screen map
+  // maps clicks accurately. The AABB of a rotated canvas is swapped.
+  const u = lx / info.lw;
+  const v = ly / info.lh;
+  if (info.angle === 90) return { x: info.x + (1 - v) * info.width, y: info.y + u * info.height };
+  if (info.angle === -90) return { x: info.x + v * info.width, y: info.y + (1 - u) * info.height };
+  return { x: info.x + u * info.width, y: info.y + v * info.height };
+}
+
+export async function screenPoint(page: Page, lx: number, ly: number): Promise<{ x: number; y: number; box: CanvasMapping }> {
+  const box = await canvasMapping(page);
+  return { ...mapCanvasPoint(box, lx, ly), box };
 }
 
 export async function hotspot(page: Page, id: string): Promise<HotspotInfo & { sx: number; sy: number; box: any }> {
@@ -82,12 +103,11 @@ export async function traceCurrentLetter(page: Page, opts: { stopLastStrokeAtFra
   if (!stage) throw new Error("trace-stage hotspot not found");
   const meta = stage.meta as { left: number; top: number; scale?: number };
   const scale = meta.scale ?? 1;
-  const box = await page.locator("#game-root canvas").boundingBox();
-  if (!box) throw new Error("Canvas bounding box unavailable");
-  const toScreen = (x: number, y: number): [number, number] => [
-    box.x + ((meta.left + x * scale) / 1280) * box.width,
-    box.y + ((meta.top + y * scale) / 720) * box.height,
-  ];
+  const mapping = await canvasMapping(page);
+  const toScreen = (x: number, y: number): [number, number] => {
+    const p = mapCanvasPoint(mapping, meta.left + x * scale, meta.top + y * scale);
+    return [p.x, p.y];
+  };
 
   let resumeProgress = Number(scene.strokeProgress ?? 0);
   const startStroke = Math.min(glyph.strokes.length - 1, Math.max(0, Number(scene.strokeIndex ?? 0)));
@@ -160,13 +180,10 @@ async function traceStageToScreen(
   x: number,
   y: number,
 ): Promise<[number, number]> {
-  const box = await page.locator("#game-root canvas").boundingBox();
-  if (!box) throw new Error("Canvas bounding box unavailable");
+  const mapping = await canvasMapping(page);
   const scale = stageMeta.scale ?? 1;
-  return [
-    box.x + ((stageMeta.left + x * scale) / 1280) * box.width,
-    box.y + ((stageMeta.top + y * scale) / 720) * box.height,
-  ];
+  const p = mapCanvasPoint(mapping, stageMeta.left + x * scale, stageMeta.top + y * scale);
+  return [p.x, p.y];
 }
 
 async function currentTraceInfo(page: Page): Promise<{
@@ -407,77 +424,69 @@ export async function enterIslandGame(page: Page): Promise<void> {
   await waitTraceLetterReady(page);
 }
 
-/** Drag the next required ordering grapheme from the top tray to the active bottom slot. */
+/** Drag the next suggested ordering grapheme from the top tray to its empty slot. */
 export async function dragNextCorrectOrderTile(page: Page): Promise<void> {
-  const st = await getState(page);
-  if (st.activeScene !== "IslandGame" || st.scene.mode !== "order") throw new Error("Not in an ordering challenge");
-  const expected: string | null = st.scene.nextGrapheme;
-  if (!expected) throw new Error("No next grapheme to place");
-  const before: number = st.scene.completedLetters;
-  const tile = (st.scene.trayTiles as any[]).find((t) => t.value === expected);
-  const slot = st.scene.orderSlots?.[before];
-  if (!tile || !slot) throw new Error(`Missing tile/slot for "${expected}"`);
-  const from = await screenPoint(page, tile.x, tile.y);
-  const to = await screenPoint(page, slot.x, st.scene.slotBounds.y);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 8 });
-  await page.mouse.up();
-  await page.waitForFunction(
-    ({ want }) => {
-      const state = (window as any).__szovarazs?.getState();
-      if (!state || state.activeScene !== "IslandGame") return true;
-      return state.scene.completedLetters >= want;
-    },
-    { want: before + 1 },
-    { timeout: 8000 },
-  );
+  await dragCurrentOrderWord(page, { stopAfterOne: true });
 }
 
-/** Drag the current ordering challenge's letters into the bottom slots, left to right. */
-export async function dragCurrentOrderWord(page: Page): Promise<void> {
+/** Drag a specific ordering tile onto a logical slot index. */
+export async function dragOrderTileToSlot(page: Page, tileId: string, slotIndex: number): Promise<void> {
+  const st = await getState(page);
+  const slot = st.scene.orderSlots?.[slotIndex];
+  if (!slot) throw new Error(`Missing ordering slot ${slotIndex}`);
+  await dragOrderTileTo(page, tileId, slot.x, st.scene.slotBounds.y);
+}
+
+/** Finish the ordering challenge, left to right through the empty slots. */
+export async function dragCurrentOrderWord(page: Page, opts: { stopAfterOne?: boolean } = {}): Promise<void> {
   const st0 = await getState(page);
   if (st0.activeScene !== "IslandGame" || st0.scene.mode !== "order") {
     throw new Error(`dragCurrentOrderWord requires an ordering challenge (scene=${st0.activeScene}, mode=${st0.scene?.mode})`);
   }
   const wordIndex: number = st0.scene.index;
-  const target: string[] = st0.scene.graphemes;
-  for (let i = 0; i < target.length; i += 1) {
+  const targetLen: number = st0.scene.graphemes.length;
+  for (let step = 0; step < targetLen; step += 1) {
     await page.waitForFunction(
-      ({ wi, slot }) => {
+      (wi) => {
         const state = (window as any).__szovarazs?.getState();
         if (!state || state.activeScene !== "IslandGame") return false;
         const s = state.scene;
         if (s.index !== wi || s.mode !== "order") return false;
         if (s.completed) return true;
-        return !s.orderLocked && !s.draggingTileId && s.completedLetters === slot && s.nextGrapheme != null;
+        const suggestion = (s.orderSlots as any[]).find((slot) => {
+          if (slot.filled) return false;
+          return (s.trayTiles as any[]).some((t) => t.value === slot.grapheme && t.state === "tray");
+        });
+        return !s.orderLocked && !s.draggingTileId && suggestion !== undefined;
       },
-      { wi: wordIndex, slot: i },
+      wordIndex,
       { timeout: 10_000 },
     );
     const st = await getState(page);
     if (st.scene.completed) return;
-    const expected: string = st.scene.nextGrapheme;
-    const tile = (st.scene.trayTiles as any[]).find((t) => t.value === expected);
-    const slot = st.scene.orderSlots?.[i];
-    if (!tile || !slot) throw new Error(`Missing tile/slot for ordering grapheme "${expected}" at ${i}`);
+    const before: number = st.scene.completedLetters;
+    const slot = (st.scene.orderSlots as any[]).find(
+      (s) => !s.filled && (st.scene.trayTiles as any[]).some((t) => t.value === s.grapheme && t.state === "tray"),
+    );
+    const tile = (st.scene.trayTiles as any[]).find((t) => t.value === slot?.grapheme && t.state === "tray");
+    if (!tile || !slot) throw new Error("Missing available ordering tile/slot");
     const from = await screenPoint(page, tile.x, tile.y);
     const to = await screenPoint(page, slot.x, st.scene.slotBounds.y);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 8 });
     await page.mouse.up();
-    // Wait until the drop resolved: progress advanced, challenge done or tile returned.
     await page.waitForFunction(
-      ({ wi, before }) => {
+      ({ wi, want }) => {
         const state = (window as any).__szovarazs?.getState();
         if (!state || state.activeScene !== "IslandGame") return true;
         const s = state.scene;
-        return s.index !== wi || s.completed || s.completedLetters > before || (!s.orderLocked && !s.draggingTileId);
+        return s.index !== wi || s.completed || s.completedLetters >= want;
       },
-      { wi: wordIndex, before: i },
+      { wi: wordIndex, want: before + 1 },
       { timeout: 10_000 },
     );
+    if (opts.stopAfterOne) return;
   }
   await page.waitForFunction(
     () => {
@@ -506,16 +515,18 @@ export async function dragOrderTileTo(page: Page, tileId: string, lx: number, ly
   await page.mouse.up();
 }
 
-/** Drag the current ordering tile with the wrong value onto the bottom field. */
+/** Drag an available tile whose letter is wrong for an empty ordering slot. */
 export async function dragWrongOrderTileToSlots(page: Page): Promise<string> {
   const st = await getState(page);
-  const expected = st.scene.nextGrapheme;
-  const wrong = (st.scene.trayTiles as any[]).find((t) => t.value !== expected);
-  if (!wrong) throw new Error("No wrong tile available");
-  const slot = st.scene.orderSlots?.[st.scene.completedLetters];
-  await dragOrderTileTo(page, wrong.id, st.scene.slotBounds.x, st.scene.slotBounds.y);
-  void slot;
-  return wrong.value;
+  const slots = (st.scene.orderSlots as any[]).filter((s) => !s.filled);
+  for (const slot of slots) {
+    const wrong = (st.scene.trayTiles as any[]).find((t) => t.state === "tray" && t.value !== slot.grapheme);
+    if (wrong) {
+      await dragOrderTileToSlot(page, wrong.id, slot.index);
+      return wrong.value;
+    }
+  }
+  throw new Error("No wrong tile for any empty ordering slot");
 }
 
 /** Tap the picture card matching the current match challenge's target word. */
@@ -549,11 +560,12 @@ export async function playCurrentChallenge(page: Page): Promise<void> {
 
 /** Tap the current ordering challenge's object picture to hear the word hint. */
 export async function tapOrderIcon(page: Page): Promise<void> {
-  const st = await getState(page);
-  const icon = st.hotspots.find((h: any) => h.id === "order-icon");
-  if (!icon) throw new Error("order-icon hotspot not found");
-  const p = await screenPoint(page, icon.x, icon.y);
-  await page.mouse.click(p.x, p.y);
+  await tapHotspot(page, "order-icon");
+}
+
+/** Tap the visible speaker on the ordering picture card. */
+export async function tapOrderSpeaker(page: Page): Promise<void> {
+  await tapHotspot(page, "order-speaker");
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");

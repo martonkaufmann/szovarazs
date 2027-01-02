@@ -1,10 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   MODE_BAGS,
+  canvasMapping,
   clearAudioLog,
   dragCurrentOrderWord,
+  mapCanvasPoint,
   dragNextCorrectOrderTile,
   dragOrderTileTo,
+  dragOrderTileToSlot,
   dragWrongOrderTileToSlots,
   enterIsland,
   enterIslandGame,
@@ -16,6 +19,7 @@ import {
   snap,
   tapHotspot,
   tapOrderIcon,
+  tapOrderSpeaker,
   waitScene,
 } from "./helpers.ts";
 
@@ -259,7 +263,7 @@ test.describe("Letter ordering mini-game", () => {
     await expect.poll(async () => (await getState(page)).hotspots.some((h: any) => h.id === "object-hatched"), { timeout: 5000 }).toBe(true);
     st = await getState(page);
     const hatched = st.hotspots.find((h: any) => h.id === "object-hatched");
-    expect(hatched).toMatchObject({ x: 640, y: 132 });
+    expect(hatched).toMatchObject({ x: 598, y: 132 });
     expect(st.scene.fireworksPlayed).toBe(1);
     await expectAudioContains(page, "sfx:ui_sparkle");
     await expectAudioContains(page, "voice:word:anya:phrase");
@@ -330,6 +334,156 @@ test.describe("Letter ordering mini-game", () => {
     expect(errors).toEqual([]);
   });
 
+  test("any letter can be placed first, but only in its own empty slot", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      { finomsagok: {} },
+      { unlockAll: true },
+      { finomsagok: { points: 0, modeBag: [...MODE_BAGS.orderFirst] } },
+    );
+    await openApp(page, "?test=1&wakeMs=250&varazsHintMs=800&nextDelayMs=350&holdMs=300");
+    await enterIsland(page, "finomsagok");
+    await enterIslandGame(page);
+
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "order", wordId: "alma", graphemes: ["a", "l", "m", "a"] });
+    expect(st.hotspots.map((h: any) => h.id)).toEqual(expect.arrayContaining(["order-icon", "order-speaker"]));
+    expect(st.scene.hintsShown).toBe(0);
+    expect((st.audio.log as string[]).filter((l) => l.startsWith("voice:"))).toEqual([]);
+
+    // Before any timer fires, either part of the picture card speaks the word.
+    await tapOrderSpeaker(page);
+    await expectAudioContains(page, "voice:word:alma:normal");
+    await expect.poll(async () => (await getState(page)).scene.hintsShown).toBe(1);
+    st = await getState(page);
+    expect((st.audio.log as string[]).filter((l) => l === "voice:word:alma:normal")).toHaveLength(1);
+    expect(st.scene.hintsShown).toBe(1);
+    expect(st.scene.topHintHandActive).toBe(false);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.points).toBe(0);
+    await clearAudioLog(page);
+    await tapOrderIcon(page);
+    await expectAudioContains(page, "voice:word:alma:normal");
+    await expect.poll(async () => (await getState(page)).scene.hintsShown).toBe(2);
+    st = await getState(page);
+    expect((st.audio.log as string[]).filter((l) => l === "voice:word:alma:normal")).toHaveLength(1);
+    expect(st.scene.completedLetters).toBe(0);
+
+    const waitTray = async (): Promise<void> => {
+      await page.waitForFunction(() => {
+        const s = (window as any).__szovarazs.getState().scene;
+        return s.draggingTileId === null && (s.trayTiles as any[]).every((t) => t.state === "tray");
+      }, null, { timeout: 5000 });
+    };
+    const trayTile = async (value: string): Promise<{ id: string }> => {
+      const s = (await getState(page)).scene;
+      const tile = (s.trayTiles as any[]).find((t) => t.value === value && t.state === "tray");
+      if (!tile) throw new Error(`No tray tile "${value}"`);
+      return tile;
+    };
+    const filledMask = async (): Promise<boolean[]> =>
+      ((await getState(page)).scene.orderSlots as any[]).map((s) => s.filled);
+
+    // Wrong letter directly on an empty but incorrect slot wiggles back.
+    let tile = await trayTile("a");
+    await dragOrderTileToSlot(page, tile.id, 1);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.orderWrongTries === 1, null, { timeout: 5000 });
+    await waitTray();
+    st = await getState(page);
+    expect(st.scene.completedLetters).toBe(0);
+    expect(st.scene.points).toBe(0);
+    expect(await filledMask()).toEqual([false, false, false, false]);
+
+    // Dropping in the gap between slots returns quietly and does not count as a mistake.
+    tile = await trayTile("l");
+    await dragOrderTileTo(page, tile.id, 640, st.scene.slotBounds.y);
+    await waitTray();
+    st = await getState(page);
+    expect(st.scene.orderWrongTries).toBe(1);
+    expect(st.scene.completedLetters).toBe(0);
+
+    // M goes straight into slot 3 without filling slots 1 or 2.
+    tile = await trayTile("m");
+    await dragOrderTileToSlot(page, tile.id, 2);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters === 1, null, { timeout: 5000 });
+    st = await getState(page);
+    expect(await filledMask()).toEqual([false, false, true, false]);
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene.points).toBe(0);
+    // Idle hint suggests the leftmost remaining letter, without taking away free choice.
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.hinted === true, null, { timeout: 5000 });
+    st = await getState(page);
+    expect(st.scene.nextGrapheme).toBe("a");
+    expect(st.scene.completed).toBe(false);
+
+    // The final-position A can be placed before the L and first A.
+    tile = await trayTile("a");
+    await dragOrderTileToSlot(page, tile.id, 3);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters === 2, null, { timeout: 5000 });
+    expect(await filledMask()).toEqual([false, false, true, true]);
+
+    // The other A cannot overwrite the occupied final slot.
+    tile = await trayTile("a");
+    await dragOrderTileToSlot(page, tile.id, 3);
+    await waitTray();
+    st = await getState(page);
+    expect(st.scene.orderWrongTries).toBe(1);
+    expect(st.scene.completedLetters).toBe(2);
+    expect(await filledMask()).toEqual([false, false, true, true]);
+
+    tile = await trayTile("l");
+    await dragOrderTileToSlot(page, tile.id, 1);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters === 3, null, { timeout: 5000 });
+    st = await getState(page);
+    expect(await filledMask()).toEqual([false, true, true, true]);
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene.points).toBe(0);
+
+    await clearAudioLog(page);
+    tile = await trayTile("a");
+    await dragOrderTileToSlot(page, tile.id, 0);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
+    st = await getState(page);
+    expect(await filledMask()).toEqual([true, true, true, true]);
+    expect(st.scene.completedLetters).toBe(4);
+    expect(st.scene.points).toBe(1);
+    expect(st.scene.placedGraphemes).toEqual(["a", "l", "m", "a"]);
+    await expectAudioContains(page, "voice:word:alma:phrase");
+    await expect
+      .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("voice:word:alma:")))
+      .toEqual(["voice:word:alma:phrase"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("a digraph tile can be placed directly in its own slot without earlier slots", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    await seedProgress(page, { otthon: {} }, {}, { otthon: { points: 0, modeBag: [...MODE_BAGS.orderFirst] } });
+    await openApp(page);
+    await enterIsland(page, "otthon");
+    await enterIslandGame(page);
+
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "order", wordId: "anya", graphemes: ["a", "ny", "a"] });
+    const ny = (st.scene.trayTiles as any[]).find((t) => t.value === "ny");
+    if (!ny) throw new Error("Missing NY tile");
+    await dragOrderTileToSlot(page, ny.id, 1);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completedLetters === 1, null, { timeout: 5000 });
+    st = await getState(page);
+    expect((st.scene.orderSlots as any[]).map((s) => s.filled)).toEqual([false, true, false]);
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene.points).toBe(0);
+
+    await dragCurrentOrderWord(page);
+    st = await getState(page);
+    expect((st.scene.orderSlots as any[]).every((s) => s.filled)).toBe(true);
+    expect(st.scene.completed).toBe(true);
+    expect(st.scene.points).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
   test("next letters are immediately placeable after wrong drops and with no letter-sound waits", async ({ page }) => {
     test.setTimeout(120_000);
     const errors = trackErrors(page);
@@ -339,13 +493,8 @@ test.describe("Letter ordering mini-game", () => {
     await enterIslandGame(page);
     await snap(page, "order-09-no-delay-start");
 
-    // Cache the canvas box and use single-step drags so gesture overhead doesn't
-    // hide the true in-app lock behavior being tested here.
-    const canvasBox = (await page.locator("#game-root canvas").boundingBox())!;
-    const toScreen = (lx: number, ly: number) => ({
-      x: canvasBox.x + (lx / 1280) * canvasBox.width,
-      y: canvasBox.y + (ly / 720) * canvasBox.height,
-    });
+    // Use single-step drags so gesture overhead doesn't hide the true in-app
+    // lock behavior being tested here.
     const dragFastNextCorrect = async (): Promise<void> => {
       const expVal = (await getState(page)).scene.nextGrapheme as string;
       // A duplicate-letter tile from a wrong drop may still be returning; other tiles never wait.
@@ -355,13 +504,15 @@ test.describe("Letter ordering mini-game", () => {
         { timeout: 4000 },
       );
       const s = await getState(page);
-      const expected = s.scene.nextGrapheme as string;
       const before = s.scene.completedLetters as number;
-      const tile = (s.scene.trayTiles as any[]).find((t) => t.value === expected && t.state === "tray");
-      const slot = s.scene.orderSlots?.[before];
-      if (!tile || !slot) throw new Error(`Missing fast drag tile/slot for "${expected}" at ${before}`);
-      const from = toScreen(tile.x, tile.y);
-      const to = toScreen(slot.x, s.scene.slotBounds.y);
+      const slot = (s.scene.orderSlots as any[]).find(
+        (candidate) => !candidate.filled && (s.scene.trayTiles as any[]).some((t) => t.value === candidate.grapheme && t.state === "tray"),
+      );
+      const tile = (s.scene.trayTiles as any[]).find((t) => t.value === slot?.grapheme && t.state === "tray");
+      if (!tile || !slot) throw new Error("Missing fast drag tile/slot");
+      const mapping = await canvasMapping(page);
+      const from = mapCanvasPoint(mapping, tile.x, tile.y);
+      const to = mapCanvasPoint(mapping, slot.x, s.scene.slotBounds.y);
       await page.mouse.move(from.x, from.y);
       await page.mouse.down();
       await page.mouse.move(to.x, to.y, { steps: 1 });

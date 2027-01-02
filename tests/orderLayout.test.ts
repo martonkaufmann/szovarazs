@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_MAX_ROW_WIDTH, ORDER_TILE_GAP, orderCellWidth, orderTileFontSize } from "../src/logic/orderLayout.ts";
+import {
+  ORDER_MAX_ROW_WIDTH,
+  ORDER_TILE_GAP,
+  ORDER_TILE_H,
+  orderCellWidth,
+  orderSlotAt,
+  orderTileFontSize,
+} from "../src/logic/orderLayout.ts";
 
 function rowWidth(graphemes: readonly string[], cellW: number): number {
   return graphemes.length * cellW + ORDER_TILE_GAP * Math.max(0, graphemes.length - 1);
@@ -37,5 +44,28 @@ describe("ordering tile/slot layout metrics", () => {
     expect(rowWidth(["a", "b", "c", "d"], narrower)).toBeLessThanOrEqual(400);
     // Never shrinks below the readable minimum even if the provided width is tiny.
     expect(orderCellWidth(["a", "b", "c", "d"], 22, 100)).toBe(72);
+  });
+
+  it("accepts only the slot under the drop point, never a nearby or occupied position", () => {
+    const alma = [451, 577, 703, 829].map((x) => ({ x, w: 104 }));
+    expect(orderSlotAt(alma, 542, 703, 542)).toBe(2);
+    expect(orderSlotAt(alma, 542, 755, 542)).toBe(2);
+    expect(orderSlotAt(alma, 542, 640, 542)).toBeNull();
+    expect(orderSlotAt(alma, 542, 703, 601)).toBeNull();
+
+    const digraph = [563, 717].map((x) => ({ x, w: 132 }));
+    expect(orderSlotAt(digraph, 542, 563, 542)).toBe(0);
+    expect(orderSlotAt(digraph, 542, 629, 542 - ORDER_TILE_H / 2)).toBe(0);
+    expect(orderSlotAt(digraph, 542, 640, 542)).toBeNull();
+
+    const krokodil = ["k", "r", "o", "k", "o", "d", "i", "l"];
+    const cellW = orderCellWidth(krokodil);
+    const gap = ORDER_TILE_GAP;
+    const total = cellW * krokodil.length + gap * (krokodil.length - 1);
+    const wide = krokodil.map((_, i) => ({ x: 640 - total / 2 + cellW / 2 + i * (cellW + gap), w: cellW }));
+    expect(orderSlotAt(wide, 542, 640 - total / 2 + cellW / 2, 542)).toBe(0);
+    expect(orderSlotAt(wide, 542, 640, 542)).toBeNull();
+    expect(orderSlotAt(wide, 542, 640 - total / 2 + cellW + gap / 2, 542)).toBeNull();
+    expect(orderSlotAt([], 542, 640, 542)).toBeNull();
   });
 });

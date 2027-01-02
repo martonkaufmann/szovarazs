@@ -164,6 +164,18 @@ describe("88-word curriculum data", () => {
     expect(WORD_BY_ID["kefe"]).toBeUndefined();
   });
 
+  it("uses papagáj in Dél-Amerika instead of ara, with explicit accented syllables", () => {
+    expect(ISLAND_WORDS.damerika[0]).toMatchObject({
+      id: "papagaj",
+      text: "papagáj",
+      syllables: ["pa", "pa", "gáj"],
+      graphemes: ["p", "a", "p", "a", "g", "á", "j"],
+      phrase: "Papagáj! Színes a papagáj!",
+      sfx: "screech",
+    });
+    expect(WORD_BY_ID["ara"]).toBeUndefined();
+  });
+
   it("reinforces the intended object meaning in every phrase", () => {
     for (const word of WORDS) {
       expect(word.phrase.toLowerCase()).toContain(word.text.toLowerCase());
@@ -191,13 +203,13 @@ describe("88-word curriculum data", () => {
     expect(ISLANDS.every((i) => i.spots.length === WORDS_PER_ISLAND)).toBe(true);
     expect(ALL_CLIPS.some((c) => c.key.startsWith("ph:"))).toBe(false);
     for (const word of WORDS) {
-      expect(CLIP_BY_KEY[`word:${word.id}:slow`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:normal`]).toBeDefined();
       expect(CLIP_BY_KEY[`word:${word.id}:phrase`]).toBeDefined();
+      expect(CLIP_BY_KEY[`word:${word.id}:slow`]).toBeUndefined();
     }
     expect(SPACE_CLIPS).toHaveLength(40);
     expect(EARTH_CLIPS).toHaveLength(19);
-    expect(ALL_CLIPS).toHaveLength(88 * 3 + 9 + SPACE_CLIPS.length + EARTH_CLIPS.length);
+    expect(ALL_CLIPS).toHaveLength(88 * 2 + 9 + SPACE_CLIPS.length + EARTH_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.key)).size).toBe(ALL_CLIPS.length);
     expect(new Set(ALL_CLIPS.map((c) => c.file)).size).toBe(ALL_CLIPS.length);
   });

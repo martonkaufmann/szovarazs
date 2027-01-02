@@ -17,7 +17,7 @@
 import { ISLANDS, ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../data/islands.ts";
 import { ISLAND_WORDS } from "../data/words.ts";
 import { TRACE_GLYPHS } from "../data/traceGlyphs.ts";
-import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile, wordSlowFile } from "../data/clipScript.ts";
+import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile } from "../data/clipScript.ts";
 import { isIslandUnlocked, islandPoints, wordProgress, type ProgressState } from "./progress.ts";
 import { phonemeSlug } from "./tokenizer.ts";
 import { SPACE_ICON_FILES } from "../data/solarSystem.ts";
@@ -92,7 +92,6 @@ export function computePrefetchPlan(state: ProgressState, opts?: { boostIslandId
     // 3) Compressed word voice MP3s and word SFX into HTTP/SW cache (no AudioBuffer decode).
     for (const w of words) {
       push(`./assets/audio/${wordNormalFile(w.id)}`, "http", tier);
-      push(`./assets/audio/${wordSlowFile(w.id)}`, "http", tier);
       push(`./assets/audio/${wordPhraseFile(w.id)}`, "http", tier);
       push(`./assets/audio/sfx/${w.sfx}.mp3`, "http", tier);
     }

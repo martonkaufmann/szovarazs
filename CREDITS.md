@@ -84,7 +84,7 @@ Graphics by [Flaticon](https://www.flaticon.com/) used in the app under a purcha
 | Word icon `elefant` (elefánt) | Elephant | `8493042` | Magnific | Animals | https://www.flaticon.com/free-icon/elephant_8493042 |
 | Word icon `antilop` (antilop) | Gazelle | `6158262` | Magnific | Wildlife | https://www.flaticon.com/free-icon/gazelle_6158262 |
 | Word icon `oroszlan` (oroszlán) | Lion | `4881953` | Magnific | Jungle 59 | https://www.flaticon.com/free-icon/lion_4881953 |
-| Word icon `ara` (ara) | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
+| Word icon `papagaj` (papagáj) | Macaw | `7743231` | Magnific | Rainforest | https://www.flaticon.com/free-icon/macaw_7743231 |
 | Word icon `lajhar` (lajhár) | Sloth | `8493024` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/sloth_8493024 |
 | Word icon `teknos` (teknős) | Turtle | `8493027` | Magnific | Animals 234 | https://www.flaticon.com/free-icon/turtle_8493027 |
 | Word icon `tukan` (tukán) | Toucan | `8493028` | Magnific | Animals | https://www.flaticon.com/free-icon/toucan_8493028 |

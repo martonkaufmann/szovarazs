@@ -111,7 +111,7 @@ const RAW_WORDS: readonly RawWord[] = [
   { id: "oroszlan", islandId: "afrika", syllables: ["o", "rosz", "lán"], phrase: "Oroszlán! Üvölt az oroszlán!", sfx: "fanfare", color: "#F0A33A" },
 
   // ── 9. Dél-Amerika ── continent animal expansion pack (introduces j via lajhár and ly via keselyű; longer real animal words, 3 syllables)
-  { id: "ara", islandId: "damerika", syllables: ["a", "ra"], phrase: "Ara! Színes az ara!", sfx: "screech", color: "#E85D75" },
+  { id: "papagaj", islandId: "damerika", syllables: ["pa", "pa", "gáj"], phrase: "Papagáj! Színes a papagáj!", sfx: "screech", color: "#E85D75" },
   { id: "lajhar", islandId: "damerika", syllables: ["laj", "hár"], phrase: "Lajhár! Lassú a lajhár!", sfx: "pat", color: "#A68B6A" },
   { id: "teknos", islandId: "damerika", syllables: ["tek", "nős"], phrase: "Teknős! Úszik a teknős!", sfx: "bubble", color: "#7BC47F" },
   { id: "tukan", islandId: "damerika", syllables: ["tu", "kán"], phrase: "Tukán! Nagy a csőre a tukánnak!", sfx: "knock", color: "#E8953F" },

@@ -3,13 +3,13 @@
 //
 // Why custom instead of Workbox's default `precacheAndRoute` install:
 // Workbox's `PrecacheController.install()` caches manifest entries one-by-one in a
-// sequential `for … await` loop. With ~918 files (~19 MB of MP3s + PNGs) and ~250 ms
-// round-trip latency that took ~4 minutes on first install, keeping the SW in
-// `installing`/`waiting` so reloads never got served from cache.
+// sequential `for … await` loop. With hundreds of media files (~19 MB of MP3s + PNGs)
+// and ~250 ms round-trip latency that took ~4 minutes on first install, keeping the
+// SW in `installing`/`waiting` so reloads never got served from cache.
 //
 // This worker instead:
-// 1. Precaches ONLY a small shell (~105 small files: HTML, JS, manifests, UI/mascot/FX
-//    and map sprites) using an 8-way parallel fetch pool → install finishes in seconds.
+// 1. Precaches ONLY a small shell (HTML, JS, manifests, UI/mascot/FX and map sprites)
+//    using an 8-way parallel fetch pool → install finishes in seconds.
 //    First install calls `skipWaiting()`; activate calls `clients.claim()` so reloads
 //    are served from cache immediately.
 // 2. Caches all other media (island images, trace PNGs, voice MP3s, music) on demand and

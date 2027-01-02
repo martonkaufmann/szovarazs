@@ -77,7 +77,6 @@ SPOKEN_OVERRIDES = {
     # (English bias on "cc"). Single-c "struc" is read with the correct Hungarian [ts] sound
     # (audited with whisper-large-v3-turbo: "Struc!"). Manifest text keeps the correct "strucc".
     "word:strucc:normal": "struc",
-    "word:strucc:slow": "struc",
     "word:strucc:phrase": "Struc! Fut a struc.",
     # Renamed word "flamingó": OmniVoice pronounced the first vowel long ("flámingó")
     # and "rózsaszín" collapsed to "rózaszín". Spaced "Rózsa szín" makes both sibilants
@@ -101,6 +100,7 @@ SPOKEN_OVERRIDES = {
     "word:kolibri:phrase": "Kolibri! Kicsi a kolibri.",
     "word:pelikan:phrase": "Pelikán! Repül a pelikán.",
     "word:bagoly:phrase": "Bagoly! Csücsül a bagoly.",
+    "word:papagaj:phrase": "Papagáj! Színes a papagáj.",
 }
 
 # Speaking speed. OmniVoice at 1.0 speaks noticeably slower than the eSpeak
@@ -129,20 +129,15 @@ SEED_OVERRIDES: dict[str, int] = {
     "earth:intro": 88,   # "koppincs" heard correctly, no mid-phrase pause
     "ui:intro_kincskereso": 23,  # 2027 wording "találd meg a hozzá tartozó képet!" - compact take, no long internal pauses
     "ui:island_all_done": 55,  # "Ügyes vagy!" rises to ~200 Hz vs ~133 Hz body, pause before it
-    # 2027 renamed curriculum words (auditioned seeds; normal/slow share the same seed per word
-    # so the slow clip is always the stretched version of the exact normal take).
-    # Note: word:kabat:{normal,slow} and word:gitar:{normal,slow} are NOT synthesized from
-    # bare words (OmniVoice stretched their long vowels). They are cut from the first word
-    # of their approved phrase clips instead (see DEVELOPMENT.md). word:flamingo:normal/slow
-    # uses the owner-approved bare-word seed 67 (single-m "flamingó").
+    # 2027 renamed curriculum words (auditioned seeds).
+    # Note: word:kabat:normal and word:gitar:normal are NOT synthesized from bare words
+    # (OmniVoice stretched their long vowels). They are cut from the first word of their
+    # approved phrase clips instead (see DEVELOPMENT.md). word:flamingo:normal uses the
+    # owner-approved bare-word seed 67 (single-m "flamingó").
     "word:flamingo:normal": 67,
-    "word:flamingo:slow": 67,
     "word:vonat:normal": 41,
-    "word:vonat:slow": 41,
     "word:bagoly:normal": 41,
-    "word:bagoly:slow": 41,
     "word:strucc:normal": 37,
-    "word:strucc:slow": 37,
     "word:keselyu:phrase": 53,
     "word:kabat:phrase": 11,
     "word:gitar:phrase": 23,
@@ -155,37 +150,19 @@ SEED_OVERRIDES: dict[str, int] = {
     "word:kolibri:phrase": 47,
     "word:pelikan:phrase": 11,
     "word:bagoly:phrase": 61,
+    "word:papagaj:phrase": 23,
 }
 
-# Word clips: `word_slow` is a deliberately stretched, connected reading (~1.4x
-# the normal clip's speech). OmniVoice `speed<1` does not slow an isolated word
-# reliably, so the slow take is generated like a normal word and pitch-preserving
-# time-stretched with atempo=0.71 (~1.41x) in the ffmpeg chain.
-WORD_SLOW_STRETCH = 0.71
-
-
-def stretch_for(key: str) -> float | None:
-    if key.startswith("word:") and key.endswith(":slow"):
-        return WORD_SLOW_STRETCH
-    return None
-
-
 def word_seed_for(key: str) -> int | None:
-    """Deterministic seed shared by a word's `normal` and `slow` clips.
-
-    With the same seed, word text, speed and settings, the raw take is identical
-    for `word:<id>:normal` and `word:<id>:slow`; the slow clip is then just
-    atempo-stretched, so it is always ~1.4x the normal performance (no random
-    take can make "slow" shorter than "normal").
-    """
-    if key.startswith("word:") and (key.endswith(":normal") or key.endswith(":slow")):
+    """Deterministic seed for each word's `normal` clip (crc32 of its id)."""
+    if key.startswith("word:") and key.endswith(":normal"):
         wid = key.split(":")[1]
         return 100000 + (zlib.crc32(wid.encode("utf-8")) % 90000)
     return None
 
 # Upper duration ceilings per category (mirrors ClipDef.maxDurationMs in
 # src/data/clipScript.ts; explorer fact/intro clips override the phrase default).
-CATEGORY_MAX_SEC = {"word_slow": 3.5, "word_normal": 2.0, "ui": 6.0, "phrase": 12.0}
+CATEGORY_MAX_SEC = {"word_normal": 2.0, "ui": 6.0, "phrase": 12.0}
 
 
 def max_seconds_for(key: str, category: str) -> float:
@@ -263,7 +240,6 @@ def cmd_generate(args: argparse.Namespace, manifest: dict) -> None:
         text = entry["text"]
         speak_text = SPOKEN_OVERRIDES.get(key, text)
         speed = SPEED_OVERRIDES.get(key, args.speed)
-        stretch = stretch_for(key)
         seed = SEED_OVERRIDES.get(key)
         auto_seed = seed is None
         if auto_seed:
@@ -284,7 +260,7 @@ def cmd_generate(args: argparse.Namespace, manifest: dict) -> None:
         with tempfile.TemporaryDirectory(dir=CACHE_DIR, prefix="gen-") as tmp:
             wav = Path(tmp) / "gen.wav"
             sf.write(str(wav), wav_data, 24000)
-            encode_mp3(wav, staged, stretch=stretch)
+            encode_mp3(wav, staged)
         dur = probe_duration(staged)
         old = entry.get("durationSec")
         limit = max_seconds_for(key, entry["category"])

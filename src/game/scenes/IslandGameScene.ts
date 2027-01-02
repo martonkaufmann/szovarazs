@@ -24,7 +24,7 @@ import {
   type GameChallenge,
 } from "../../logic/unifiedGame.ts";
 import { createRng } from "../../logic/rng.ts";
-import { orderCellWidth, orderTileFontSize } from "../../logic/orderLayout.ts";
+import { ORDER_TILE_H, orderCellWidth, orderSlotAt, orderTileFontSize } from "../../logic/orderLayout.ts";
 import { phonemeSlug } from "../../logic/tokenizer.ts";
 import { ensureImages, preloadInBackground } from "../assetLoader.ts";
 import { promoteIslandPrefetch, startSceneWarm } from "../sceneNav.ts";
@@ -57,10 +57,11 @@ const INK = 0x4a3728;
 const PLACED_OUTLINE = 0x3d2c20;
 
 // ── Letter ordering layout (logical 1280×720 coordinates) ────────────────
-const ORDER_ICON = { x: 640, y: 132, scale: 0.52 };
+const ORDER_CARD = { x: 640, y: 132, w: 300, h: 192, radius: 30 };
+const ORDER_ICON = { x: 598, y: 132, scale: 0.52 };
+const ORDER_SPEAKER = { x: 738, y: 132, size: 64 };
 const ORDER_TRAY = { x: 640, y: 326, w: 920, h: 174 };
 const ORDER_SLOTS = { x: 640, y: 542, w: 920, h: 178 };
-const ORDER_TILE_H = 116;
 const ORDER_TILE_GAP = 22;
 const ORDER_SLOT_GAP = 22;
 const ORDER_DRAG_MARGIN = 14;
@@ -285,6 +286,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
     this.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
     this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp, this);
+    window.addEventListener("szovarazs:landscapechange", this.handleLandscapeChange);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.runToken += 1;
@@ -302,6 +304,7 @@ export class IslandGameScene extends Phaser.Scene {
       this.input.off(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove, this);
       this.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
       this.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.onPointerUp, this);
+      window.removeEventListener("szovarazs:landscapechange", this.handleLandscapeChange);
       gameState.clearHotspots("IslandGame");
     });
 
@@ -546,13 +549,23 @@ export class IslandGameScene extends Phaser.Scene {
     const layer = this.layer;
 
     // Static object illustration from the start (no bobbing, no printed word label).
-    // Container scale stays 1 so squash/stretch tweens scale around 1.
+    // The card and speaker stay still; only the picture container gives press feedback.
+    const cardBg = this.add.graphics().setPosition(ORDER_CARD.x, ORDER_CARD.y);
+    drawCard(cardBg, ORDER_CARD.w, ORDER_CARD.h, {
+      radius: ORDER_CARD.radius,
+      fill: 0xfffdf8,
+      stroke: Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color,
+      strokeWidth: 6,
+    });
+    layer.add(cardBg);
     const icon = this.add.container(ORDER_ICON.x, ORDER_ICON.y);
     const iconImg = this.add.image(0, 0, `wordimg:${word.id}`).setDisplaySize(340 * ORDER_ICON.scale, 340 * ORDER_ICON.scale);
     icon.add(iconImg);
     this.orderIcon = icon;
     layer.add(icon);
-    const tapZone = this.add.zone(ORDER_ICON.x, ORDER_ICON.y, 200, 200).setInteractive({ useHandCursor: true });
+    const speaker = this.add.image(ORDER_SPEAKER.x, ORDER_SPEAKER.y, "ui:speaker").setDisplaySize(ORDER_SPEAKER.size, ORDER_SPEAKER.size);
+    layer.add(speaker);
+    const tapZone = this.add.zone(ORDER_CARD.x, ORDER_CARD.y, ORDER_CARD.w, ORDER_CARD.h).setInteractive({ useHandCursor: true });
     tapZone.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => this.onOrderIconTap(this.runToken));
     layer.add(tapZone);
 
@@ -622,6 +635,7 @@ export class IslandGameScene extends Phaser.Scene {
 
     // Hotspots for tests + accessibility-like hit references.
     this.addHotspot({ id: "order-icon", x: ORDER_ICON.x, y: ORDER_ICON.y, r: 96, meta: { wordId: word.id } });
+    this.addHotspot({ id: "order-speaker", x: ORDER_SPEAKER.x, y: ORDER_SPEAKER.y, r: 44, meta: { wordId: word.id } });
     this.addHotspot({
       id: "order-tray",
       x: ORDER_TRAY.x,
@@ -653,6 +667,18 @@ export class IslandGameScene extends Phaser.Scene {
 
   private getOrderTile(id: string): OrderTileVisual | null {
     return this.orderTiles.find((t) => t.id === id) ?? null;
+  }
+
+  /** Leftmost empty slot that still has an immediately draggable matching tile. */
+  private orderSuggestion(): { slot: OrderSlotVisual; tile: OrderTileVisual } | null {
+    for (const slot of this.orderSlots) {
+      if (slot.filled) continue;
+      const tile = this.trayOrder
+        .map((id) => this.getOrderTile(id))
+        .find((t): t is OrderTileVisual => t !== null && t.state === "tray" && t.value === slot.grapheme);
+      if (tile) return { slot, tile };
+    }
+    return null;
   }
 
   private layoutOrderSlots(animate: boolean): void {
@@ -708,10 +734,8 @@ export class IslandGameScene extends Phaser.Scene {
 
   private drawOrderSlot(slot: OrderSlotVisual): void {
     const g = slot.bg;
-    const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
     const w = slot.w;
     const h = ORDER_TILE_H;
-    const active = slot.index === this.filledCount && !this.completed && !this.orderLocked;
     g.clear();
     if (slot.filled) {
       g.fillStyle(0x4a3728, 0.12);
@@ -721,16 +745,12 @@ export class IslandGameScene extends Phaser.Scene {
       g.lineStyle(5, PLACED_OUTLINE, 1);
       g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
     } else {
-      g.fillStyle(0xffffff, active ? 0.85 : 0.42);
+      g.fillStyle(0xffffff, 0.42);
       g.fillRoundedRect(-w / 2, -h / 2, w, h, 24);
-      g.lineStyle(active ? 6 : 4, active ? islandColor : 0xdfceb9, active ? 1 : 0.95);
+      g.lineStyle(4, 0xdfceb9, 0.95);
       g.strokeRoundedRect(-w / 2, -h / 2, w, h, 24);
-      g.fillStyle(active ? islandColor : 0xdfceb9, active ? 0.25 : 0.9);
-      g.fillCircle(0, 0, active ? 12 : 5);
-      if (active) {
-        g.lineStyle(3, islandColor, 0.4);
-        g.strokeCircle(0, 0, 23);
-      }
+      g.fillStyle(0xdfceb9, 0.9);
+      g.fillCircle(0, 0, 5);
     }
   }
 
@@ -741,18 +761,6 @@ export class IslandGameScene extends Phaser.Scene {
       this.drawOrderSlot(slot);
       if (slot.filled) slot.label.setAlpha(1).setScale(1);
       else slot.label.setAlpha(0).setScale(1);
-      const active = slot.index === this.filledCount && !this.completed && !this.orderLocked;
-      if (active) {
-        this.tweens.add({
-          targets: slot.container,
-          scaleX: 1.035,
-          scaleY: 1.035,
-          duration: 520,
-          yoyo: true,
-          repeat: -1,
-          ease: "Sine.InOut",
-        });
-      }
     }
   }
 
@@ -903,18 +911,18 @@ export class IslandGameScene extends Phaser.Scene {
     const token = this.runToken;
     const px = pointer.x;
     const py = pointer.y;
-    const inSlots = Math.abs(px - ORDER_SLOTS.x) <= ORDER_SLOTS.w / 2 && Math.abs(py - ORDER_SLOTS.y) <= ORDER_SLOTS.h / 2;
-    if (!inSlots) {
+    const slotIndex = orderSlotAt(this.orderSlots, ORDER_SLOTS.y, px, py);
+    const slot = slotIndex === null ? null : this.orderSlots[slotIndex];
+    if (!slot || slot.filled) {
       this.orderQuietReturn(tile, token);
       return;
     }
-    const expected = this.currentWord.graphemes[this.filledCount];
-    if (tile.value === expected) this.orderPlaceCorrect(tile, token);
+    if (tile.value === slot.grapheme) this.orderPlaceCorrect(tile, slot, token);
     else this.orderWrongDrop(tile, token);
   }
 
-  private orderPlaceCorrect(tile: OrderTileVisual, token: number): void {
-    if (token !== this.runToken) return;
+  private orderPlaceCorrect(tile: OrderTileVisual, slot: OrderSlotVisual, token: number): void {
+    if (token !== this.runToken || slot.filled || tile.value !== slot.grapheme) return;
     this.stopOrderHintVisuals();
     if (tile.posTween) {
       tile.posTween.remove();
@@ -929,9 +937,8 @@ export class IslandGameScene extends Phaser.Scene {
     this.removeOrderTileHotspot(tile.id);
     tile.container.destroy(true);
 
-    const slot = this.orderSlots[this.filledCount]!;
     slot.filled = true;
-    this.filledCount = slot.index + 1;
+    this.filledCount = this.orderSlots.filter((s) => s.filled).length;
     gameState.updateHotspot(`order-slot:${slot.index}`, { meta: { index: slot.index, grapheme: slot.grapheme, filled: true } });
     this.layoutOrderSlots(false);
     this.redrawOrderSlots();
@@ -941,7 +948,7 @@ export class IslandGameScene extends Phaser.Scene {
     this.reflowOrderTray(true);
 
     const isLast = this.filledCount >= this.currentWord.graphemes.length;
-    if (isLast) {
+    if (isLast && this.orderSlots.every((s) => s.filled)) {
       // No next letter remains: lock for word completion and save the point
       // and awakened word immediately.
       this.orderLocked = true;
@@ -1025,17 +1032,17 @@ export class IslandGameScene extends Phaser.Scene {
     this.orderHintObjects = [];
   }
 
-  private buildOrderHintVisuals(): void {
+  private buildOrderHintVisuals(): boolean {
+    const suggestion = this.orderSuggestion();
+    if (!suggestion) return false;
     this.stopOrderHintVisuals();
-    const expected = this.currentWord.graphemes[this.filledCount];
-    if (expected === undefined) return;
+    const expected = suggestion.slot.grapheme;
     const islandColor = Phaser.Display.Color.HexStringToColor(ISLAND_BY_ID[this.islandId].color).color;
     const wordColor = Phaser.Display.Color.HexStringToColor(this.currentWord.color).color;
     const matches = this.trayOrder
       .map((id) => this.getOrderTile(id))
-      .filter((t): t is OrderTileVisual => t !== null && t.value === expected);
-    const slot = this.orderSlots[this.filledCount];
-    if (!slot) return;
+      .filter((t): t is OrderTileVisual => t !== null && t.state === "tray" && t.value === expected);
+    const slot = suggestion.slot;
 
     const g = this.add.graphics();
     this.orderHintObjects.push(g);
@@ -1085,6 +1092,7 @@ export class IslandGameScene extends Phaser.Scene {
       );
     }
     this.showTopIconHandHint("order-icon");
+    return true;
   }
 
   // ── Word-to-picture matching challenge ──────────────────────────────────
@@ -1343,9 +1351,9 @@ export class IslandGameScene extends Phaser.Scene {
   private showTopIconHandHint(target: "order-icon" | "match-speaker"): void {
     if (this.topHintHand && this.topHintTarget === target) return;
     this.stopTopIconHandHint();
-    // Point at the edge of the tappable top icon rather than covering its artwork.
-    const x = target === "order-icon" ? ORDER_ICON.x + 58 : MATCH_WORD.x + this.matchWordW / 2 - 54;
-    const y = target === "order-icon" ? ORDER_ICON.y + 20 : MATCH_WORD.y + 6;
+    // Point at the speaker rather than covering the picture or word.
+    const x = target === "order-icon" ? ORDER_SPEAKER.x : MATCH_WORD.x + this.matchWordW / 2 - 54;
+    const y = target === "order-icon" ? ORDER_SPEAKER.y + 20 : MATCH_WORD.y + 6;
     this.topHintTarget = target;
     this.topHintHand = addTapHandHint(this, {
       x,
@@ -1793,6 +1801,11 @@ export class IslandGameScene extends Phaser.Scene {
       this.onOrderPointerUp(_pointer);
       return;
     }
+    this.endTraceGesture();
+  }
+
+  /** Quietly release an active trace at its valid frontier after lifting or rotating. */
+  private endTraceGesture(): void {
     if (!this.tracing) return;
     this.tracing = false;
     this.strokeMoved = false;
@@ -1808,6 +1821,18 @@ export class IslandGameScene extends Phaser.Scene {
     }
     this.syncSnapshot();
   }
+
+  /** A rotated viewport changes pointer coordinates: drop in-flight gestures without scoring. */
+  private readonly handleLandscapeChange = (): void => {
+    if (this.mode === "order") {
+      const drag = this.orderDragging;
+      if (!drag) return;
+      this.orderDragging = null;
+      if (drag.tile.state === "dragging") this.orderQuietReturn(drag.tile, this.runToken);
+      return;
+    }
+    if (this.mode === "trace") this.endTraceGesture();
+  };
 
   /**
    * Advance forward tracing one interpolated finger position at a time. Ink
@@ -1997,7 +2022,7 @@ export class IslandGameScene extends Phaser.Scene {
     if (!isCurrent()) return;
 
     // 2) Crisp word reveal → the living object pops in OVER the last traced letter
-    // and the word's phrase is spoken once (no separate slow/normal word repeats).
+    // and the word's phrase is spoken once (no extra word repeats).
     gameState.audio.playSfx("ui_pop", 0.7);
     // Fade the traced letter inside the card so the object sits cleanly in its place.
     if (this.traceLayer) {
@@ -2220,10 +2245,10 @@ export class IslandGameScene extends Phaser.Scene {
     }
     if (this.mode === "order") {
       if (this.orderLocked || this.orderDragging) return;
+      if (!this.buildOrderHintVisuals()) return;
       this.hintEpoch += 1;
       this.wordHadHint = true;
       this.hintsShown += 1;
-      this.buildOrderHintVisuals();
       this.syncSnapshot();
       this.scheduleHint(token);
       return;
@@ -2315,7 +2340,10 @@ export class IslandGameScene extends Phaser.Scene {
       orderLocked: this.orderLocked,
       orderWrongTries: this.orderWrongTries,
       draggingTileId: this.orderDragging?.tile.id ?? null,
-      nextGrapheme: this.mode === "order" ? (this.currentWord?.graphemes[this.filledCount] ?? null) : null,
+      nextGrapheme:
+        this.mode === "order"
+          ? (this.orderSuggestion()?.slot.grapheme ?? this.orderSlots.find((s) => !s.filled)?.grapheme ?? null)
+          : null,
       traceSlots,
       trayTiles,
       orderSlots,

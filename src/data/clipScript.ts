@@ -3,7 +3,7 @@ import { type IslandId } from "./islands.ts";
 import { CELESTIAL_BODIES, SPACE_INTRO_FILE, SPACE_INTRO_KEY, SPACE_INTRO_TEXT, spaceFactFile, spaceFactKey } from "./solarSystem.ts";
 import { EARTH_INTRO_FILE, EARTH_INTRO_KEY, EARTH_INTRO_TEXT, EARTH_LAYERS, earthFactFile, earthFactKey } from "./earthLayers.ts";
 
-export type ClipCategory = "word_slow" | "word_normal" | "phrase" | "ui";
+export type ClipCategory = "word_normal" | "phrase" | "ui";
 
 export interface ClipDef {
   readonly key: string;
@@ -19,10 +19,8 @@ export interface ClipDef {
   readonly wordId?: string;
 }
 
-export const wordSlowKey = (wordId: string): string => `word:${wordId}:slow`;
 export const wordNormalKey = (wordId: string): string => `word:${wordId}:normal`;
 export const wordPhraseKey = (wordId: string): string => `word:${wordId}:phrase`;
-export const wordSlowFile = (wordId: string): string => `hu/word_${wordId}_slow.mp3`;
 export const wordNormalFile = (wordId: string): string => `hu/word_${wordId}_normal.mp3`;
 export const wordPhraseFile = (wordId: string): string => `hu/word_${wordId}_phrase.mp3`;
 
@@ -51,18 +49,7 @@ export const UI_CLIPS: readonly UiClipDef[] = [
 ];
 
 function wordClips(word: WordDef): ClipDef[] {
-  const syllableHint = word.syllables.join("…");
   return [
-    {
-      key: wordSlowKey(word.id),
-      file: wordSlowFile(word.id),
-      category: "word_slow",
-      text: word.text,
-      hint: `Nyújtott, összekapcsolt olvasás: „${syllableHint}…” — a hangok folyamatosan kapcsolódjanak, ne szakítsd meg őket!`,
-      maxDurationMs: 3500,
-      islandId: word.islandId,
-      wordId: word.id,
-    },
     {
       key: wordNormalKey(word.id),
       file: wordNormalFile(word.id),
@@ -139,7 +126,7 @@ export const EARTH_CLIPS: readonly ClipDef[] = [
   },
 ];
 
-/** Every clip that must exist for the game to be complete (332 clips). */
+/** Every clip that must exist for the game to be complete (244 clips). */
 export const ALL_CLIPS: readonly ClipDef[] = [...WORD_CLIPS, ...UI_CLIP_DEFS, ...SPACE_CLIPS, ...EARTH_CLIPS];
 
 export const CLIP_BY_KEY: Readonly<Record<string, ClipDef>> = Object.fromEntries(

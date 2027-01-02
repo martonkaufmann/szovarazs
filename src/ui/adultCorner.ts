@@ -38,7 +38,10 @@ export function createAdultCorner(): AdultCornerHandle {
   storageClose.addEventListener("click", () => {
     storageBanner.hidden = true;
   });
-  storageBanner.append(storageMsg, storageClose);
+  const storageBox = document.createElement("div");
+  storageBox.className = "storage-warning-box";
+  storageBox.append(storageMsg, storageClose);
+  storageBanner.append(storageBox);
   document.body.append(storageBanner);
   const saveStatusEl = document.createElement("p");
   const syncSaveStatus = (): void => {

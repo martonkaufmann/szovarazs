@@ -2,8 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 import { TRACE_GLYPHS } from "../../src/data/traceGlyphs.ts";
 import {
   MODE_BAGS,
+  canvasMapping,
   clearAudioLog,
   enterIsland,
+  mapCanvasPoint,
   enterIslandGame,
   getState,
   openApp,
@@ -32,12 +34,9 @@ async function currentStageMeta(page: Page): Promise<StageMeta> {
 }
 
 async function toScreen(page: Page, meta: StageMeta, x: number, y: number): Promise<[number, number]> {
-  const box = await page.locator("#game-root canvas").boundingBox();
-  if (!box) throw new Error("Canvas bounding box unavailable");
-  return [
-    box.x + ((meta.left + x * meta.scale) / 1280) * box.width,
-    box.y + ((meta.top + y * meta.scale) / 720) * box.height,
-  ];
+  const mapping = await canvasMapping(page);
+  const p = mapCanvasPoint(mapping, meta.left + x * meta.scale, meta.top + y * meta.scale);
+  return [p.x, p.y];
 }
 
 type Pt = readonly [number, number];

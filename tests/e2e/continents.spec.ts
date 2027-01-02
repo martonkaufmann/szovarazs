@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   clearAudioLog,
+  dragOrderTileToSlot,
   enterIsland,
   enterIslandGame,
   expectAudioContains,
@@ -219,6 +220,105 @@ test.describe("Continent animal islands & single-screen islands map", () => {
     expect(st.scene.graphemes).toEqual(["t", "o", "l", "l"]);
     await page.waitForTimeout(350);
     await snap(page, "iskola-01-iskola-game-toll");
+    expect(errors).toEqual([]);
+  });
+
+  test("papagáj replaces ara across ordering, tracing and matching (accent Á distinct from A)", async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = trackErrors(page);
+
+    const startDamerika = async (p: Page, modeBag: string[]): Promise<void> => {
+      await seedProgress(p, { damerika: {} }, { unlockAll: true }, { damerika: { points: 0, modeBag: modeBag as any } });
+      await openApp(p);
+      await enterIsland(p, "damerika");
+      await enterIslandGame(p);
+    };
+
+    // 1) Ordering: out-of-order placement, accent distinction and approved voice clips.
+    await startDamerika(page, ["order", "trace", "match", "order", "trace"]);
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({
+      mode: "order",
+      wordId: "papagaj",
+      text: "papagáj",
+      graphemes: ["p", "a", "p", "a", "g", "á", "j"],
+      syllables: ["pa", "pa", "gáj"],
+    });
+    const place = async (value: string, slotIndex: number): Promise<void> => {
+      const s = await getState(page);
+      const tile = (s.scene.trayTiles as any[]).find((t) => t.value === value && t.state === "tray");
+      if (!tile) throw new Error(`Missing papagáj tray tile "${value}"`);
+      const before = s.scene.completedLetters as number;
+      await dragOrderTileToSlot(page, tile.id, slotIndex);
+      await page.waitForFunction((want) => (window as any).__szovarazs.getState().scene.completedLetters === want, before + 1, { timeout: 5000 });
+    };
+    await clearAudioLog(page);
+    await place("á", 5);
+    st = await getState(page);
+    expect((st.scene.orderSlots as any[]).map((s) => s.filled)).toEqual([false, false, false, false, false, true, false]);
+    // A is wrong in the empty G slot; the tile returns and progress is unchanged.
+    let tile = (st.scene.trayTiles as any[]).find((t) => t.value === "a" && t.state === "tray");
+    await dragOrderTileToSlot(page, tile.id, 4);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.orderWrongTries === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => ((window as any).__szovarazs.getState().scene.trayTiles as any[]).every((t) => t.state === "tray"), null, { timeout: 5000 });
+    st = await getState(page);
+    expect(st.scene.completedLetters).toBe(1);
+    expect(st.scene.points).toBe(0);
+    expect((st.scene.trayTiles as any[]).some((t) => t.value === "á")).toBe(false);
+    await place("a", 3);
+    await place("p", 2);
+    await place("g", 4);
+    await place("j", 6);
+    await place("p", 0);
+    st = await getState(page);
+    expect(st.scene.completed).toBe(false);
+    expect(st.scene.points).toBe(0);
+    await place("a", 1);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 5000 });
+    st = await getState(page);
+    expect((st.scene.orderSlots as any[]).map((s) => s.filled)).toEqual([true, true, true, true, true, true, true]);
+    expect(st.scene.points).toBe(1);
+    await expectAudioContains(page, "voice:word:papagaj:phrase");
+    await expect
+      .poll(async () => ((await getState(page)).audio.log as string[]).filter((l) => l.startsWith("voice:word:papagaj:")))
+      .toEqual(["voice:word:papagaj:phrase"]);
+    expect((st.audio.log as string[]).some((l) => l.includes(":slow"))).toBe(false);
+    await snap(page, "continent-08-papagaj-order-complete");
+
+    // 2) Tracing: the accented Á is its own letter tile and the phrase triggers normally.
+    const tracePage = await page.context().newPage();
+    tracePage.on("pageerror", (err) => errors.push(err.message));
+    await startDamerika(tracePage, ["trace", "trace", "order", "match", "order"]);
+    st = await getState(tracePage);
+    expect(st.scene).toMatchObject({ mode: "trace", wordId: "papagaj", graphemes: ["p", "a", "p", "a", "g", "á", "j"] });
+    await clearAudioLog(tracePage);
+    for (let i = 0; i < 5; i += 1) await traceCurrentLetter(tracePage);
+    st = await getState(tracePage);
+    expect(st.scene).toMatchObject({ letterIndex: 5, grapheme: "á", display: "Á", completed: false });
+    await snap(tracePage, "continent-09-papagaj-trace-accent");
+    for (let i = 5; i < 7; i += 1) await traceCurrentLetter(tracePage);
+    await tracePage.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    st = await getState(tracePage);
+    expect(st.scene.points).toBe(1);
+    await expectAudioContains(tracePage, "voice:word:papagaj:phrase");
+    expect((st.audio.log as string[]).some((l) => l.includes(":slow"))).toBe(false);
+    await tracePage.close();
+
+    // 3) Matching: papagáj is the target and the question card reads the full accented word.
+    const matchPage = await page.context().newPage();
+    matchPage.on("pageerror", (err) => errors.push(err.message));
+    await startDamerika(matchPage, ["match", "match", "order", "trace", "trace"]);
+    st = await getState(matchPage);
+    expect(st.scene).toMatchObject({ mode: "match", wordId: "papagaj", text: "papagáj" });
+    await clearAudioLog(matchPage);
+    await pickCorrectMatchImage(matchPage);
+    await matchPage.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    st = await getState(matchPage);
+    expect(st.scene.points).toBe(1);
+    await expectAudioContains(matchPage, "voice:word:papagaj:phrase");
+    expect((st.audio.log as string[]).some((l) => l.includes(":slow"))).toBe(false);
+    await snap(matchPage, "continent-10-papagaj-match-complete");
+    await matchPage.close();
     expect(errors).toEqual([]);
   });
 

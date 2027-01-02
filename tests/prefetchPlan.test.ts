@@ -6,7 +6,7 @@ import { ISLAND_WORDS } from "../src/data/words.ts";
 import { TRACE_GLYPHS } from "../src/data/traceGlyphs.ts";
 import { createFreshProgress, type ProgressState } from "../src/logic/progress.ts";
 import { phonemeSlug } from "../src/logic/tokenizer.ts";
-import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile, wordSlowFile } from "../src/data/clipScript.ts";
+import { ALL_CLIPS, ALL_SFX_IDS, wordNormalFile, wordPhraseFile } from "../src/data/clipScript.ts";
 import { computePrefetchPlan } from "../src/logic/prefetchPlan.ts";
 import {
   _resetBackgroundPrefetchForTests,
@@ -93,7 +93,7 @@ describe("priority-tiered prefetch planner", () => {
         ];
         for (const w of words) {
           mustInclude.push(`./assets/flaticon/words/${w.id}.png`, `./assets/sprites/patches/${w.id}.png`);
-          mustInclude.push(`./assets/audio/${wordSlowFile(w.id)}`, `./assets/audio/${wordNormalFile(w.id)}`, `./assets/audio/${wordPhraseFile(w.id)}`);
+          mustInclude.push(`./assets/audio/${wordNormalFile(w.id)}`, `./assets/audio/${wordPhraseFile(w.id)}`);
           mustInclude.push(`./assets/audio/sfx/${w.sfx}.mp3`);
           for (const g of w.graphemes) {
             const gl = TRACE_GLYPHS[g]!;
@@ -116,7 +116,7 @@ describe("priority-tiered prefetch planner", () => {
     expect(mapMusic?.tier).toBe(1);
 
     // Every planned URL points to an existing committed file in public/ (zero 404s).
-    expect(plan.items.length).toBeGreaterThan(850);
+    expect(plan.items.length).toBeGreaterThan(750);
     for (const it of plan.items) {
       const rel = it.url.replace(/^\.\//, "");
       expect(existsSync(join(pub, rel)), `missing on disk: ${rel}`).toBe(true);

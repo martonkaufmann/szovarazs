@@ -84,7 +84,7 @@ test.describe("PWA offline, responsive & portrait safety", () => {
           }),
         { timeout: 60_000, message: "shell + media caches should hold all built assets, sprites & clips" },
       )
-      .toBeGreaterThanOrEqual(860);
+      .toBeGreaterThanOrEqual(760);
 
     // Go completely offline and reload the app from the Service Worker cache.
     await context.setOffline(true);
@@ -132,30 +132,63 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     void waitScene;
   });
 
-  test("Portrait phones show the non-text rotate overlay; tablet and phone landscape scale cleanly with working hotspots", async ({ page }) => {
+  test("Portrait viewports rotate the game to landscape immediately; landscape tablet and phone fill cleanly with working hotspots", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
-    // Narrow portrait → friendly rotating-phone animation, no text.
+    // Portrait phone: no blocking prompt; the map is already landscape and rotated
+    // sideways to fill the physical screen, with working rotated taps.
     await page.setViewportSize({ width: 390, height: 844 });
     await openApp(page);
-    const overlay = page.locator("#rotate-overlay");
-    await expect(overlay).toBeVisible();
-    expect(await overlay.evaluate((el) => getComputedStyle(el).display)).toBe("flex");
-    expect((await overlay.innerText()).trim()).toBe("");
-    await snap(page, "27-portrait-rotate");
+    expect(await page.locator("#rotate-overlay").count()).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.landscapeMode)).toBe("rotated");
+    expect(await page.evaluate(() => document.documentElement.dataset.landscapeAngle)).toBe("90");
+    const canvas = page.locator("#game-root canvas");
+    const portraitPhoneBox = (await canvas.boundingBox())!;
+    expect(Math.abs(portraitPhoneBox.width - 390)).toBeLessThan(2);
+    expect(Math.abs(portraitPhoneBox.height - 844)).toBeLessThan(2);
+    const portraitLogical = await page.evaluate(() => {
+      const c = document.querySelector("#game-root canvas") as HTMLCanvasElement;
+      return { lw: c.width, lh: c.height };
+    });
+    expect(portraitLogical.lw / portraitLogical.lh).toBeCloseTo(844 / 390, 2);
+    expect(portraitLogical.lw).toBeGreaterThanOrEqual(1280);
+    expect(portraitLogical.lh).toBeGreaterThanOrEqual(720);
+    await snap(page, "27-portrait-landscape-map");
+    await tapHotspot(page, "album");
+    await waitScene(page, "StickerAlbum");
+    await tapHotspot(page, "album-back");
+    await waitScene(page, "Map");
 
-    // Rotate to tablet landscape (4:3): app boots straight into the islands map,
-    // whose EXPAND canvas fills the whole 1024×768 viewport edge-to-edge.
+    // Portrait tablet: logical landscape 1024×768 fills the rotated physical screen.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(450);
+    expect(await page.evaluate(() => document.documentElement.dataset.landscapeAngle)).toBe("90");
+    const portraitTabletBox = (await canvas.boundingBox())!;
+    expect(Math.abs(portraitTabletBox.width - 768)).toBeLessThan(2);
+    expect(Math.abs(portraitTabletBox.height - 1024)).toBeLessThan(2);
+    const portraitTabletLogical = await page.evaluate(() => {
+      const c = document.querySelector("#game-root canvas") as HTMLCanvasElement;
+      return { lw: c.width, lh: c.height };
+    });
+    expect(portraitTabletLogical.lw / portraitTabletLogical.lh).toBeCloseTo(1024 / 768, 2);
+    await expectBackdropPlate(page, "map");
+    await tapHotspot(page, "album");
+    await waitScene(page, "StickerAlbum");
+    await tapHotspot(page, "album-back");
+    await waitScene(page, "Map");
+    await page.waitForTimeout(350);
+    await snap(page, "28-portrait-tablet-landscape-map");
+
+    // Native landscape tablet (4:3): map EXPAND fills the whole 1024×768 viewport.
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
-    await expect(overlay).toBeHidden();
-    const canvas = page.locator("#game-root canvas");
+    expect(await page.evaluate(() => document.documentElement.dataset.landscapeMode)).toBe("native");
+    expect(await page.evaluate(() => document.documentElement.dataset.landscapeAngle)).toBe("0");
     const tabletMapBox = (await canvas.boundingBox())!;
     expect(Math.abs(tabletMapBox.width - 1024)).toBeLessThan(2);
     expect(Math.abs(tabletMapBox.height - 768)).toBeLessThan(2);
     await expectBackdropPlate(page, "map");
-    // Hotspot mapping works on the expanded non-16:9 map canvas at tablet size.
     await tapHotspot(page, "album");
     await waitScene(page, "StickerAlbum");
     await tapHotspot(page, "album-back");
@@ -178,7 +211,6 @@ test.describe("PWA offline, responsive & portrait safety", () => {
     expect(phoneLogical.lw / phoneLogical.lh).toBeCloseTo(844 / 390, 2);
     expect(phoneLogical.lw).toBeGreaterThanOrEqual(1280);
     expect(phoneLogical.lh).toBeGreaterThanOrEqual(720);
-    await expect(overlay).toBeHidden();
     await snap(page, "30-phone-map-fullscreen");
     await tapHotspot(page, "island:otthon");
     // Barren Otthon goes straight into the game on the standard 16:9 viewport.

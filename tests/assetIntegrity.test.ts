@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -165,6 +165,12 @@ describe("committed asset integrity (no generation scripts needed)", () => {
     }
     for (const id of ["map", ...ISLANDS.map((i) => i.id)]) {
       problems.push(...fileProblems(join(pub, `assets/audio/music/${id}.mp3`), `music/${id}.mp3`, 5000));
+    }
+    // No orphaned/legacy voice files (for example removed word_slow clips) remain on disk.
+    const diskVoiceFiles = readdirSync(join(pub, "assets/audio/hu")).sort();
+    const expectedVoiceFiles = ALL_CLIPS.map((c) => c.file.replace(/^hu\//, "")).sort();
+    if (JSON.stringify(diskVoiceFiles) !== JSON.stringify(expectedVoiceFiles)) {
+      problems.push("public/assets/audio/hu files do not exactly match ALL_CLIPS");
     }
     expect(problems).toEqual([]);
   });

@@ -13,6 +13,7 @@ import { createAdultCorner } from "./ui/adultCorner.ts";
 import { initInstallPrompt } from "./pwa/installPrompt.ts";
 import { installNavigationLock } from "./pwa/navigationLock.ts";
 import { initServiceWorker } from "./pwa/registerSW.ts";
+import { installLandscape } from "./pwa/landscape.ts";
 import { restartSceneWarm } from "./game/sceneNav.ts";
 import { UI_CLIPS } from "./data/clipScript.ts";
 
@@ -76,11 +77,12 @@ async function boot(): Promise<void> {
       audio: { noAudio: true },
       scale: {
         mode: Phaser.Scale.FIT,
-        autoCenter: Phaser.Scale.CENTER_BOTH,
+        // CSS centers every canvas so a rotated portrait fallback cannot confuse margin math.
+        autoCenter: Phaser.Scale.NO_CENTER,
         width: 1280,
         height: 720,
         expandParent: false,
-        // Fullscreen the whole #app so backdrop gradients and the rotate overlay stay visible.
+        // Fullscreen the whole #app so backdrop gradients and the rotated stage stay visible.
         fullscreenTarget: "app",
       },
       render: {
@@ -95,6 +97,8 @@ async function boot(): Promise<void> {
       },
       scene: [BootScene, MapScene, IslandScene, IslandGameScene, StickerAlbumScene, SolarSystemScene, EarthLayersScene],
     });
+
+    installLandscape(game);
 
     // After an adult structural change (reset / unlock-all toggle) rebuild the
     // currently visible scene.
