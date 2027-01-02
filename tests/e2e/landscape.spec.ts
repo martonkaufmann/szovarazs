@@ -260,8 +260,7 @@ test.describe("Always-landscape presentation", () => {
     await expect(page.locator("#storage-warning")).toBeVisible();
     await fits(".storage-warning-box");
     await snap(page, "landscape-06-rotated-storage-warning");
-    const closeBox = (await page.locator("#storage-warning .storage-warning-close").boundingBox())!;
-    await page.mouse.click(closeBox.x + closeBox.width / 2, closeBox.y + closeBox.height / 2);
+    await page.locator("#storage-warning .storage-warning-close").click();
     await expect(page.locator("#storage-warning")).toBeHidden();
     expect(errors).toEqual([]);
   });

@@ -1,15 +1,6 @@
 {
   "version": 1,
   "clips": {
-    "word:anya:slow": {
-      "file": "hu/word_anya_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "anya",
-      "durationSec": 1.6,
-      "islandId": "otthon",
-      "wordId": "anya"
-    },
     "word:anya:normal": {
       "file": "hu/word_anya_normal.mp3",
       "source": "omnivoice",
@@ -27,15 +18,6 @@
       "durationSec": 2.27,
       "islandId": "otthon",
       "wordId": "anya"
-    },
-    "word:apa:slow": {
-      "file": "hu/word_apa_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "apa",
-      "durationSec": 1.16,
-      "islandId": "otthon",
-      "wordId": "apa"
     },
     "word:apa:normal": {
       "file": "hu/word_apa_normal.mp3",
@@ -55,15 +37,6 @@
       "islandId": "otthon",
       "wordId": "apa"
     },
-    "word:baba:slow": {
-      "file": "hu/word_baba_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "baba",
-      "durationSec": 1.42,
-      "islandId": "otthon",
-      "wordId": "baba"
-    },
     "word:baba:normal": {
       "file": "hu/word_baba_normal.mp3",
       "source": "omnivoice",
@@ -81,15 +54,6 @@
       "durationSec": 2.29,
       "islandId": "otthon",
       "wordId": "baba"
-    },
-    "word:cica:slow": {
-      "file": "hu/word_cica_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "cica",
-      "durationSec": 1.33,
-      "islandId": "otthon",
-      "wordId": "cica"
     },
     "word:cica:normal": {
       "file": "hu/word_cica_normal.mp3",
@@ -109,15 +73,6 @@
       "islandId": "otthon",
       "wordId": "cica"
     },
-    "word:hal:slow": {
-      "file": "hu/word_hal_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "hal",
-      "durationSec": 1.55,
-      "islandId": "otthon",
-      "wordId": "hal"
-    },
     "word:hal:normal": {
       "file": "hu/word_hal_normal.mp3",
       "source": "omnivoice",
@@ -135,15 +90,6 @@
       "durationSec": 1.83,
       "islandId": "otthon",
       "wordId": "hal"
-    },
-    "word:fogkefe:slow": {
-      "file": "hu/word_fogkefe_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "fogkefe",
-      "durationSec": 1.74,
-      "islandId": "otthon",
-      "wordId": "fogkefe"
     },
     "word:fogkefe:normal": {
       "file": "hu/word_fogkefe_normal.mp3",
@@ -163,15 +109,6 @@
       "islandId": "otthon",
       "wordId": "fogkefe"
     },
-    "word:fog:slow": {
-      "file": "hu/word_fog_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "fog",
-      "durationSec": 1.25,
-      "islandId": "otthon",
-      "wordId": "fog"
-    },
     "word:fog:normal": {
       "file": "hu/word_fog_normal.mp3",
       "source": "omnivoice",
@@ -189,15 +126,6 @@
       "durationSec": 1.82,
       "islandId": "otthon",
       "wordId": "fog"
-    },
-    "word:nap:slow": {
-      "file": "hu/word_nap_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "nap",
-      "durationSec": 1.58,
-      "islandId": "otthon",
-      "wordId": "nap"
     },
     "word:nap:normal": {
       "file": "hu/word_nap_normal.mp3",
@@ -217,15 +145,6 @@
       "islandId": "otthon",
       "wordId": "nap"
     },
-    "word:lo:slow": {
-      "file": "hu/word_lo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "ló",
-      "durationSec": 1.36,
-      "islandId": "allatok",
-      "wordId": "lo"
-    },
     "word:lo:normal": {
       "file": "hu/word_lo_normal.mp3",
       "source": "omnivoice",
@@ -243,15 +162,6 @@
       "durationSec": 1.76,
       "islandId": "allatok",
       "wordId": "lo"
-    },
-    "word:lud:slow": {
-      "file": "hu/word_lud_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "lúd",
-      "durationSec": 1.53,
-      "islandId": "allatok",
-      "wordId": "lud"
     },
     "word:lud:normal": {
       "file": "hu/word_lud_normal.mp3",
@@ -271,15 +181,6 @@
       "islandId": "allatok",
       "wordId": "lud"
     },
-    "word:beka:slow": {
-      "file": "hu/word_beka_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "béka",
-      "durationSec": 1.17,
-      "islandId": "allatok",
-      "wordId": "beka"
-    },
     "word:beka:normal": {
       "file": "hu/word_beka_normal.mp3",
       "source": "omnivoice",
@@ -297,15 +198,6 @@
       "durationSec": 1.96,
       "islandId": "allatok",
       "wordId": "beka"
-    },
-    "word:roka:slow": {
-      "file": "hu/word_roka_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "róka",
-      "durationSec": 1.52,
-      "islandId": "allatok",
-      "wordId": "roka"
     },
     "word:roka:normal": {
       "file": "hu/word_roka_normal.mp3",
@@ -325,15 +217,6 @@
       "islandId": "allatok",
       "wordId": "roka"
     },
-    "word:mokus:slow": {
-      "file": "hu/word_mokus_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "mókus",
-      "durationSec": 1.77,
-      "islandId": "allatok",
-      "wordId": "mokus"
-    },
     "word:mokus:normal": {
       "file": "hu/word_mokus_normal.mp3",
       "source": "omnivoice",
@@ -351,15 +234,6 @@
       "durationSec": 2.17,
       "islandId": "allatok",
       "wordId": "mokus"
-    },
-    "word:sas:slow": {
-      "file": "hu/word_sas_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "sas",
-      "durationSec": 1.38,
-      "islandId": "allatok",
-      "wordId": "sas"
     },
     "word:sas:normal": {
       "file": "hu/word_sas_normal.mp3",
@@ -379,15 +253,6 @@
       "islandId": "allatok",
       "wordId": "sas"
     },
-    "word:teve:slow": {
-      "file": "hu/word_teve_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "teve",
-      "durationSec": 1.21,
-      "islandId": "allatok",
-      "wordId": "teve"
-    },
     "word:teve:normal": {
       "file": "hu/word_teve_normal.mp3",
       "source": "omnivoice",
@@ -405,15 +270,6 @@
       "durationSec": 2.06,
       "islandId": "allatok",
       "wordId": "teve"
-    },
-    "word:pava:slow": {
-      "file": "hu/word_pava_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "páva",
-      "durationSec": 1.67,
-      "islandId": "allatok",
-      "wordId": "pava"
     },
     "word:pava:normal": {
       "file": "hu/word_pava_normal.mp3",
@@ -433,15 +289,6 @@
       "islandId": "allatok",
       "wordId": "pava"
     },
-    "word:alma:slow": {
-      "file": "hu/word_alma_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "alma",
-      "durationSec": 1.33,
-      "islandId": "finomsagok",
-      "wordId": "alma"
-    },
     "word:alma:normal": {
       "file": "hu/word_alma_normal.mp3",
       "source": "omnivoice",
@@ -459,15 +306,6 @@
       "durationSec": 1.77,
       "islandId": "finomsagok",
       "wordId": "alma"
-    },
-    "word:korte:slow": {
-      "file": "hu/word_korte_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "körte",
-      "durationSec": 1.47,
-      "islandId": "finomsagok",
-      "wordId": "korte"
     },
     "word:korte:normal": {
       "file": "hu/word_korte_normal.mp3",
@@ -487,15 +325,6 @@
       "islandId": "finomsagok",
       "wordId": "korte"
     },
-    "word:malna:slow": {
-      "file": "hu/word_malna_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "málna",
-      "durationSec": 1.74,
-      "islandId": "finomsagok",
-      "wordId": "malna"
-    },
     "word:malna:normal": {
       "file": "hu/word_malna_normal.mp3",
       "source": "omnivoice",
@@ -513,15 +342,6 @@
       "durationSec": 2.05,
       "islandId": "finomsagok",
       "wordId": "malna"
-    },
-    "word:suto:slow": {
-      "file": "hu/word_suto_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "sütő",
-      "durationSec": 1.4,
-      "islandId": "finomsagok",
-      "wordId": "suto"
     },
     "word:suto:normal": {
       "file": "hu/word_suto_normal.mp3",
@@ -541,15 +361,6 @@
       "islandId": "finomsagok",
       "wordId": "suto"
     },
-    "word:viz:slow": {
-      "file": "hu/word_viz_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "víz",
-      "durationSec": 1.59,
-      "islandId": "finomsagok",
-      "wordId": "viz"
-    },
     "word:viz:normal": {
       "file": "hu/word_viz_normal.mp3",
       "source": "omnivoice",
@@ -567,15 +378,6 @@
       "durationSec": 1.87,
       "islandId": "finomsagok",
       "wordId": "viz"
-    },
-    "word:cukor:slow": {
-      "file": "hu/word_cukor_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "cukor",
-      "durationSec": 1.55,
-      "islandId": "finomsagok",
-      "wordId": "cukor"
     },
     "word:cukor:normal": {
       "file": "hu/word_cukor_normal.mp3",
@@ -595,15 +397,6 @@
       "islandId": "finomsagok",
       "wordId": "cukor"
     },
-    "word:tok:slow": {
-      "file": "hu/word_tok_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "tök",
-      "durationSec": 1.18,
-      "islandId": "finomsagok",
-      "wordId": "tok"
-    },
     "word:tok:normal": {
       "file": "hu/word_tok_normal.mp3",
       "source": "omnivoice",
@@ -621,15 +414,6 @@
       "durationSec": 1.74,
       "islandId": "finomsagok",
       "wordId": "tok"
-    },
-    "word:banan:slow": {
-      "file": "hu/word_banan_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "banán",
-      "durationSec": 1.62,
-      "islandId": "finomsagok",
-      "wordId": "banan"
     },
     "word:banan:normal": {
       "file": "hu/word_banan_normal.mp3",
@@ -649,15 +433,6 @@
       "islandId": "finomsagok",
       "wordId": "banan"
     },
-    "word:csiga:slow": {
-      "file": "hu/word_csiga_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "csiga",
-      "durationSec": 1.54,
-      "islandId": "termeszet",
-      "wordId": "csiga"
-    },
     "word:csiga:normal": {
       "file": "hu/word_csiga_normal.mp3",
       "source": "omnivoice",
@@ -675,15 +450,6 @@
       "durationSec": 2.23,
       "islandId": "termeszet",
       "wordId": "csiga"
-    },
-    "word:szolo:slow": {
-      "file": "hu/word_szolo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "szőlő",
-      "durationSec": 1.78,
-      "islandId": "termeszet",
-      "wordId": "szolo"
     },
     "word:szolo:normal": {
       "file": "hu/word_szolo_normal.mp3",
@@ -703,15 +469,6 @@
       "islandId": "termeszet",
       "wordId": "szolo"
     },
-    "word:csokor:slow": {
-      "file": "hu/word_csokor_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "csokor",
-      "durationSec": 1.67,
-      "islandId": "termeszet",
-      "wordId": "csokor"
-    },
     "word:csokor:normal": {
       "file": "hu/word_csokor_normal.mp3",
       "source": "omnivoice",
@@ -729,15 +486,6 @@
       "durationSec": 1.96,
       "islandId": "termeszet",
       "wordId": "csokor"
-    },
-    "word:szena:slow": {
-      "file": "hu/word_szena_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "széna",
-      "durationSec": 1.31,
-      "islandId": "termeszet",
-      "wordId": "szena"
     },
     "word:szena:normal": {
       "file": "hu/word_szena_normal.mp3",
@@ -757,15 +505,6 @@
       "islandId": "termeszet",
       "wordId": "szena"
     },
-    "word:eso:slow": {
-      "file": "hu/word_eso_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "eső",
-      "durationSec": 1.38,
-      "islandId": "termeszet",
-      "wordId": "eso"
-    },
     "word:eso:normal": {
       "file": "hu/word_eso_normal.mp3",
       "source": "omnivoice",
@@ -783,15 +522,6 @@
       "durationSec": 1.79,
       "islandId": "termeszet",
       "wordId": "eso"
-    },
-    "word:szel:slow": {
-      "file": "hu/word_szel_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "szél",
-      "durationSec": 1.53,
-      "islandId": "termeszet",
-      "wordId": "szel"
     },
     "word:szel:normal": {
       "file": "hu/word_szel_normal.mp3",
@@ -811,15 +541,6 @@
       "islandId": "termeszet",
       "wordId": "szel"
     },
-    "word:ho:slow": {
-      "file": "hu/word_ho_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "hó",
-      "durationSec": 1.19,
-      "islandId": "termeszet",
-      "wordId": "ho"
-    },
     "word:ho:normal": {
       "file": "hu/word_ho_normal.mp3",
       "source": "omnivoice",
@@ -837,15 +558,6 @@
       "durationSec": 1.72,
       "islandId": "termeszet",
       "wordId": "ho"
-    },
-    "word:cserep:slow": {
-      "file": "hu/word_cserep_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "cserép",
-      "durationSec": 1.16,
-      "islandId": "termeszet",
-      "wordId": "cserep"
     },
     "word:cserep:normal": {
       "file": "hu/word_cserep_normal.mp3",
@@ -865,15 +577,6 @@
       "islandId": "termeszet",
       "wordId": "cserep"
     },
-    "word:labda:slow": {
-      "file": "hu/word_labda_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "labda",
-      "durationSec": 1.72,
-      "islandId": "jatekok",
-      "wordId": "labda"
-    },
     "word:labda:normal": {
       "file": "hu/word_labda_normal.mp3",
       "source": "omnivoice",
@@ -891,15 +594,6 @@
       "durationSec": 2.24,
       "islandId": "jatekok",
       "wordId": "labda"
-    },
-    "word:kutya:slow": {
-      "file": "hu/word_kutya_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kutya",
-      "durationSec": 1.66,
-      "islandId": "jatekok",
-      "wordId": "kutya"
     },
     "word:kutya:normal": {
       "file": "hu/word_kutya_normal.mp3",
@@ -919,15 +613,6 @@
       "islandId": "jatekok",
       "wordId": "kutya"
     },
-    "word:gyuru:slow": {
-      "file": "hu/word_gyuru_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "gyűrű",
-      "durationSec": 1.63,
-      "islandId": "jatekok",
-      "wordId": "gyuru"
-    },
     "word:gyuru:normal": {
       "file": "hu/word_gyuru_normal.mp3",
       "source": "omnivoice",
@@ -945,15 +630,6 @@
       "durationSec": 2.34,
       "islandId": "jatekok",
       "wordId": "gyuru"
-    },
-    "word:hinta:slow": {
-      "file": "hu/word_hinta_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "hinta",
-      "durationSec": 1.66,
-      "islandId": "jatekok",
-      "wordId": "hinta"
     },
     "word:hinta:normal": {
       "file": "hu/word_hinta_normal.mp3",
@@ -973,15 +649,6 @@
       "islandId": "jatekok",
       "wordId": "hinta"
     },
-    "word:csuszda:slow": {
-      "file": "hu/word_csuszda_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "csúszda",
-      "durationSec": 1.45,
-      "islandId": "jatekok",
-      "wordId": "csuszda"
-    },
     "word:csuszda:normal": {
       "file": "hu/word_csuszda_normal.mp3",
       "source": "omnivoice",
@@ -999,15 +666,6 @@
       "durationSec": 2.84,
       "islandId": "jatekok",
       "wordId": "csuszda"
-    },
-    "word:vonat:slow": {
-      "file": "hu/word_vonat_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "vonat",
-      "durationSec": 1.7,
-      "islandId": "jatekok",
-      "wordId": "vonat"
     },
     "word:vonat:normal": {
       "file": "hu/word_vonat_normal.mp3",
@@ -1027,15 +685,6 @@
       "islandId": "jatekok",
       "wordId": "vonat"
     },
-    "word:dob:slow": {
-      "file": "hu/word_dob_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "dob",
-      "durationSec": 1.06,
-      "islandId": "jatekok",
-      "wordId": "dob"
-    },
     "word:dob:normal": {
       "file": "hu/word_dob_normal.mp3",
       "source": "omnivoice",
@@ -1053,15 +702,6 @@
       "durationSec": 1.78,
       "islandId": "jatekok",
       "wordId": "dob"
-    },
-    "word:gitar:slow": {
-      "file": "hu/word_gitar_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "gitár",
-      "durationSec": 1.26,
-      "islandId": "jatekok",
-      "wordId": "gitar"
     },
     "word:gitar:normal": {
       "file": "hu/word_gitar_normal.mp3",
@@ -1081,15 +721,6 @@
       "islandId": "jatekok",
       "wordId": "gitar"
     },
-    "word:kabat:slow": {
-      "file": "hu/word_kabat_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kabát",
-      "durationSec": 1.3,
-      "islandId": "ruhak",
-      "wordId": "kabat"
-    },
     "word:kabat:normal": {
       "file": "hu/word_kabat_normal.mp3",
       "source": "omnivoice",
@@ -1107,15 +738,6 @@
       "durationSec": 2.14,
       "islandId": "ruhak",
       "wordId": "kabat"
-    },
-    "word:sapka:slow": {
-      "file": "hu/word_sapka_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "sapka",
-      "durationSec": 1.46,
-      "islandId": "ruhak",
-      "wordId": "sapka"
     },
     "word:sapka:normal": {
       "file": "hu/word_sapka_normal.mp3",
@@ -1135,15 +757,6 @@
       "islandId": "ruhak",
       "wordId": "sapka"
     },
-    "word:sal:slow": {
-      "file": "hu/word_sal_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "sál",
-      "durationSec": 1.57,
-      "islandId": "ruhak",
-      "wordId": "sal"
-    },
     "word:sal:normal": {
       "file": "hu/word_sal_normal.mp3",
       "source": "omnivoice",
@@ -1161,15 +774,6 @@
       "durationSec": 1.76,
       "islandId": "ruhak",
       "wordId": "sal"
-    },
-    "word:kalap:slow": {
-      "file": "hu/word_kalap_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kalap",
-      "durationSec": 1.08,
-      "islandId": "ruhak",
-      "wordId": "kalap"
     },
     "word:kalap:normal": {
       "file": "hu/word_kalap_normal.mp3",
@@ -1189,15 +793,6 @@
       "islandId": "ruhak",
       "wordId": "kalap"
     },
-    "word:kesztyu:slow": {
-      "file": "hu/word_kesztyu_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kesztyű",
-      "durationSec": 1.85,
-      "islandId": "ruhak",
-      "wordId": "kesztyu"
-    },
     "word:kesztyu:normal": {
       "file": "hu/word_kesztyu_normal.mp3",
       "source": "omnivoice",
@@ -1215,15 +810,6 @@
       "durationSec": 2.45,
       "islandId": "ruhak",
       "wordId": "kesztyu"
-    },
-    "word:ruha:slow": {
-      "file": "hu/word_ruha_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "ruha",
-      "durationSec": 1.27,
-      "islandId": "ruhak",
-      "wordId": "ruha"
     },
     "word:ruha:normal": {
       "file": "hu/word_ruha_normal.mp3",
@@ -1243,15 +829,6 @@
       "islandId": "ruhak",
       "wordId": "ruha"
     },
-    "word:cipo:slow": {
-      "file": "hu/word_cipo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "cipő",
-      "durationSec": 1.46,
-      "islandId": "ruhak",
-      "wordId": "cipo"
-    },
     "word:cipo:normal": {
       "file": "hu/word_cipo_normal.mp3",
       "source": "omnivoice",
@@ -1269,15 +846,6 @@
       "durationSec": 1.74,
       "islandId": "ruhak",
       "wordId": "cipo"
-    },
-    "word:zokni:slow": {
-      "file": "hu/word_zokni_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "zokni",
-      "durationSec": 1.75,
-      "islandId": "ruhak",
-      "wordId": "zokni"
     },
     "word:zokni:normal": {
       "file": "hu/word_zokni_normal.mp3",
@@ -1297,15 +865,6 @@
       "islandId": "ruhak",
       "wordId": "zokni"
     },
-    "word:toll:slow": {
-      "file": "hu/word_toll_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "toll",
-      "durationSec": 1.64,
-      "islandId": "iskola",
-      "wordId": "toll"
-    },
     "word:toll:normal": {
       "file": "hu/word_toll_normal.mp3",
       "source": "omnivoice",
@@ -1323,15 +882,6 @@
       "durationSec": 1.77,
       "islandId": "iskola",
       "wordId": "toll"
-    },
-    "word:fuzet:slow": {
-      "file": "hu/word_fuzet_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "füzet",
-      "durationSec": 1.05,
-      "islandId": "iskola",
-      "wordId": "fuzet"
     },
     "word:fuzet:normal": {
       "file": "hu/word_fuzet_normal.mp3",
@@ -1351,15 +901,6 @@
       "islandId": "iskola",
       "wordId": "fuzet"
     },
-    "word:tabla:slow": {
-      "file": "hu/word_tabla_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "tábla",
-      "durationSec": 1.72,
-      "islandId": "iskola",
-      "wordId": "tabla"
-    },
     "word:tabla:normal": {
       "file": "hu/word_tabla_normal.mp3",
       "source": "omnivoice",
@@ -1377,15 +918,6 @@
       "durationSec": 2.24,
       "islandId": "iskola",
       "wordId": "tabla"
-    },
-    "word:ceruza:slow": {
-      "file": "hu/word_ceruza_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "ceruza",
-      "durationSec": 1.68,
-      "islandId": "iskola",
-      "wordId": "ceruza"
     },
     "word:ceruza:normal": {
       "file": "hu/word_ceruza_normal.mp3",
@@ -1405,15 +937,6 @@
       "islandId": "iskola",
       "wordId": "ceruza"
     },
-    "word:taska:slow": {
-      "file": "hu/word_taska_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "táska",
-      "durationSec": 1.1,
-      "islandId": "iskola",
-      "wordId": "taska"
-    },
     "word:taska:normal": {
       "file": "hu/word_taska_normal.mp3",
       "source": "omnivoice",
@@ -1431,15 +954,6 @@
       "durationSec": 2,
       "islandId": "iskola",
       "wordId": "taska"
-    },
-    "word:radir:slow": {
-      "file": "hu/word_radir_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "radír",
-      "durationSec": 1.79,
-      "islandId": "iskola",
-      "wordId": "radir"
     },
     "word:radir:normal": {
       "file": "hu/word_radir_normal.mp3",
@@ -1459,15 +973,6 @@
       "islandId": "iskola",
       "wordId": "radir"
     },
-    "word:vonalzo:slow": {
-      "file": "hu/word_vonalzo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "vonalzó",
-      "durationSec": 1.77,
-      "islandId": "iskola",
-      "wordId": "vonalzo"
-    },
     "word:vonalzo:normal": {
       "file": "hu/word_vonalzo_normal.mp3",
       "source": "omnivoice",
@@ -1485,15 +990,6 @@
       "durationSec": 2.79,
       "islandId": "iskola",
       "wordId": "vonalzo"
-    },
-    "word:konyv:slow": {
-      "file": "hu/word_konyv_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "könyv",
-      "durationSec": 1.74,
-      "islandId": "iskola",
-      "wordId": "konyv"
     },
     "word:konyv:normal": {
       "file": "hu/word_konyv_normal.mp3",
@@ -1513,15 +1009,6 @@
       "islandId": "iskola",
       "wordId": "konyv"
     },
-    "word:zsiraf:slow": {
-      "file": "hu/word_zsiraf_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "zsiráf",
-      "durationSec": 1.89,
-      "islandId": "afrika",
-      "wordId": "zsiraf"
-    },
     "word:zsiraf:normal": {
       "file": "hu/word_zsiraf_normal.mp3",
       "source": "omnivoice",
@@ -1539,15 +1026,6 @@
       "durationSec": 2.35,
       "islandId": "afrika",
       "wordId": "zsiraf"
-    },
-    "word:zebra:slow": {
-      "file": "hu/word_zebra_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "zebra",
-      "durationSec": 1.41,
-      "islandId": "afrika",
-      "wordId": "zebra"
     },
     "word:zebra:normal": {
       "file": "hu/word_zebra_normal.mp3",
@@ -1567,15 +1045,6 @@
       "islandId": "afrika",
       "wordId": "zebra"
     },
-    "word:flamingo:slow": {
-      "file": "hu/word_flamingo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "flamingó",
-      "durationSec": 1.95,
-      "islandId": "afrika",
-      "wordId": "flamingo"
-    },
     "word:flamingo:normal": {
       "file": "hu/word_flamingo_normal.mp3",
       "source": "omnivoice",
@@ -1593,15 +1062,6 @@
       "durationSec": 3.22,
       "islandId": "afrika",
       "wordId": "flamingo"
-    },
-    "word:vizilo:slow": {
-      "file": "hu/word_vizilo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "víziló",
-      "durationSec": 1.47,
-      "islandId": "afrika",
-      "wordId": "vizilo"
     },
     "word:vizilo:normal": {
       "file": "hu/word_vizilo_normal.mp3",
@@ -1621,15 +1081,6 @@
       "islandId": "afrika",
       "wordId": "vizilo"
     },
-    "word:gorilla:slow": {
-      "file": "hu/word_gorilla_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "gorilla",
-      "durationSec": 1.77,
-      "islandId": "afrika",
-      "wordId": "gorilla"
-    },
     "word:gorilla:normal": {
       "file": "hu/word_gorilla_normal.mp3",
       "source": "omnivoice",
@@ -1647,15 +1098,6 @@
       "durationSec": 2.49,
       "islandId": "afrika",
       "wordId": "gorilla"
-    },
-    "word:elefant:slow": {
-      "file": "hu/word_elefant_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "elefánt",
-      "durationSec": 1.93,
-      "islandId": "afrika",
-      "wordId": "elefant"
     },
     "word:elefant:normal": {
       "file": "hu/word_elefant_normal.mp3",
@@ -1675,15 +1117,6 @@
       "islandId": "afrika",
       "wordId": "elefant"
     },
-    "word:antilop:slow": {
-      "file": "hu/word_antilop_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "antilop",
-      "durationSec": 1.53,
-      "islandId": "afrika",
-      "wordId": "antilop"
-    },
     "word:antilop:normal": {
       "file": "hu/word_antilop_normal.mp3",
       "source": "omnivoice",
@@ -1701,15 +1134,6 @@
       "durationSec": 2.71,
       "islandId": "afrika",
       "wordId": "antilop"
-    },
-    "word:oroszlan:slow": {
-      "file": "hu/word_oroszlan_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "oroszlán",
-      "durationSec": 2,
-      "islandId": "afrika",
-      "wordId": "oroszlan"
     },
     "word:oroszlan:normal": {
       "file": "hu/word_oroszlan_normal.mp3",
@@ -1729,41 +1153,23 @@
       "islandId": "afrika",
       "wordId": "oroszlan"
     },
-    "word:ara:slow": {
-      "file": "hu/word_ara_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "ara",
-      "durationSec": 1.24,
-      "islandId": "damerika",
-      "wordId": "ara"
-    },
-    "word:ara:normal": {
-      "file": "hu/word_ara_normal.mp3",
+    "word:papagaj:normal": {
+      "file": "hu/word_papagaj_normal.mp3",
       "source": "omnivoice",
       "category": "word_normal",
-      "text": "ara",
-      "durationSec": 0.99,
+      "text": "papagáj",
+      "durationSec": 1.18,
       "islandId": "damerika",
-      "wordId": "ara"
+      "wordId": "papagaj"
     },
-    "word:ara:phrase": {
-      "file": "hu/word_ara_phrase.mp3",
+    "word:papagaj:phrase": {
+      "file": "hu/word_papagaj_phrase.mp3",
       "source": "omnivoice",
       "category": "phrase",
-      "text": "Ara! Színes az ara!",
-      "durationSec": 1.87,
+      "text": "Papagáj! Színes a papagáj!",
+      "durationSec": 2.64,
       "islandId": "damerika",
-      "wordId": "ara"
-    },
-    "word:lajhar:slow": {
-      "file": "hu/word_lajhar_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "lajhár",
-      "durationSec": 1.85,
-      "islandId": "damerika",
-      "wordId": "lajhar"
+      "wordId": "papagaj"
     },
     "word:lajhar:normal": {
       "file": "hu/word_lajhar_normal.mp3",
@@ -1783,15 +1189,6 @@
       "islandId": "damerika",
       "wordId": "lajhar"
     },
-    "word:teknos:slow": {
-      "file": "hu/word_teknos_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "teknős",
-      "durationSec": 1.9,
-      "islandId": "damerika",
-      "wordId": "teknos"
-    },
     "word:teknos:normal": {
       "file": "hu/word_teknos_normal.mp3",
       "source": "omnivoice",
@@ -1809,15 +1206,6 @@
       "durationSec": 2.32,
       "islandId": "damerika",
       "wordId": "teknos"
-    },
-    "word:tukan:slow": {
-      "file": "hu/word_tukan_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "tukán",
-      "durationSec": 1.71,
-      "islandId": "damerika",
-      "wordId": "tukan"
     },
     "word:tukan:normal": {
       "file": "hu/word_tukan_normal.mp3",
@@ -1837,15 +1225,6 @@
       "islandId": "damerika",
       "wordId": "tukan"
     },
-    "word:kolibri:slow": {
-      "file": "hu/word_kolibri_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kolibri",
-      "durationSec": 1.48,
-      "islandId": "damerika",
-      "wordId": "kolibri"
-    },
     "word:kolibri:normal": {
       "file": "hu/word_kolibri_normal.mp3",
       "source": "omnivoice",
@@ -1863,15 +1242,6 @@
       "durationSec": 2.55,
       "islandId": "damerika",
       "wordId": "kolibri"
-    },
-    "word:keselyu:slow": {
-      "file": "hu/word_keselyu_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "keselyű",
-      "durationSec": 1.53,
-      "islandId": "damerika",
-      "wordId": "keselyu"
     },
     "word:keselyu:normal": {
       "file": "hu/word_keselyu_normal.mp3",
@@ -1891,15 +1261,6 @@
       "islandId": "damerika",
       "wordId": "keselyu"
     },
-    "word:pelikan:slow": {
-      "file": "hu/word_pelikan_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "pelikán",
-      "durationSec": 1.94,
-      "islandId": "damerika",
-      "wordId": "pelikan"
-    },
     "word:pelikan:normal": {
       "file": "hu/word_pelikan_normal.mp3",
       "source": "omnivoice",
@@ -1917,15 +1278,6 @@
       "durationSec": 2.55,
       "islandId": "damerika",
       "wordId": "pelikan"
-    },
-    "word:krokodil:slow": {
-      "file": "hu/word_krokodil_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "krokodil",
-      "durationSec": 1.82,
-      "islandId": "damerika",
-      "wordId": "krokodil"
     },
     "word:krokodil:normal": {
       "file": "hu/word_krokodil_normal.mp3",
@@ -1945,15 +1297,6 @@
       "islandId": "damerika",
       "wordId": "krokodil"
     },
-    "word:kigyo:slow": {
-      "file": "hu/word_kigyo_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kígyó",
-      "durationSec": 1.74,
-      "islandId": "azsia",
-      "wordId": "kigyo"
-    },
     "word:kigyo:normal": {
       "file": "hu/word_kigyo_normal.mp3",
       "source": "omnivoice",
@@ -1971,15 +1314,6 @@
       "durationSec": 2.25,
       "islandId": "azsia",
       "wordId": "kigyo"
-    },
-    "word:bivaly:slow": {
-      "file": "hu/word_bivaly_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "bivaly",
-      "durationSec": 1.66,
-      "islandId": "azsia",
-      "wordId": "bivaly"
     },
     "word:bivaly:normal": {
       "file": "hu/word_bivaly_normal.mp3",
@@ -1999,15 +1333,6 @@
       "islandId": "azsia",
       "wordId": "bivaly"
     },
-    "word:panda:slow": {
-      "file": "hu/word_panda_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "panda",
-      "durationSec": 1.74,
-      "islandId": "azsia",
-      "wordId": "panda"
-    },
     "word:panda:normal": {
       "file": "hu/word_panda_normal.mp3",
       "source": "omnivoice",
@@ -2025,15 +1350,6 @@
       "durationSec": 3.07,
       "islandId": "azsia",
       "wordId": "panda"
-    },
-    "word:medve:slow": {
-      "file": "hu/word_medve_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "medve",
-      "durationSec": 1.53,
-      "islandId": "azsia",
-      "wordId": "medve"
     },
     "word:medve:normal": {
       "file": "hu/word_medve_normal.mp3",
@@ -2053,15 +1369,6 @@
       "islandId": "azsia",
       "wordId": "medve"
     },
-    "word:tigris:slow": {
-      "file": "hu/word_tigris_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "tigris",
-      "durationSec": 1.63,
-      "islandId": "azsia",
-      "wordId": "tigris"
-    },
     "word:tigris:normal": {
       "file": "hu/word_tigris_normal.mp3",
       "source": "omnivoice",
@@ -2079,15 +1386,6 @@
       "durationSec": 2.46,
       "islandId": "azsia",
       "wordId": "tigris"
-    },
-    "word:delfin:slow": {
-      "file": "hu/word_delfin_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "delfin",
-      "durationSec": 1.67,
-      "islandId": "azsia",
-      "wordId": "delfin"
     },
     "word:delfin:normal": {
       "file": "hu/word_delfin_normal.mp3",
@@ -2107,15 +1405,6 @@
       "islandId": "azsia",
       "wordId": "delfin"
     },
-    "word:makako:slow": {
-      "file": "hu/word_makako_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "makákó",
-      "durationSec": 1.65,
-      "islandId": "azsia",
-      "wordId": "makako"
-    },
     "word:makako:normal": {
       "file": "hu/word_makako_normal.mp3",
       "source": "omnivoice",
@@ -2133,15 +1422,6 @@
       "durationSec": 2.33,
       "islandId": "azsia",
       "wordId": "makako"
-    },
-    "word:bagoly:slow": {
-      "file": "hu/word_bagoly_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "bagoly",
-      "durationSec": 1.4,
-      "islandId": "azsia",
-      "wordId": "bagoly"
     },
     "word:bagoly:normal": {
       "file": "hu/word_bagoly_normal.mp3",
@@ -2161,15 +1441,6 @@
       "islandId": "azsia",
       "wordId": "bagoly"
     },
-    "word:strucc:slow": {
-      "file": "hu/word_strucc_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "strucc",
-      "durationSec": 1.48,
-      "islandId": "ausztralia",
-      "wordId": "strucc"
-    },
     "word:strucc:normal": {
       "file": "hu/word_strucc_normal.mp3",
       "source": "omnivoice",
@@ -2187,15 +1458,6 @@
       "durationSec": 1.95,
       "islandId": "ausztralia",
       "wordId": "strucc"
-    },
-    "word:kivi:slow": {
-      "file": "hu/word_kivi_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kivi",
-      "durationSec": 1.5,
-      "islandId": "ausztralia",
-      "wordId": "kivi"
     },
     "word:kivi:normal": {
       "file": "hu/word_kivi_normal.mp3",
@@ -2215,15 +1477,6 @@
       "islandId": "ausztralia",
       "wordId": "kivi"
     },
-    "word:foka:slow": {
-      "file": "hu/word_foka_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "fóka",
-      "durationSec": 1.45,
-      "islandId": "ausztralia",
-      "wordId": "foka"
-    },
     "word:foka:normal": {
       "file": "hu/word_foka_normal.mp3",
       "source": "omnivoice",
@@ -2241,15 +1494,6 @@
       "durationSec": 1.92,
       "islandId": "ausztralia",
       "wordId": "foka"
-    },
-    "word:capa:slow": {
-      "file": "hu/word_capa_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "cápa",
-      "durationSec": 1.46,
-      "islandId": "ausztralia",
-      "wordId": "capa"
     },
     "word:capa:normal": {
       "file": "hu/word_capa_normal.mp3",
@@ -2269,15 +1513,6 @@
       "islandId": "ausztralia",
       "wordId": "capa"
     },
-    "word:koala:slow": {
-      "file": "hu/word_koala_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "koala",
-      "durationSec": 1.59,
-      "islandId": "ausztralia",
-      "wordId": "koala"
-    },
     "word:koala:normal": {
       "file": "hu/word_koala_normal.mp3",
       "source": "omnivoice",
@@ -2295,15 +1530,6 @@
       "durationSec": 2.29,
       "islandId": "ausztralia",
       "wordId": "koala"
-    },
-    "word:balna:slow": {
-      "file": "hu/word_balna_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "bálna",
-      "durationSec": 1.78,
-      "islandId": "ausztralia",
-      "wordId": "balna"
     },
     "word:balna:normal": {
       "file": "hu/word_balna_normal.mp3",
@@ -2323,15 +1549,6 @@
       "islandId": "ausztralia",
       "wordId": "balna"
     },
-    "word:kakadu:slow": {
-      "file": "hu/word_kakadu_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kakadu",
-      "durationSec": 1.69,
-      "islandId": "ausztralia",
-      "wordId": "kakadu"
-    },
     "word:kakadu:normal": {
       "file": "hu/word_kakadu_normal.mp3",
       "source": "omnivoice",
@@ -2349,15 +1566,6 @@
       "durationSec": 2.41,
       "islandId": "ausztralia",
       "wordId": "kakadu"
-    },
-    "word:kenguru:slow": {
-      "file": "hu/word_kenguru_slow.mp3",
-      "source": "omnivoice",
-      "category": "word_slow",
-      "text": "kenguru",
-      "durationSec": 1.61,
-      "islandId": "ausztralia",
-      "wordId": "kenguru"
     },
     "word:kenguru:normal": {
       "file": "hu/word_kenguru_normal.mp3",
