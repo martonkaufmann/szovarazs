@@ -119,6 +119,8 @@ class GameState {
 
   updateSettings(patch: Partial<Settings>): void {
     const after = updateSettings(this.progress, patch);
+    // Unlock-all means no island can be newly unlocked by reaching 5 points.
+    if (after.settings.unlockAll) this.recentlyUnlocked = null;
     this.setProgress(after);
     this.audio.applySettings(after.settings);
   }

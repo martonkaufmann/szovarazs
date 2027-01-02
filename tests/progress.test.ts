@@ -481,6 +481,12 @@ describe("persistence migration and failure safety", () => {
       gameState.init();
       expect(gameState.storageSaveFailed).toBe(false);
 
+      // Enabling unlock-all clears any pending new-island celebration marker.
+      gameState.recentlyUnlocked = "allatok";
+      gameState.updateSettings({ unlockAll: true });
+      expect(gameState.recentlyUnlocked).toBeNull();
+      gameState.updateSettings({ unlockAll: false });
+
       failWrites = true;
       gameState.updateSettings({ musicVolume: 0.33 });
       expect(gameState.storageSaveFailed).toBe(true);

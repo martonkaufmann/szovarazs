@@ -24,7 +24,6 @@ import { addTapHandHint, type TapHandHint } from "../hintHand.ts";
 import { TIMING } from "../timing.ts";
 
 export interface MapSceneData {
-  celebrateIslandId?: IslandId;
   /** Island whose 5th point just opened this Map visit. */
   completedIslandId?: IslandId;
 }
@@ -140,8 +139,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
-    const newlyUnlocked = gameState.recentlyUnlocked;
-    const celebrationTarget: IslandId | null = newlyUnlocked ?? this.dataIn.celebrateIslandId ?? null;
+    const celebrationTarget = gameState.recentlyUnlocked;
     gameState.recentlyUnlocked = null;
 
     gameState.sceneContext = { key: "Map", data: {} };
@@ -301,9 +299,7 @@ export class MapScene extends Phaser.Scene {
       });
     });
 
-    if (celebrationTarget) {
-      this.playIslandCelebration(celebrationTarget, newlyUnlocked !== null || this.dataIn.celebrateIslandId !== undefined);
-    }
+    if (celebrationTarget) this.playIslandCelebration(celebrationTarget);
 
     // Ambient map greeting only speaks if the child hasn't interacted yet; any
     // pointer-down cancels it so it can never interrupt a tapped island/icon voice.
@@ -950,54 +946,45 @@ export class MapScene extends Phaser.Scene {
     }
   }
 
-  private playIslandCelebration(islandId: IslandId, newlyUnlocked: boolean): void {
+  private playIslandCelebration(islandId: IslandId): void {
     this.time.delayedCall(320, () => {
       if (!this.scene.isActive()) return;
       const island = ISLAND_BY_ID[islandId];
       if (!island) return;
       const pos = this.islandPositions[islandId] ?? mapScatterPositions(this.logicalW, this.logicalH)[island.index]!;
       gameState.audio.playSfx("ui_island");
-      if (newlyUnlocked) void gameState.audio.playVoice("ui:new_island");
+      void gameState.audio.playVoice("ui:new_island");
       burstStars(this, pos.x, pos.y, { count: 24, radius: 175, life: 900, scale: 1.0 });
-      if (newlyUnlocked) {
-        // Fly right over the newly unlocked island and do a 360° spin above it,
-        // then fly home. Non-interactive mid-celebration so taps on islands below land.
-        const targetPos = this.islandPositions[islandId] ?? pos;
-        this.mascot.disableInteractive();
-        this.beeFlying = true;
-        gameState.audio.playSfx("squeak", 0.5);
-        gameState.patchSnapshot({ beeFlying: true, celebratingBeeTarget: islandId, celebratingBeeSpin: false });
-        void this.mascot
-          .celebrateIslandFlight(targetPos.x, targetPos.y, {
-            onSpinStart: () => {
-              if (!this.scene.isActive()) return;
-              this.beeUnlockSpins += 1;
-              burstStars(this, this.mascot.x, this.mascot.y, { count: 18, radius: 115, life: 800, scale: 0.9 });
-              gameState.audio.playSfx("ui_sparkle", 0.6);
-              gameState.patchSnapshot({ beeUnlockSpins: this.beeUnlockSpins, celebratingBeeSpin: true });
-            },
-          })
-          .then((done) => {
+      // Fly right over the newly unlocked island and do a 360° spin above it,
+      // then fly home. Non-interactive mid-celebration so taps on islands below land.
+      const targetPos = this.islandPositions[islandId] ?? pos;
+      this.mascot.disableInteractive();
+      this.beeFlying = true;
+      gameState.audio.playSfx("squeak", 0.5);
+      gameState.patchSnapshot({ beeFlying: true, celebratingBeeTarget: islandId, celebratingBeeSpin: false });
+      void this.mascot
+        .celebrateIslandFlight(targetPos.x, targetPos.y, {
+          onSpinStart: () => {
             if (!this.scene.isActive()) return;
-            this.mascot.setInteractive(new Phaser.Geom.Circle(0, 0, 78), Phaser.Geom.Circle.Contains);
-            if (!done) return;
-            this.beeFlying = false;
-            gameState.patchSnapshot({
-              beeFlying: false,
-              celebratingBeeSpin: false,
-              beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
-              beeAngle: 0,
-              beeFacing: this.mascot.facing,
-            });
-          });
-      } else {
-        this.mascot.cheer();
-        this.time.delayedCall(260, () => {
+            this.beeUnlockSpins += 1;
+            burstStars(this, this.mascot.x, this.mascot.y, { count: 18, radius: 115, life: 800, scale: 0.9 });
+            gameState.audio.playSfx("ui_sparkle", 0.6);
+            gameState.patchSnapshot({ beeUnlockSpins: this.beeUnlockSpins, celebratingBeeSpin: true });
+          },
+        })
+        .then((done) => {
           if (!this.scene.isActive()) return;
-          const latest = this.islandPositions[islandId] ?? pos;
-          burstStars(this, latest.x, latest.y, { count: 16, radius: 130, life: 780, scale: 0.85 });
+          this.mascot.setInteractive(new Phaser.Geom.Circle(0, 0, 78), Phaser.Geom.Circle.Contains);
+          if (!done) return;
+          this.beeFlying = false;
+          gameState.patchSnapshot({
+            beeFlying: false,
+            celebratingBeeSpin: false,
+            beePos: { x: Math.round(this.mascot.x), y: Math.round(this.mascot.y) },
+            beeAngle: 0,
+            beeFacing: this.mascot.facing,
+          });
         });
-      }
     });
   }
 }

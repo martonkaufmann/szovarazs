@@ -189,4 +189,81 @@ test.describe("Island 5-point completion milestone & practice", () => {
     await waitScene(page, "Map", 10_000);
     expect(errors).toEqual([]);
   });
+
+  test("unlock-all: 5th point returns to map with no new-island voice, stars or bee flight", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      {
+        finomsagok: {
+          alma: { met: true, summoned: 1 },
+          korte: { met: true, summoned: 1 },
+          malna: { met: true, summoned: 1 },
+          suto: { met: true, summoned: 1 },
+        },
+      },
+      { unlockAll: true },
+      { finomsagok: { points: 4, modeBag: ["trace", "order", "trace", "order", "match"] } },
+    );
+    await openApp(page);
+    await enterIsland(page, "finomsagok");
+    await enterIslandGame(page);
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ mode: "match", roundLength: 1, wordId: "viz", points: 4 });
+    await clearAudioLog(page);
+    await pickCorrectMatchImage(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    await waitScene(page, "Map", 25_000);
+    await page.waitForTimeout(900);
+    st = await getState(page);
+    expect(st.progress.islands.finomsagok.points).toBe(5);
+    expect(st.recentlyUnlocked).toBeNull();
+    expect(st.scene.celebratingIsland).toBeNull();
+    expect(st.scene.beeUnlockSpins).toBe(0);
+    expect(st.scene.beeFlying).toBe(false);
+    expect(st.audio.log).not.toContain("voice:ui:new_island");
+    expect(st.audio.log).not.toContain("sfx:ui_island");
+    expect(errors).toEqual([]);
+  });
+
+  test("final island: 5th point never celebrates the island itself as newly unlocked", async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = trackErrors(page);
+    await seedProgress(
+      page,
+      {
+        ausztralia: {
+          strucc: { met: true, summoned: 1 },
+          kivi: { met: true, summoned: 1 },
+          foka: { met: true, summoned: 1 },
+          capa: { met: true, summoned: 1 },
+        },
+      },
+      {},
+      {
+        azsia: { points: 5 },
+        ausztralia: { points: 4, modeBag: ["trace", "order", "trace", "order", "match"] },
+      },
+    );
+    await openApp(page);
+    await enterIsland(page, "ausztralia");
+    await enterIslandGame(page);
+    let st = await getState(page);
+    expect(st.scene).toMatchObject({ islandId: "ausztralia", mode: "match", roundLength: 1, wordId: "koala", points: 4 });
+    await clearAudioLog(page);
+    await pickCorrectMatchImage(page);
+    await page.waitForFunction(() => (window as any).__szovarazs.getState().scene.completed === true, null, { timeout: 8000 });
+    await waitScene(page, "Map", 25_000);
+    await page.waitForTimeout(900);
+    st = await getState(page);
+    expect(st.progress.islands.ausztralia.points).toBe(5);
+    expect(st.recentlyUnlocked).toBeNull();
+    expect(st.scene.celebratingIsland).toBeNull();
+    expect(st.scene.beeUnlockSpins).toBe(0);
+    expect(st.scene.beeFlying).toBe(false);
+    expect(st.audio.log).not.toContain("voice:ui:new_island");
+    expect(st.audio.log).not.toContain("sfx:ui_island");
+    expect(errors).toEqual([]);
+  });
 });

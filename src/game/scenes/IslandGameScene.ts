@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { gameState, type Hotspot } from "../GameContext.ts";
-import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, ISLANDS, type IslandId } from "../../data/islands.ts";
+import { ISLAND_BY_ID, ISLAND_POINTS_NEEDED, type IslandId } from "../../data/islands.ts";
 import { ISLAND_WORDS, type WordDef } from "../../data/words.ts";
 import { wordNormalKey, wordPhraseKey } from "../../data/clipScript.ts";
 import { TRACE_GLYPHS, TRACE_STAGE } from "../../data/traceGlyphs.ts";
@@ -2173,10 +2173,9 @@ export class IslandGameScene extends Phaser.Scene {
     gameState.audio.stopVoice(20);
     const milestone = this.roundStartPoints < ISLAND_POINTS_NEEDED && this.points >= ISLAND_POINTS_NEEDED;
     if (milestone) {
-      // Reaching the 5-point goal goes straight to the islands map: the newly
-      // unlocked next island celebrates there and every map button stays active.
-      const nextIslandId = ISLANDS[(ISLAND_BY_ID[this.islandId]?.index ?? 0) + 1]?.id ?? this.islandId;
-      startSceneWarm(this, "Map", { celebrateIslandId: nextIslandId, completedIslandId: this.islandId });
+      // Reaching the 5-point goal goes straight to the islands map. MapScene reads
+      // gameState.recentlyUnlocked, so only a real locked→unlocked transition celebrates.
+      startSceneWarm(this, "Map", { completedIslandId: this.islandId });
       return;
     }
     startSceneWarm(this, "Island", {
